@@ -50,7 +50,10 @@
 - **Correctifs ciblés finaux Partie II (Clôture SQL — 03/12/2026)** :
   - **Anomalie A corrigée (`session_user` + `compte_utilisateur`)** : suppression totale de `current_setting('app.current_personne_id')` au profit d'une table physique protégée `cse.compte_utilisateur` (inaccessible aux comptes applicatifs) et de 5 comptes PostgreSQL `LOGIN NOSUPERUSER` distincts (`u_cand_dupont`, `u_cand_laurent`, `u_membre_dubois`, `u_pres_nancy`, `u_pres_grenoble`), testés par connexions `psql -U` séparées avec tentatives explicites d'usurpation (`SET SESSION AUTHORIZATION`, `SET ROLE`, lecture `compte_utilisateur`) toutes rejetées.
   - **Anomalie B corrigée (zéro faux positif dans `05_tests.sql`)** : réécriture uniforme de tous les tests négatifs (dont `T-DB06` et `T-DB18`) avec drapeau `v_rejete` vérifié **hors** du bloc `EXCEPTION`.
-  - Bilan SQL final : **21 / 21 tests réussis** (Partie II clôturée).
+  - Bilan SQL final : **21 / 21 tests réussis** (Partie II clôturée ; distinction explicite documentée : **22 relations métier** + 1 table technique `compte_utilisateur` = **23 tables physiques**).
+- **Soutenance initialisée (`S-01`, `S-02`, `S-03`)** :
+  - Support Beamer compilé : `Soutenance/presentation.tex` → `Soutenance/presentation.pdf` (Partie I en anglais, Partie II en français avec `schema_ea.pdf`, résultats B-arbre marqués en attente d'exécution).
+  - Script oral anglais + 8 questions pièges de soutenance Partie I : `Soutenance/ORAL_ANGLAIS_PARTIE1.md`.
 
 ### Priorité absolue : implémentation personnelle du B-arbre (Chantier 1)
 1. **Intervention personnelle 1** : implémenter `rechercher`, `inserer`, `_inserer_recursif`, `_diviser_page` dans `Partie-1-B-Arbre/btree.py` (L59–124) → validation par `python3 Partie-1-B-Arbre/tests/test_btree_etape1.py`.

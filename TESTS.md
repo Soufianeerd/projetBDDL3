@@ -19,7 +19,7 @@ Preuves authentiques enregistrées le `2026-12-03` via `Partie-2-Conception/sql/
 
 | ID | Scénario vérifié | Statut | Résultat réel observé |
 |---|---|---|---|
-| T-SQL-DDL | `01_creation.sql` + `02_contraintes.sql` + `03_insertion.sql` (`ON_ERROR_STOP=1`) | **Réussi** | **22 tables** créées et peuplées sans erreur |
+| T-SQL-DDL | `01_creation.sql` + `02_contraintes.sql` + `03_insertion.sql` (`ON_ERROR_STOP=1`) | **Réussi** | **23 tables physiques** (22 relations métier + table technique `compte_utilisateur`) créées et peuplées sans erreur |
 | T-DB01 | Parité 24 titulaires (12 `PR_DR` + 12 `MC_CR`), bureau complet, universitaires et extérieurs sur les 5 mandats | **Réussi** | `fn_verifier_mandat_complet(1..5)` validé |
 | T-DB02 | Double avis négatif → `admis_audition = FALSE` automatique (RG-16) | **Réussi** | Candidature 14 (Hugo Lefevre) éliminée |
 | T-DB03..T-DB10 | Rejets doublon (`UNIQUE`), rang $> 5$ (`CHECK`), bureau invalide, suppléant hors collège, rapporteur MC sur PR, 3e rapport, $> 12$ voix PR, classement d'éliminé | **Réussi** | 8/8 violations rejetées avec le code métier attendu |

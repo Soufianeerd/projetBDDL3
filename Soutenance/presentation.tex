@@ -1,0 +1,255 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french,english]{babel}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+
+\title[Database Project -- L3 MIAGE]{Database Project Defense}
+\subtitle{Part I: B-Tree Indexing (English) \;\textbar\; Partie II : Base de données CSE (Français)}
+\author{Soufiane EL RHADI}
+\institute[Université de Lorraine]{Université de Lorraine -- L3 MIAGE 2026--2027\\Supervisors: Pr K. Smaïli \& A. Laggoun}
+\date{December 2026}
+
+\begin{document}
+
+% ======================================================================
+% TITLE & OUTLINE (ENGLISH)
+% ======================================================================
+\selectlanguage{english}
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Presentation Outline}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Part I -- B-Tree Indexing (English)}
+        \begin{enumerate}
+          \item Public dataset (39\,192 records)
+          \item Course convention \& invariants ($n=2$)
+          \item Python design \& duplicate keys
+          \item Core algorithms (search, split, insert)
+          \item Tests, benchmarks \& live demo
+        \end{enumerate}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Partie II -- Base de données CSE (Français)}
+        \begin{enumerate}
+          \item Contexte et règles de gestion
+          \item Schéma E/A (notation du cours)
+          \item Modèle relationnel \& formes normales
+          \item Contraintes, triggers \& anti-usurpation
+          \item 7 requêtes SQL \& 21 tests PostgreSQL~14
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ======================================================================
+% PART I -- B-TREE (100% ENGLISH)
+% ======================================================================
+\section{Part I: B-Tree Implementation}
+
+\begin{frame}{Part I -- Public Dataset Description}
+  \begin{itemize}
+    \item \textbf{Source:} \textit{Base officielle des codes postaux} (\texttt{laposte-hexasmal}), published by \textbf{La Poste} on \texttt{data.gouv.fr} (Licence Ouverte v2.0).
+    \item \textbf{Volume:} \textbf{39\,192 records} ($\approx 4\times$ the 10\,000 minimum), encoding \texttt{cp1252}, delimiter \texttt{;}, \textbf{0 malformed rows}.
+    \item \textbf{Indexing key:} \texttt{\#Code\_commune\_INSEE} $\rightarrow$ \textbf{35\,007 distinct keys}.
+  \end{itemize}
+  \vspace{0.3cm}
+  \centering
+  \small
+  \begin{tabular}{lrrl}
+    \toprule
+    \textbf{Column} & \textbf{Non-empty} & \textbf{Distinct} & \textbf{Example} \\
+    \midrule
+    \texttt{\#Code\_commune\_INSEE} & 39\,192 & 35\,007 & \texttt{54395} (Nancy) \\
+    \texttt{Nom\_de\_la\_commune} & 39\,192 & 32\,715 & \texttt{NANCY} \\
+    \texttt{Code\_postal} & 39\,192 & 6\,328 & \texttt{54000}, \texttt{54100} \\
+    \texttt{Libellé\_d\_acheminement} & 39\,192 & 32\,861 & \texttt{NANCY} \\
+    \texttt{Ligne\_5} & 4\,804 & 4\,548 & \textit{(optional locality)} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.25cm}
+  \begin{exampleblock}{Real-World Duplicate Keys}
+    2\,298 INSEE codes map to multiple records (e.g., Nancy \texttt{54395}: 2 postal codes; Metz \texttt{57463}: 3 postal codes; max 22 for \texttt{14371}).
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Part I -- Course Convention and Structural Invariants}
+  Following \textit{Cours1-39.pdf} (slides 16--24, 31), with order \textbf{$n = 2$}:
+  \begin{itemize}
+    \item \textbf{Maximum per page:} $2n = 4$ keys and $2n + 1 = 5$ child pointers.
+    \item \textbf{Minimum outside root:} $n = 2$ keys (root holds at least $1$ key when non-empty).
+    \item \textbf{Ordering:} $k_0 < k_1 < \dots < k_{x-1}$ and $\text{children}[i] < k_i < \text{children}[i+1]$ (slide~17).
+    \item \textbf{Balance:} all leaf pages lie at the exact same depth (never degenerates).
+    \item \textbf{Post-overflow split (slides 19--24):} when a page reaches $2n + 1 = 5$ keys, the median key at index $n = 2$ moves up to the parent.
+  \end{itemize}
+  \begin{block}{Guaranteed Height Bounds for $K = 35\,007$ Distinct Keys ($n = 2$)}
+    \[
+      7 = \lceil \log_5(35\,008) \rceil \;\le\; h \;\le\; 1 + \left\lfloor \log_3\!\left(\frac{35\,008}{2}\right) \right\rfloor = 9
+    \]
+  \end{block}
+\end{frame}
+
+\begin{frame}{Part I -- Data Structures and Design Decisions}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Course C++ Model (Slide 39)}
+        \begin{itemize}
+          \item \texttt{pt0}: leftmost child pointer
+          \item \texttt{tab\_cellules[i]}: pair \texttt{(cle, pt)}
+          \item No record payload shown
+          \item Distinct keys only
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Python Implementation (\texttt{btree.py})}
+        \begin{itemize}
+          \item \texttt{Page(est\_feuille)}: \texttt{cles}, \texttt{valeurs}, \texttt{enfants}
+          \item Exact correspondence: \texttt{enfants[0]} $\equiv$ \texttt{pt0}, \texttt{enfants[i+1]} $\equiv$ \texttt{tab\_cellules[i].pt}
+          \item \textbf{Decision D-03 (Duplicates):} \texttt{valeurs[i]} holds a \textbf{list of records} $\Rightarrow$ strict key ordering, 0 data loss
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Part I -- Core Algorithms (Bottom-Up Split)}
+  \begin{enumerate}
+    \item \textbf{\texttt{rechercher(cle)}:} iterative descent from \texttt{self.racine}, scanning \texttt{page.cles}; returns \texttt{page.valeurs[i]} on match, \texttt{None} on leaf miss, else follows \texttt{page.enfants[i]}.
+    \item \textbf{\texttt{\_diviser\_page(page)}:} on overflow ($2n+1 = 5$ keys), promotes index \texttt{milieu = n = 2}:
+      \begin{itemize}
+        \item Left page keeps \texttt{cles[:2]} and (if internal) \texttt{enfants[:3]} (3 children for 2 keys).
+        \item Right page gets \texttt{cles[3:]} and (if internal) \texttt{enfants[3:]} (3 children for 2 keys).
+      \end{itemize}
+    \item \textbf{\texttt{\_inserer\_recursif(page, cle, enr)}:} appends on duplicate key; inserts in leaf or recurses into \texttt{enfants[i]}; inserts any promoted median at \texttt{i} (right child at \texttt{i+1}); splits if \texttt{len(page.cles) > 2n}.
+    \item \textbf{\texttt{inserer(cle, enr)}:} if a split reaches the root, allocates a new root with \texttt{[cle\_med]} and \texttt{[old\_root, right\_page]} (only place where height increases by $+1$).
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Part I -- Verification, Benchmarks and Live Demo}
+  \begin{block}{Prepared Automated Verification}
+    \begin{itemize}
+      \item \texttt{test\_btree\_etape1.py}: empty tree, root split, exact course trace (\textit{Cours1-39.pdf} slides 18--24: \texttt{O}, \texttt{S}, \texttt{W}), duplicate keys.
+      \item \texttt{test\_btree\_complet.py}: cascading splits, all 39\,192 records (35\,007 keys), full invariant checker, random 500-row CSV cross-check.
+      \item \texttt{benchmark.py}: scaling (1k $\to$ 39\,192 at $n=2$), orders $n \in \{2, 4, 8, 16, 32\}$, linear scan comparison.
+    \end{itemize}
+  \end{block}
+  \begin{alertblock}{Execution Results (Pending Personal Implementation)}
+    \textit{Authentic test outputs, real benchmark table, and terminal screenshots will be inserted here once \texttt{btree.py} and \texttt{loader.py} are completed and validated.}
+  \end{alertblock}
+\end{frame}
+
+% ======================================================================
+% PARTIE II -- BASE DE DONNÉES DES CSE (FRANÇAIS)
+% ======================================================================
+\selectlanguage{french}
+\section{Partie II : Base de données des CSE}
+
+\begin{frame}{Partie II -- Contexte et règles de gestion clés (CSE)}
+  \begin{itemize}
+    \item \textbf{Identité unique (\texttt{Personne}) :} aucun doublon lorsqu'un MC/CR est membre de CSE et candidat PR, ou membre de plusieurs CSE ; grade historisé dans \texttt{HistoriqueGrade}.
+    \item \textbf{Conditions de candidature :} doctorat en cours avec \textbf{date prévisionnelle de soutenance} (ATER), doctorat obtenu (MC), HDR (PR) ; qualification CNU valable \textbf{4 ans}.
+    \item \textbf{Commission ordinaire vs formation restreinte PR :}
+      \begin{itemize}
+        \item Mandat de 4 ans : \textbf{24 titulaires} (12 \texttt{PR}/\texttt{DR} + 12 \texttt{MC}/\texttt{CR}, pas uniquement DR/CR, extérieurs présents) + suppléants de même collège + bureau (\texttt{PR}/\texttt{PR}/\texttt{MC}).
+        \item Formation restreinte PR : seuls les \textbf{12 \texttt{PR}/\texttt{DR}} rapportent et votent ($\le 12$ voix).
+      \end{itemize}
+    \item \textbf{Processus en 3 réunions chronologiques :} Présélection (2 rapporteurs, double avis négatif élimine, pas d'admission automatique) $<$ Audition $<$ Sélection/Classement (5 classés max, affectation successive après refus).
+    \item \textbf{Conservation 12 ans et confidentialité :} classements publics ; détail des votes réservé au président ; rapports cloisonnés par candidat et par CSE.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Partie II -- Schéma Entité-Association (\textit{Cours67-84.pdf})}
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.78\textheight,keepaspectratio]{../Rapport/figures/schema_ea.pdf}
+  \par\scriptsize Notation stricte du cours : 16 entités rectangulaires (identifiants soulignés), 26 associations ovales, cardinalités min,max.
+\end{frame}
+
+\begin{frame}{Partie II -- Passage au relationnel et formes normales}
+  \begin{itemize}
+    \item Méthode \textit{Cours124-142.pdf} (slides 132--137) : 16 entités + 26 associations $\to$ 20 fusions (cardinalité max 1) + 6 tables $n:m$/ternaire $\Rightarrow$ \textbf{22 relations métier}.
+    \item Implémentation physique PostgreSQL~14 : \textbf{23 tables physiques} (22 relations métier + table technique de sécurité \texttt{compte\_utilisateur}).
+  \end{itemize}
+  \vspace{0.2cm}
+  \begin{block}{Justification rigoureuse des formes normales (22/22 vérifiées)}
+    \begin{itemize}
+      \item \textbf{18 relations strictement en BCNF} (zéro DF transitive : pas de \texttt{\#IdCSE} dans \texttt{Poste}/\texttt{Reunion}, grade extrait dans \texttt{HistoriqueGrade}).
+      \item \textbf{3 relations} (\texttt{Qualification}, \texttt{Mandat}, \texttt{Reunion}) : attribut temporel dérivé (\texttt{DateFin}, \texttt{AnneeSession}) sécurisé par \texttt{CHECK}/trigger.
+      \item \textbf{\texttt{TourVote} :} \textbf{3FN} justifiée (conserve \texttt{\#IdReunion} pour traçabilité d'audit).
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\begin{frame}{Partie II -- Contraintes PL/pgSQL et anti-usurpation}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Déclencheurs métier (\texttt{02\_contraintes.sql})}
+        \begin{itemize}
+          \item \texttt{fn\_verifier\_mandat\_complet} : 24 titulaires (12/12) + bureau complet
+          \item \texttt{trg\_verif\_traite\_poste} \& \texttt{tour\_vote} : 3 réunions en ordre chronologique
+          \item \texttt{trg\_verif\_candidature} : 2 rapporteurs obligatoires, diplôme/ATER, affectation successive
+          \item \texttt{trg\_maj\_elimination\_preselection} : élimination sur 2 négatifs, non auto-admission
+          \item \texttt{trg\_conservation\_*} : blocage \texttt{DELETE} $< 12$ ans sur 8 tables (votes inclus)
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Confidentialité réelle anti-usurpation}
+        \begin{itemize}
+          \item \texttt{REVOKE ALL FROM PUBLIC}
+          \item Table protégée \texttt{compte\_utilisateur} (DBA seul)
+          \item Vues \texttt{SECURITY BARRIER} filtrées sur \texttt{session\_user} (non falsifiable)
+          \item 5 comptes \texttt{LOGIN NOSUPERUSER} testés par connexions \texttt{psql -U} distinctes
+          \item Tentatives \texttt{SET SESSION AUTHORIZATION} et \texttt{SET ROLE} rejetées
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Partie II -- Les 7 requêtes SQL et les 21 tests PostgreSQL 14}
+  \small
+  \begin{tabular}{llp{7.8cm}}
+    \toprule
+    \textbf{Req.} & \textbf{Opérateur clé} & \textbf{Résultat réel exécuté sous PostgreSQL 14.17} \\
+    \midrule
+    \texttt{a)} & \texttt{fn\_corps\_a\_date} + \texttt{STRING\_AGG} & 5 MC distincts candidats à Nancy (Benali, Dupont, Laurent, Martin, Roux) \\
+    \texttt{b)} & \texttt{INTERSECT} & 3 MC candidats à Nancy \textbf{et} Paris (Dupont, Laurent, Martin) \\
+    \texttt{c)} & Jointure \texttt{est\_auteur} & 3 publications 2018 de M. Georges Dupont (2021 exclue) \\
+    \texttt{d)} & \texttt{v\_composition\_cse} (mandat actif) & 54 lignes : 24 titulaires + suppléants à Nancy et Grenoble \\
+    \texttt{e)} & \texttt{INTERSECT} (mandat actif) & 4 membres simultanés Grenoble/Nancy (Bernard, Durand, Rousseau, Smaili) \\
+    \texttt{f)} & \texttt{v\_classements\_publics} & 2 classés Nancy 2018 (Idrissi \#1 MC, Roux \#1 PR) \\
+    \texttt{g)} & Fenêtre 5 ans glissants & 13 classés Nancy (2022--2026), dont cascade refus/acceptation 2022 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.25cm}
+  \begin{exampleblock}{Validation reproductible (\texttt{run\_all\_pg14.sh})}
+    \textbf{21 / 21 tests automatisés réussis} (sans faux positif, instance isolée \texttt{mktemp -d}, 5 connexions authentifiées distinctes).
+  \end{exampleblock}
+\end{frame}
+
+\selectlanguage{english}
+\begin{frame}{Conclusion \& Questions}
+  \begin{itemize}
+    \item \textbf{Part I (B-Tree):} authentic 39\,192-record dataset ready, course-compliant design and automated test/benchmark suites prepared; personal Python implementation and final measurements in progress.
+    \item \textbf{Part II (CSE Database):} fully modeled (16 entities, 26 associations, 22 business relations + 1 security table), implemented in PostgreSQL~14.17, verified by 21/21 automated tests and all 7 queries.
+  \end{itemize}
+  \vfill
+  \centering
+  {\Large \textbf{Thank you for your attention -- Ready for live demonstration and questions.}}
+\end{frame}
+
+\end{document}
