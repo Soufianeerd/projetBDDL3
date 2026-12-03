@@ -33,7 +33,21 @@
   - `05_tests.sql` : suite étendue et validée à **15 / 15 tests réussis**.
   - Rapport LaTeX : 100 % anglais dans l'introduction et toute la Partie I, correction mineure dans `07_p2_ea_relationnel.tex`, mise à jour `08_p2_sql_contraintes.tex` (15/15 tests + requête `a`), coquille corrigée dans `Soutenance/PEDAGOGIE.md` ; `Rapport/main.pdf` recompilé sans erreur ni warning.
 
-### Reste à faire (Chantier 1 — travail personnel B-arbre + finalisation rapport)
+## Séance 4 — Audit complémentaire phase finale (12/12 points corrigés et validés, 03/12/2026)
+- **Modèle E/A & Relationnel synchronisés** :
+  - Ajout de `HistoriqueGrade` (`DetientGrade`) avec suppression de `Personne.CorpsActuel` (zéro redondance) et ajout de `DateSoutenancePrevue` sur `Diplome` (ATER) → **16 entités, 26 associations** dans `schema_ea.pdf` (inspecté visuellement), **22 relations** dans `03_modele_relationnel.md` avec démonstration table par table des DF et formes normales (18 BCNF, 3 à attribut temporel dérivé contrôlé, 1 en 3FN justifiée).
+- **PostgreSQL 14.17 — 12/12 points d'audit implémentés et prouvés (21/21 tests réussis)** :
+  - Confidentialité effective par rôles PostgreSQL (`role_public`, `role_candidat`, `role_membre_cse`, `role_president_cse`, `REVOKE PUBLIC`) et vues `SECURITY BARRIER` filtrées par `app.current_personne_id` (`T-DB19`..`T-DB21`).
+  - Présélection non automatique (double avis négatif élimine, sinon `NULL` jusqu'à décision explicite) et exigence stricte de 2 rapporteurs distincts (`T-DB16`).
+  - Validation complète des 24 titulaires (12/12), universitaires, extérieurs et bureau complet (`fn_verifier_mandat_complet`) sur les 5 mandats (`T-DB01`, `T-DB14`).
+  - Contrôle des 3 réunions obligatoires et de l'ordre chronologique strict (`T-DB17`).
+  - Conservation 12 ans étendue à toutes les tables historiques, dont `tour_vote` et `obtient_voix` (`T-DB11`).
+  - Affectation successive après refus du 1er classé (`v_affectation_postes`, `NCY-2022-PR-01`, `T-DB18`).
+  - Périmètres temporels dynamiques vérifiés sur `d)`, `e)` (`CURRENT_DATE BETWEEN ...`) et `g)` (5 années inclusives 2022–2026).
+  - Script `run_all_pg14.sh` 100 % portable (`dirname "$0"`, `mktemp -d`, option `--use-existing-db`, zéro suppression de données utilisateur).
+- **Rapport LaTeX** synchronisé et recompilé sans erreur ni warning (`Rapport/main.pdf`).
+
+### Priorité absolue suivante : implémentation personnelle du B-arbre (Chantier 1)
 1. **Intervention personnelle 1** : implémenter `rechercher`, `inserer`, `_inserer_recursif`, `_diviser_page` dans `Partie-1-B-Arbre/btree.py` (L59–124) → validation par `python3 Partie-1-B-Arbre/tests/test_btree_etape1.py`.
 2. **Intervention personnelle 2** : implémenter `parcours_ordonne`, `hauteur`, `compter_pages`, `afficher`, `verifier_proprietes` (`btree.py` L130–148) et `charger_csv` (`loader.py` L19–40) → validation par `test_btree_complet.py` (39 192 enregistrements) et `benchmark.py`.
 3. Intégrer les extraits de code réels, sorties de tests et benchmarks de la Partie I dans le rapport LaTeX, compiler le PDF final et pousser sur GitHub.

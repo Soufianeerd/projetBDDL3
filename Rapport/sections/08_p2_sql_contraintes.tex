@@ -1,53 +1,50 @@
 \chapter{Implémentation PostgreSQL, Contraintes et Requêtes SQL}
 
 \section{Implémentation physique sous PostgreSQL 14}
-La base de données a été déployée et testée localement sous \textbf{PostgreSQL 14.17} via cinq scripts reproductibles dans \texttt{Partie-2-Conception/sql/} : \texttt{01\_creation.sql}, \texttt{02\_contraintes.sql}, \texttt{03\_insertion.sql}, \texttt{04\_requetes.sql} et \texttt{05\_tests.sql} (orchestrés par \texttt{run\_all\_pg14.sh}). Les 21 tables ont été créées et peuplées sans erreur (\textbf{59 personnes}, \textbf{115 sièges} dont 24 titulaires complets à Nancy et 24 à Grenoble, \textbf{10 postes} sur 2018 et 2022--2026, \textbf{18 candidatures}, \textbf{16 rapports}, \textbf{6 tours de vote}, \textbf{14 résultats de vote}).
+La base de données a été déployée et testée localement sous \textbf{PostgreSQL 14.17} via cinq scripts reproductibles situés dans \texttt{Partie-2-Conception/sql/} : \texttt{01\_creation.sql}, \texttt{02\_contraintes.sql}, \texttt{03\_insertion.sql}, \texttt{04\_requetes.sql} et \texttt{05\_tests.sql}, orchestrés par le script portable \texttt{run\_all\_pg14.sh} (résolution dynamique du répertoire via \texttt{dirname "\$0"}, instance isolée éphémère créée par \texttt{mktemp -d} ou option \texttt{--use-existing-db}). Les \textbf{22 tables} ont été créées et peuplées sans erreur (\textbf{59 personnes}, \textbf{61 périodes de grades historisées}, \textbf{134 sièges} dont 5 mandats complets à 24 titulaires + bureau, \textbf{10 postes}, \textbf{19 candidatures}, \textbf{19 réunions}, \textbf{33 rapports}, \textbf{6 tours de vote}, \textbf{14 résultats de vote}).
 
-\section{Contraintes d'intégrité, déclencheurs et confidentialité}
-Conformément à la slide~138 (\textit{Cours124-142.pdf}), les contraintes sont réparties en trois niveaux :
+\section{Contraintes d'intégrité, déclencheurs et confidentialité réelle}
+Conformément à la slide~138 (\textit{Cours124-142.pdf}), la sécurité et l'intégrité reposent sur trois mécanismes complémentaires :
 \begin{enumerate}
-  \item \textbf{Clés, \texttt{UNIQUE} et \texttt{CHECK} :} domaines (\texttt{ATER}/\texttt{MC}/\texttt{PR}, rangs 1 à 5, durées exactes de 4 ans pour les mandats et qualifications), unicité de candidature \texttt{(id\_personne, id\_poste)}, index uniques partiels pour le bureau (1 Président, 1 Vice-président, 1 Assesseur par mandat) et l'unicité des rangs par poste.
-  \item \textbf{Déclencheurs PL/pgSQL (\texttt{02\_contraintes.sql}) pour les règles inter-tables non exprimables par \texttt{CHECK} :}
+  \item \textbf{Clés, \texttt{UNIQUE}, index partiels et \texttt{CHECK} :} domaines réglementaires (\texttt{ATER}/\texttt{MC}/\texttt{PR}, rangs 1 à 5, durées exactes de 4 ans), date prévisionnelle de soutenance obligatoire pour un doctorat \texttt{EnCours} (ATER), cohérence \texttt{Defavorable} $\Rightarrow$ \texttt{est\_avis\_negatif = TRUE}, unicité du grade actif par personne, du bureau par mandat, du rang par poste et du candidat affecté (\texttt{Accepte}) par poste.
+  \item \textbf{Déclencheurs PL/pgSQL (\texttt{02\_contraintes.sql}) :}
     \begin{itemize}
-      \item \texttt{trg\_verif\_siege} : cohérence corps/collège, grades du bureau (PR/PR/MC), plafond de 12 titulaires \texttt{PR\_DR} et 12 titulaires \texttt{MC\_CR}, interdiction d'un collège uniquement composé de \texttt{DR} ou de \texttt{CR} (RG-10, RG-12) ;
-      \item \texttt{trg\_verif\_supplee} : même collège entre titulaire et suppléant (RG-13) ;
-      \item \texttt{trg\_verif\_candidature} : diplôme requis (RG-07) et qualification CNU valide 4 ans dans la section (RG-06) ;
-      \item \texttt{trg\_verif\_rapport} et \texttt{trg\_maj\_admis\_audition} : max 2 rapports, non-conflit d'intérêt, \textbf{formation restreinte PR} (rapporteurs \texttt{PR\_DR} uniquement), présentateur égal au rapporteur ou à son suppléant officiel, exclusion automatique en cas de double avis négatif (RG-11, RG-13, RG-16) ;
-      \item \texttt{trg\_verif\_tour\_vote} et \texttt{trg\_verif\_obtient\_voix} : vote uniquement en réunion \texttt{SelectionClassement}, plafond \textbf{12 voix} pour un poste \texttt{PR} et \textbf{24 voix} pour \texttt{MC}/\texttt{ATER} ;
-      \item \texttt{trg\_verif\_poste\_mandat}, \texttt{trg\_verif\_reunion\_mandat} et \texttt{trg\_verif\_participe\_reunion} : cohérence temporelle poste/réunion avec le mandat et appartenance obligatoire à la CSE pour participer aux réunions (RG-09, RG-14, RG-15) ;
-      \item \texttt{trg\_conservation\_*} : blocage de toute suppression avant l'expiration du délai légal de \textbf{12 ans} (RG-19).
+      \item \texttt{fn\_verifier\_mandat\_complet} (appelée sur \texttt{poste} et \texttt{reunion}) + \texttt{trg\_verif\_siege} : valide exactement 24 titulaires (12 \texttt{PR\_DR} + 12 \texttt{MC\_CR}), la présence d'universitaires et d'extérieurs, et le bureau complet (\texttt{PR}/\texttt{PR}/\texttt{MC}) (RG-10, RG-12) ;
+      \item \texttt{trg\_verif\_historique\_grade} et \texttt{fn\_corps\_a\_date} : non-chevauchement des grades et évaluation à la date du mandat ou de la candidature ;
+      \item \texttt{trg\_verif\_traite\_poste}, \texttt{trg\_verif\_reunion\_mandat}, \texttt{trg\_verif\_participe\_reunion} et \texttt{trg\_verif\_tour\_vote} : 3 réunions obligatoires en ordre chronologique strict (\texttt{Preselection} $<$ \texttt{Audition} $<$ \texttt{SelectionClassement}) et appartenance à la CSE (RG-14, RG-15) ;
+      \item \texttt{trg\_verif\_candidature}, \texttt{trg\_verif\_rapport} et \texttt{trg\_maj\_elimination\_preselection} : diplôme/date ATER et CNU 4 ans, \textbf{exactement 2 rapporteurs distincts} avant validation de présélection, \textbf{présélection non automatique} (2 avis négatifs éliminent automatiquement, mais leur absence n'admet pas automatiquement), \textbf{formation restreinte PR} (rapporteurs \texttt{PR\_DR} et plafond 12 voix), \textbf{affectation successive} après refus des rangs supérieurs (RG-06, RG-07, RG-11, RG-16, RG-18) ;
+      \item \texttt{trg\_conservation\_*} : blocage de toute suppression avant \textbf{12 ans} sur l'ensemble des 8 tables historiques (\texttt{mandat}, \texttt{siege}, \texttt{reunion}, \texttt{poste}, \texttt{candidature}, \texttt{rapport}, \texttt{tour\_vote}, \texttt{obtient\_voix}) (RG-19).
     \end{itemize}
-  \item \textbf{Vues de confidentialité et statistiques (RG-20) :} \texttt{v\_classements\_publics} (sans aucun nombre de voix), \texttt{v\_detail\_votes\_president} (réservée au président), \texttt{v\_rapports\_candidat}, \texttt{v\_rapports\_membre\_cse}, \texttt{v\_composition\_cse} (calculant \texttt{est\_exterieur}) et \texttt{v\_statistiques\_recrutement}.
+  \item \textbf{Confidentialité effective par rôles PostgreSQL et vues \texttt{SECURITY BARRIER} (RG-20) :} après \texttt{REVOKE ALL FROM PUBLIC}, quatre rôles (\texttt{role\_public}, \texttt{role\_candidat}, \texttt{role\_membre\_cse}, \texttt{role\_president\_cse}) n'accèdent qu'aux vues filtrées sur l'identité de session \texttt{app.current\_personne\_id} (\texttt{v\_mes\_rapports\_candidat}, \texttt{v\_mes\_rapports\_membre\_cse}, \texttt{v\_mes\_votes\_president}), sans aucun privilège direct sur les tables sensibles.
 \end{enumerate}
 
 \section{Validation automatisée (\texttt{05\_tests.sql})}
-L'exécution de \texttt{05\_tests.sql} sous PostgreSQL~14.17 a validé \textbf{15 / 15 tests} (extrait authentique de \texttt{resultats\_tests.txt}) :
+L'exécution de \texttt{05\_tests.sql} sous PostgreSQL~14.17 a validé \textbf{21 / 21 tests} (extrait authentique de \texttt{resultats\_tests.txt}) :
 \begin{lstlisting}[numbers=none]
-[OK] T-DB01 : Composition 24 titulaires (12 PR/DR + 12 MC/CR) verifiee pour Nancy et Grenoble.
+[OK] T-DB01 : Parite 12/12, bureau complet, universitaires et exterieurs verifies sur les 5 mandats.
 [OK] T-DB02 : Double avis negatif exclut automatiquement de l'audition (RG-16).
-[OK] T-DB03 : Doublon de candidature correctement rejete (UNIQUE).
-[OK] T-DB04 : Rang > 5 correctement rejete (CHECK).
-[OK] T-DB05 : Grade bureau invalide correctement rejete (RG-12).
-[OK] T-DB06 : Suppleant de college incompatible correctement rejete (RG-13).
-[OK] T-DB07 : Rapporteur MC sur poste PR correctement rejete (formation restreinte RG-11).
-[OK] T-DB08 : 3e rapport sur une candidature correctement rejete (RG-16).
-[OK] T-DB09 : Depassement du plafond 12 voix sur poste PR rejete (RG-11).
-[OK] T-DB10 : Classement d'un candidat non admis a l'audition rejete (RG-16).
-[OK] T-DB11 : Protection de la conservation reglementaire 12 ans verifiee (RG-19).
-[OK] T-DB12 : Candidature PR sans HDR correctement rejetee (RG-07).
-[OK] T-DB13 : Presence d'universitaires (PR/MC) et de membres exterieurs verifiee (RG-10).
-[OK] T-DB14 : Poste hors periode du mandat correctement rejete (RG-09).
+[OK] T-DB03..T-DB10 : Rejets doublon, rang>5, bureau, suppleant, PR restreint, 3e rapport, >12 voix, elimine.
+[OK] T-DB11 : Conservation 12 ans verifiee sur poste, tour_vote et obtient_voix (RG-19).
+[OK] T-DB12 : Eligibilite HDR et date previsionnelle de soutenance ATER verifiees (RG-07).
+[OK] T-DB13 : Historisation des grades (MC->PR) et rejet de chevauchement verifies.
+[OK] T-DB14 : Poste hors mandat (RG-09) et mandat incomplet < 24 titulaires (RG-10) rejetes.
 [OK] T-DB15 : Non-membre de CSE refuse en reunion (RG-15).
-=== BILAN TESTS BDD : 15 / 15 TESTS REUSSIS ===
+[OK] T-DB16 : Preselection non automatique, 2 rapporteurs obligatoires et blocage double negatif verifies.
+[OK] T-DB17 : Ordre chronologique et obligation des 3 reunions verifies (RG-14).
+[OK] T-DB18 : Affectation successive apres refus du 1er classe verifiee (RG-18).
+[OK] T-DB19 : Confidentialite role_candidat verifiee (ses seuls rapports ; votes refuses).
+[OK] T-DB20 : Confidentialite role_membre_cse verifiee (rapports de sa CSE ; votes refuses).
+[OK] T-DB21 : Confidentialite role_president_cse verifiee (Nancy voit ses 14 votes, Grenoble en voit 0).
+=== BILAN TESTS BDD : 21 / 21 TESTS REUSSIS ===
 \end{lstlisting}
 
 \section{Les sept requêtes SQL obligatoires et leurs résultats réels}
-Les sept requêtes ci-dessous ont été exécutées sur PostgreSQL~14.17 (\texttt{04\_requetes.sql}) ; les résultats présentés sont les sorties exactes enregistrées dans \texttt{Partie-2-Conception/sql/resultats\_requetes.txt}.
+Les sept requêtes ci-dessous ont été exécutées sur PostgreSQL~14.17 (\texttt{04\_requetes.sql}) ; les résultats présentés proviennent directement de \texttt{Partie-2-Conception/sql/resultats\_requetes.txt}.
 
 \subsection*{a) Maîtres de conférences qui se présentent à Nancy}
-\textbf{Objectif et jointures :} lister sans doublon les personnes de corps actuel \texttt{'MC'} candidates à Nancy (\texttt{personne} $\bowtie$ \texttt{candidature} $\bowtie$ \texttt{poste} $\bowtie$ \texttt{mandat} $\bowtie$ \texttt{cse} $\bowtie$ \texttt{universite}), avec agrégation de leurs candidatures nancéiennes.
+\textbf{Objectif et périmètre :} lister sans doublon les personnes dont le grade historisé à la date de dépôt est \texttt{'MC'} (\texttt{fn\_corps\_a\_date(p.id\_personne, ca.date\_depot) = 'MC'}) et qui candidatent à Nancy.
 \begin{lstlisting}[language=SQL]
-SELECT p.id_personne, p.nom, p.prenom, p.corps_actuel,
+SELECT p.id_personne, p.nom, p.prenom,
        STRING_AGG(po.reference_poste || ' (' || po.annee_recrutement || ')', ', '
                   ORDER BY po.annee_recrutement) AS candidatures_nancy
 FROM personne p
@@ -56,38 +53,30 @@ JOIN poste po       ON po.id_poste    = ca.id_poste
 JOIN mandat m       ON m.id_mandat    = po.id_mandat
 JOIN cse c          ON c.id_cse       = m.id_cse
 JOIN universite u   ON u.id_universite = c.id_universite
-WHERE p.corps_actuel = 'MC' AND u.ville = 'Nancy'
-GROUP BY p.id_personne, p.nom, p.prenom, p.corps_actuel
+WHERE fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC' AND u.ville = 'Nancy'
+GROUP BY p.id_personne, p.nom, p.prenom
 ORDER BY p.nom, p.prenom;
 \end{lstlisting}
-\textbf{Résultat réel (5 lignes, 5 MC distincts) :} Karim Benali (2026), Georges Dupont (2026), Sophie Laurent (2026), Claire Martin (2026) et Amélie Roux (2018, 2022, 2024).
+\textbf{Résultat réel (5 lignes, 5 MC distincts) :} Karim Benali (2026), Georges Dupont (2022, 2026), Sophie Laurent (2026), Claire Martin (2026) et Amélie Roux (2018, 2022, 2024 — alors MC avant sa promotion PR de septembre 2024).
 
 \subsection*{b) Maîtres de conférences qui se présentent à Nancy et à Paris}
-\textbf{Objectif et opérateur :} intersection ensembliste (\texttt{INTERSECT}) des MC candidats à Nancy et des MC candidats à Paris.
 \begin{lstlisting}[language=SQL]
-SELECT p.id_personne, p.nom, p.prenom, p.corps_actuel
-FROM personne p
-JOIN candidature ca ON ca.id_personne = p.id_personne
-JOIN poste po ON po.id_poste = ca.id_poste
-JOIN mandat m ON m.id_mandat = po.id_mandat
-JOIN cse c    ON c.id_cse = m.id_cse
-JOIN universite u ON u.id_universite = c.id_universite
-WHERE p.corps_actuel = 'MC' AND u.ville = 'Nancy'
+SELECT p.id_personne, p.nom, p.prenom
+FROM personne p JOIN candidature ca ON ca.id_personne = p.id_personne
+JOIN poste po ON po.id_poste = ca.id_poste JOIN mandat m ON m.id_mandat = po.id_mandat
+JOIN cse c ON c.id_cse = m.id_cse JOIN universite u ON u.id_universite = c.id_universite
+WHERE fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC' AND u.ville = 'Nancy'
 INTERSECT
-SELECT p.id_personne, p.nom, p.prenom, p.corps_actuel
-FROM personne p
-JOIN candidature ca ON ca.id_personne = p.id_personne
-JOIN poste po ON po.id_poste = ca.id_poste
-JOIN mandat m ON m.id_mandat = po.id_mandat
-JOIN cse c    ON c.id_cse = m.id_cse
-JOIN universite u ON u.id_universite = c.id_universite
-WHERE p.corps_actuel = 'MC' AND u.ville = 'Paris'
+SELECT p.id_personne, p.nom, p.prenom
+FROM personne p JOIN candidature ca ON ca.id_personne = p.id_personne
+JOIN poste po ON po.id_poste = ca.id_poste JOIN mandat m ON m.id_mandat = po.id_mandat
+JOIN cse c ON c.id_cse = m.id_cse JOIN universite u ON u.id_universite = c.id_universite
+WHERE fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC' AND u.ville = 'Paris'
 ORDER BY nom, prenom;
 \end{lstlisting}
-\textbf{Résultat réel (3 lignes) :} Georges Dupont (51), Sophie Laurent (52), Claire Martin (13). Karim Benali (Nancy uniquement) est bien exclu.
+\textbf{Résultat réel (3 lignes) :} Georges Dupont (51), Sophie Laurent (52), Claire Martin (13).
 
 \subsection*{c) Publications de M. Georges Dupont parues en 2018}
-\textbf{Objectif et jointures :} joindre \texttt{personne}, \texttt{est\_auteur} et \texttt{publication} avec filtrage sur \texttt{nom = 'Dupont'}, \texttt{prenom = 'Georges'} et \texttt{annee\_parution = 2018}.
 \begin{lstlisting}[language=SQL]
 SELECT pub.id_publication, pub.titre, pub.type_support,
        pub.nom_support, pub.annee_parution, ea.ordre_auteur
@@ -97,35 +86,34 @@ JOIN publication pub ON pub.id_publication = ea.id_publication
 WHERE p.nom = 'Dupont' AND p.prenom = 'Georges' AND pub.annee_parution = 2018
 ORDER BY pub.id_publication;
 \end{lstlisting}
-\textbf{Résultat réel (3 lignes) :} les 3 articles de 2018 (\textit{ACM TODS}, \textit{VLDB}, \textit{Information Systems}) ; sa publication de 2021 (\textit{SIGMOD}) est correctement exclue.
+\textbf{Résultat réel (3 lignes) :} les 3 articles parus en 2018 (\textit{ACM TODS}, \textit{VLDB}, \textit{Information Systems}) ; sa publication de 2021 (\textit{SIGMOD}) est exclue.
 
 \subsection*{d) Composition des commissions de spécialistes de Nancy et de Grenoble}
-\textbf{Objectif :} interroger \texttt{v\_composition\_cse} pour le mandat courant (\texttt{2024-09-01} à \texttt{2028-09-01}) sur les villes \texttt{'Nancy'} et \texttt{'Grenoble'}.
+\textbf{Périmètre temporel dynamique :} mandat actif à \texttt{CURRENT\_DATE} (\texttt{CURRENT\_DATE BETWEEN date\_debut\_mandat AND date\_fin\_mandat}), sans date codée en dur.
 \begin{lstlisting}[language=SQL]
-SELECT ville, code_cse, nom, prenom, corps_actuel, college,
+SELECT ville, code_cse, nom, prenom, corps_au_mandat, college,
        statut_membre, role_bureau, est_exterieur
 FROM v_composition_cse
-WHERE ville IN ('Nancy', 'Grenoble') AND date_debut_mandat = '2024-09-01'
+WHERE ville IN ('Nancy', 'Grenoble')
+  AND CURRENT_DATE BETWEEN date_debut_mandat AND date_fin_mandat
 ORDER BY ville, statut_membre DESC, college DESC, nom, prenom;
 \end{lstlisting}
-\textbf{Résultat réel (54 lignes) :} Grenoble compte 24 titulaires (12 \texttt{PR\_DR} dont Président Jean-Luc Faure et VP Nathalie Andre, 12 \texttt{MC\_CR} dont Assesseur Benoît Henry) + 2 suppléants ; Nancy compte 24 titulaires (12 \texttt{PR\_DR} dont Président Kamel Smaili et VP Amine Laggoun, 12 \texttt{MC\_CR} dont Assesseur Julie Dubois) + 4 suppléants, avec indicateur \texttt{est\_exterieur} calculé dynamiquement.
+\textbf{Résultat réel (54 lignes) :} Grenoble (24 titulaires = 12 \texttt{PR\_DR} + 12 \texttt{MC\_CR}, bureau complet + 2 suppléants) et Nancy (24 titulaires = 12 \texttt{PR\_DR} + 12 \texttt{MC\_CR}, bureau complet + 4 suppléants), avec calcul dynamique de \texttt{est\_exterieur}.
 
 \subsection*{e) Membres participant à la fois aux commissions de Grenoble et de Nancy}
-\textbf{Objectif :} intersection (\texttt{INTERSECT}) des personnes siégeant dans une CSE de Grenoble et dans une CSE de Nancy.
+\textbf{Périmètre temporel dynamique :} filtre sur les mandats actifs à \texttt{CURRENT\_DATE} afin de garantir une participation \textbf{simultanée} aux deux CSE.
 \begin{lstlisting}[language=SQL]
-SELECT p.id_personne, p.nom, p.prenom, p.corps_actuel
+SELECT p.id_personne, p.nom, p.prenom, fn_corps_a_date(p.id_personne, CURRENT_DATE) AS corps_actuel
 FROM personne p JOIN siege s ON s.id_personne = p.id_personne
-JOIN mandat m ON m.id_mandat = s.id_mandat
-JOIN cse c ON c.id_cse = m.id_cse
+JOIN mandat m ON m.id_mandat = s.id_mandat JOIN cse c ON c.id_cse = m.id_cse
 JOIN universite u ON u.id_universite = c.id_universite
-WHERE u.ville = 'Grenoble'
+WHERE u.ville = 'Grenoble' AND CURRENT_DATE BETWEEN m.date_debut_mandat AND m.date_fin_mandat
 INTERSECT
-SELECT p.id_personne, p.nom, p.prenom, p.corps_actuel
+SELECT p.id_personne, p.nom, p.prenom, fn_corps_a_date(p.id_personne, CURRENT_DATE) AS corps_actuel
 FROM personne p JOIN siege s ON s.id_personne = p.id_personne
-JOIN mandat m ON m.id_mandat = s.id_mandat
-JOIN cse c ON c.id_cse = m.id_cse
+JOIN mandat m ON m.id_mandat = s.id_mandat JOIN cse c ON c.id_cse = m.id_cse
 JOIN universite u ON u.id_universite = c.id_universite
-WHERE u.ville = 'Nancy'
+WHERE u.ville = 'Nancy' AND CURRENT_DATE BETWEEN m.date_debut_mandat AND m.date_fin_mandat
 ORDER BY nom, prenom;
 \end{lstlisting}
 \textbf{Résultat réel (4 lignes) :} Thomas Bernard (MC), Sébastien Durand (MC), Catherine Rousseau (PR), Kamel Smaili (PR).
@@ -141,6 +129,7 @@ ORDER BY reference_poste, rang_classement;
 \textbf{Résultat réel (2 lignes) :} \texttt{NCY-2018-MC-02} rang~1 Youssef Idrissi (\texttt{Accepte}) ; \texttt{NCY-2018-PR-01} rang~1 Amélie Roux (\texttt{Accepte}).
 
 \subsection*{g) Classement de la CSE de Nancy pour les cinq dernières années}
+\textbf{Périmètre temporel dynamique :} 5 années civiles inclusives (\texttt{EXTRACT(YEAR FROM CURRENT\_DATE)::INT - 4} à \texttt{EXTRACT(YEAR FROM CURRENT\_DATE)::INT}, soit 2022--2026 en décembre 2026).
 \begin{lstlisting}[language=SQL]
 SELECT code_cse, annee_recrutement, reference_poste, type_poste,
        rang_classement, nom, prenom, decision_candidat
@@ -150,4 +139,4 @@ WHERE ville = 'Nancy'
                             AND EXTRACT(YEAR FROM CURRENT_DATE)::INT
 ORDER BY annee_recrutement DESC, reference_poste, rang_classement;
 \end{lstlisting}
-\textbf{Résultat réel (12 lignes sur 2022--2026) :} 2026 (ATER : Lucas Moreau \#1 ; MC : Nadia Petit \#1, Élodie Garnier \#2 ; PR : Georges Dupont \#1, Claire Martin \#2, Sophie Laurent \#3, Karim Benali \#4), 2025 (Youssef Idrissi \#1, Élodie Garnier \#2), 2024 (Amélie Roux \#1), 2023 (Élodie Garnier \#1), 2022 (Amélie Roux \#1, \texttt{Refuse}).
+\textbf{Résultat réel (13 lignes sur 2022--2026) :} 2026 (ATER : Lucas Moreau \#1 ; MC : Nadia Petit \#1, Élodie Garnier \#2 ; PR : Georges Dupont \#1, Claire Martin \#2, Sophie Laurent \#3, Karim Benali \#4), 2025 (Youssef Idrissi \#1, Élodie Garnier \#2), 2024 (Amélie Roux \#1), 2023 (Élodie Garnier \#1), 2022 (\texttt{NCY-2022-PR-01} : Amélie Roux \#1 \texttt{Refuse} $\to$ Georges Dupont \#2 \texttt{Accepte}, illustrant l'affectation successive RG-18).

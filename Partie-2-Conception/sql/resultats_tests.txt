@@ -1,40 +1,38 @@
 SET
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB01 : Composition 24 titulaires (12 PR/DR + 12 MC/CR) vérifiée pour Nancy et Grenoble.
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB02 : Double avis négatif exclut automatiquement de l'audition (RG-16).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB03 : Doublon de candidature correctement rejeté (UNIQUE).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB04 : Rang > 5 correctement rejeté (CHECK).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB05 : Grade bureau invalide correctement rejeté (RG-12).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB06 : Suppléant de collège incompatible correctement rejeté (RG-13).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB07 : Rapporteur MC sur poste PR correctement rejeté (formation restreinte RG-11).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB08 : 3e rapport sur une candidature correctement rejeté (RG-16).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB09 : Dépassement du plafond 12 voix sur poste PR rejeté (RG-11).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB10 : Classement d'un candidat non admis à l'audition rejeté (RG-16).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB11 : Protection de la conservation réglementaire 12 ans vérifiée (RG-19).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB12 : Candidature PR sans HDR correctement rejetée (RG-07).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB13 : Présence d'universitaires (PR/MC) et de membres extérieurs vérifiée (RG-10).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB14 : Poste hors période du mandat correctement rejeté (RG-09).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB15 : Non-membre de CSE refusé en réunion (RG-15).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  === BILAN TESTS BDD : 15 / 15 TESTS RÉUSSIS ===
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB01 : Parité 12/12, bureau complet, universitaires et extérieurs vérifiés sur les 5 mandats.
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB02 : Double avis négatif exclut automatiquement de l'audition (RG-16).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB03 : Doublon de candidature rejeté (UNIQUE).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB04 : Rang > 5 rejeté (CHECK).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB05 : Grade bureau invalide rejeté (RG-12).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB06 : Suppléant de collège incompatible rejeté (RG-13).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB07 : Rapporteur MC sur poste PR rejeté (formation restreinte RG-11).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB08 : 3e rapport sur une candidature rejeté (RG-16).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB09 : Dépassement du plafond 12 voix sur poste PR rejeté (RG-11).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB10 : Classement d'un candidat éliminé rejeté (RG-16).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB11 : Conservation 12 ans vérifiée sur poste, tour_vote et obtient_voix (RG-19).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB12 : Éligibilité HDR et date prévisionnelle de soutenance ATER vérifiées (RG-07).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB13 : Historisation des grades (MC->PR) et rejet de chevauchement vérifiés.
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB14 : Poste hors mandat (RG-09) et mandat incomplet < 24 titulaires (RG-10) rejetés.
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB15 : Non-membre de CSE refusé en réunion (RG-15).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB16 : Présélection non automatique, 2 rapporteurs obligatoires et blocage double négatif vérifiés.
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB17 : Ordre chronologique et obligation des 3 réunions vérifiés (RG-14).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB18 : Affectation successive après refus du 1er classé vérifiée (RG-18).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB19 : Confidentialité role_candidat vérifiée (ses seuls rapports ; votes refusés).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB20 : Confidentialité role_membre_cse vérifiée (rapports de sa CSE ; votes refusés).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  [OK] T-DB21 : Confidentialité role_president_cse vérifiée (Nancy voit ses 14 votes, Grenoble en voit 0).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:333: NOTICE:  === BILAN TESTS BDD : 21 / 21 TESTS RÉUSSIS ===
 DO
 
-=== Vue confidentialité : détail des votes (réservé au président de CSE) ===
-   code_cse   | president_cse | reference_poste | rang_vise | numero_tour |    candidat    | nb_voix 
---------------+---------------+-----------------+-----------+-------------+----------------+---------
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-MC-02  |         1 |           1 | Petit Nadia    |      15
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-MC-02  |         1 |           1 | Garnier Élodie |       7
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-MC-02  |         2 |           1 | Garnier Élodie |      20
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         1 |           1 | Dupont Georges |       5
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         1 |           1 | Martin Claire  |       4
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         1 |           1 | Laurent Sophie |       2
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         1 |           1 | Benali Karim   |       1
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         1 |           2 | Dupont Georges |       7
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         1 |           2 | Martin Claire  |       5
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         2 |           1 | Martin Claire  |       8
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         2 |           1 | Laurent Sophie |       3
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         2 |           1 | Benali Karim   |       1
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         3 |           1 | Laurent Sophie |       9
- CSE-NANCY-27 | Smaili Kamel  | NCY-2026-PR-01  |         3 |           1 | Benali Karim   |       3
-(14 rows)
+=== Vue affectation successive des postes (dont NCY-2022-PR-01 après refus rang 1) ===
+ reference_poste | type_poste | annee_recrutement | rang_classement |    candidat    | decision_candidat | statut_affectation  
+-----------------+------------+-------------------+-----------------+----------------+-------------------+---------------------
+ NCY-2026-PR-01  | PR         |              2026 |               1 | Dupont Georges | Accepte           | Affecte
+ NCY-2026-PR-01  | PR         |              2026 |               2 | Martin Claire  | EnAttente         | ListeComplementaire
+ NCY-2026-PR-01  | PR         |              2026 |               3 | Laurent Sophie | EnAttente         | ListeComplementaire
+ NCY-2026-PR-01  | PR         |              2026 |               4 | Benali Karim   | EnAttente         | ListeComplementaire
+ NCY-2022-PR-01  | PR         |              2022 |               1 | Roux Amélie    | Refuse            | Desiste
+ NCY-2022-PR-01  | PR         |              2022 |               2 | Dupont Georges | Accepte           | Affecte
+(6 rows)
 
 
 === Vue statistiques nationales ===
@@ -47,7 +45,7 @@ DO
  Nancy |              27 | Informatique        |              2025 | MC         |         1 |               2 |              2 |          2
  Nancy |              27 | Informatique        |              2024 | PR         |         1 |               1 |              1 |          1
  Nancy |              27 | Informatique        |              2023 | MC         |         1 |               1 |              1 |          1
- Nancy |              27 | Informatique        |              2022 | PR         |         1 |               1 |              1 |          1
+ Nancy |              27 | Informatique        |              2022 | PR         |         1 |               2 |              2 |          2
  Nancy |              27 | Informatique        |              2018 | MC         |         1 |               1 |              1 |          1
  Nancy |              27 | Informatique        |              2018 | PR         |         1 |               1 |              1 |          1
 (10 rows)

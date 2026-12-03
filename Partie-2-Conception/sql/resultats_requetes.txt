@@ -1,21 +1,21 @@
 SET
 === Requête a) Maîtres de conférences qui se présentent à Nancy ===
- id_personne |   nom   | prenom  | corps_actuel |                         candidatures_nancy                          
--------------+---------+---------+--------------+---------------------------------------------------------------------
-          53 | Benali  | Karim   | MC           | NCY-2026-PR-01 (2026)
-          51 | Dupont  | Georges | MC           | NCY-2026-PR-01 (2026)
-          52 | Laurent | Sophie  | MC           | NCY-2026-PR-01 (2026)
-          13 | Martin  | Claire  | MC           | NCY-2026-PR-01 (2026)
-          57 | Roux    | Amélie  | MC           | NCY-2018-PR-01 (2018), NCY-2022-PR-01 (2022), NCY-2024-PR-01 (2024)
+ id_personne |   nom   | prenom  |                         candidatures_nancy                          
+-------------+---------+---------+---------------------------------------------------------------------
+          53 | Benali  | Karim   | NCY-2026-PR-01 (2026)
+          51 | Dupont  | Georges | NCY-2022-PR-01 (2022), NCY-2026-PR-01 (2026)
+          52 | Laurent | Sophie  | NCY-2026-PR-01 (2026)
+          13 | Martin  | Claire  | NCY-2026-PR-01 (2026)
+          57 | Roux    | Amélie  | NCY-2018-PR-01 (2018), NCY-2022-PR-01 (2022), NCY-2024-PR-01 (2024)
 (5 rows)
 
 
 === Requête b) Maîtres de conférences qui se présentent à Nancy ET à Paris ===
- id_personne |   nom   | prenom  | corps_actuel 
--------------+---------+---------+--------------
-          51 | Dupont  | Georges | MC
-          52 | Laurent | Sophie  | MC
-          13 | Martin  | Claire  | MC
+ id_personne |   nom   | prenom  
+-------------+---------+---------
+          51 | Dupont  | Georges
+          52 | Laurent | Sophie
+          13 | Martin  | Claire
 (3 rows)
 
 
@@ -28,67 +28,67 @@ SET
 (3 rows)
 
 
-=== Requête d) Composition des commissions de spécialistes de Nancy et de Grenoble ===
-  ville   |    code_cse     | date_debut_mandat | date_fin_mandat |    nom    |   prenom   | corps_actuel | college | statut_membre |  role_bureau  | est_exterieur 
-----------+-----------------+-------------------+-----------------+-----------+------------+--------------+---------+---------------+---------------+---------------
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Faure     | Jean-Luc   | PR           | PR_DR   | Titulaire     | President     | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Andre     | Nathalie   | PR           | PR_DR   | Titulaire     | VicePresident | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Bonnet    | Sylvie     | PR           | PR_DR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Dumas     | Béatrice   | DR           | PR_DR   | Titulaire     | Aucun         | t
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Francois  | Éric       | PR           | PR_DR   | Titulaire     | Aucun         | t
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Lambert   | Christophe | PR           | PR_DR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Legrand   | Gilles     | PR           | PR_DR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Lemaire   | Anne       | PR           | PR_DR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Martinez  | Patricia   | PR           | PR_DR   | Titulaire     | Aucun         | t
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Meyer     | Laurent    | DR           | PR_DR   | Titulaire     | Aucun         | t
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Rousseau  | Catherine  | PR           | PR_DR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Smaili    | Kamel      | PR           | PR_DR   | Titulaire     | Aucun         | t
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Henry     | Benoît     | MC           | MC_CR   | Titulaire     | Assesseur     | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Aubert    | Claire-L   | MC           | MC_CR   | Titulaire     | Aucun         | t
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Bernard   | Thomas     | MC           | MC_CR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Durand    | Sébastien  | MC           | MC_CR   | Titulaire     | Aucun         | t
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Fabre     | Guillaume  | MC           | MC_CR   | Titulaire     | Aucun         | t
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Lacroix   | Camille    | MC           | MC_CR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Nicolas   | Julien     | MC           | MC_CR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Picard    | Mathieu    | MC           | MC_CR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Renaud    | Pauline    | MC           | MC_CR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Roche     | Vincent    | CR           | MC_CR   | Titulaire     | Aucun         | t
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Roger     | Delphine   | MC           | MC_CR   | Titulaire     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Roy       | Marion     | CR           | MC_CR   | Titulaire     | Aucun         | t
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Barbier   | Olivier    | PR           | PR_DR   | Suppleant     | Aucun         | f
- Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Brun      | Cécile     | MC           | MC_CR   | Suppleant     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Smaili    | Kamel      | PR           | PR_DR   | Titulaire     | President     | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Laggoun   | Amine      | PR           | PR_DR   | Titulaire     | VicePresident | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Chevalier | Bruno      | PR           | PR_DR   | Titulaire     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Fontaine  | Isabelle   | PR           | PR_DR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Gauthier  | Céline     | DR           | PR_DR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Girard    | Alain      | PR           | PR_DR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Lefort    | Hélène     | PR           | PR_DR   | Titulaire     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Marchand  | Olivier    | DR           | PR_DR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Mercier   | Philippe   | PR           | PR_DR   | Titulaire     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Perrin    | Valérie    | PR           | PR_DR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Robin     | Didier     | PR           | PR_DR   | Titulaire     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Rousseau  | Catherine  | PR           | PR_DR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Dubois    | Julie      | MC           | MC_CR   | Titulaire     | Assesseur     | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Bernard   | Thomas     | MC           | MC_CR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Blanc     | Sandrine   | CR           | MC_CR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Durand    | Sébastien  | MC           | MC_CR   | Titulaire     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Lefebvre  | Caroline   | MC           | MC_CR   | Titulaire     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Leroy     | Antoine    | MC           | MC_CR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Martin    | Claire     | MC           | MC_CR   | Titulaire     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Michel    | François   | MC           | MC_CR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Richard   | Aurélie    | MC           | MC_CR   | Titulaire     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Robert    | Nicolas    | MC           | MC_CR   | Titulaire     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Roux-CNRS | Damien     | CR           | MC_CR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Simon     | Mélanie    | MC           | MC_CR   | Titulaire     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Noel      | Stéphanie  | DR           | PR_DR   | Suppleant     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Vidal     | Marc       | PR           | PR_DR   | Suppleant     | Aucun         | f
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Arnaud    | Laure      | CR           | MC_CR   | Suppleant     | Aucun         | t
- Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Colin     | Romain     | MC           | MC_CR   | Suppleant     | Aucun         | f
+=== Requête d) Composition des CSE de Nancy et de Grenoble (mandat actif courant) ===
+  ville   |    code_cse     | date_debut_mandat | date_fin_mandat |    nom    |   prenom   | corps_au_mandat | college | statut_membre |  role_bureau  | est_exterieur 
+----------+-----------------+-------------------+-----------------+-----------+------------+-----------------+---------+---------------+---------------+---------------
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Faure     | Jean-Luc   | PR              | PR_DR   | Titulaire     | President     | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Andre     | Nathalie   | PR              | PR_DR   | Titulaire     | VicePresident | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Bonnet    | Sylvie     | PR              | PR_DR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Dumas     | Béatrice   | DR              | PR_DR   | Titulaire     | Aucun         | t
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Francois  | Éric       | PR              | PR_DR   | Titulaire     | Aucun         | t
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Lambert   | Christophe | PR              | PR_DR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Legrand   | Gilles     | PR              | PR_DR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Lemaire   | Anne       | PR              | PR_DR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Martinez  | Patricia   | PR              | PR_DR   | Titulaire     | Aucun         | t
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Meyer     | Laurent    | DR              | PR_DR   | Titulaire     | Aucun         | t
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Rousseau  | Catherine  | PR              | PR_DR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Smaili    | Kamel      | PR              | PR_DR   | Titulaire     | Aucun         | t
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Henry     | Benoît     | MC              | MC_CR   | Titulaire     | Assesseur     | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Aubert    | Claire-L   | MC              | MC_CR   | Titulaire     | Aucun         | t
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Bernard   | Thomas     | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Durand    | Sébastien  | MC              | MC_CR   | Titulaire     | Aucun         | t
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Fabre     | Guillaume  | MC              | MC_CR   | Titulaire     | Aucun         | t
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Lacroix   | Camille    | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Nicolas   | Julien     | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Picard    | Mathieu    | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Renaud    | Pauline    | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Roche     | Vincent    | CR              | MC_CR   | Titulaire     | Aucun         | t
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Roger     | Delphine   | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Roy       | Marion     | CR              | MC_CR   | Titulaire     | Aucun         | t
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Barbier   | Olivier    | PR              | PR_DR   | Suppleant     | Aucun         | f
+ Grenoble | CSE-GRENOBLE-27 | 2024-09-01        | 2028-09-01      | Brun      | Cécile     | MC              | MC_CR   | Suppleant     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Smaili    | Kamel      | PR              | PR_DR   | Titulaire     | President     | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Laggoun   | Amine      | PR              | PR_DR   | Titulaire     | VicePresident | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Chevalier | Bruno      | PR              | PR_DR   | Titulaire     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Fontaine  | Isabelle   | PR              | PR_DR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Gauthier  | Céline     | DR              | PR_DR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Girard    | Alain      | PR              | PR_DR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Lefort    | Hélène     | PR              | PR_DR   | Titulaire     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Marchand  | Olivier    | DR              | PR_DR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Mercier   | Philippe   | PR              | PR_DR   | Titulaire     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Perrin    | Valérie    | PR              | PR_DR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Robin     | Didier     | PR              | PR_DR   | Titulaire     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Rousseau  | Catherine  | PR              | PR_DR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Dubois    | Julie      | MC              | MC_CR   | Titulaire     | Assesseur     | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Bernard   | Thomas     | MC              | MC_CR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Blanc     | Sandrine   | CR              | MC_CR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Durand    | Sébastien  | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Lefebvre  | Caroline   | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Leroy     | Antoine    | MC              | MC_CR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Martin    | Claire     | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Michel    | François   | MC              | MC_CR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Richard   | Aurélie    | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Robert    | Nicolas    | MC              | MC_CR   | Titulaire     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Roux-CNRS | Damien     | CR              | MC_CR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Simon     | Mélanie    | MC              | MC_CR   | Titulaire     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Noel      | Stéphanie  | DR              | PR_DR   | Suppleant     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Vidal     | Marc       | PR              | PR_DR   | Suppleant     | Aucun         | f
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Arnaud    | Laure      | CR              | MC_CR   | Suppleant     | Aucun         | t
+ Nancy    | CSE-NANCY-27    | 2024-09-01        | 2028-09-01      | Colin     | Romain     | MC              | MC_CR   | Suppleant     | Aucun         | f
 (54 rows)
 
 
-=== Requête e) Membres de CSE participant à la fois aux commissions de Grenoble et de Nancy ===
+=== Requête e) Membres participant simultanément aux CSE de Grenoble et de Nancy (mandat actif) ===
  id_personne |   nom    |  prenom   | corps_actuel 
 -------------+----------+-----------+--------------
           14 | Bernard  | Thomas    | MC
@@ -121,5 +121,6 @@ SET
  CSE-NANCY-27 |              2024 | NCY-2024-PR-01   | PR         |               1 | Roux    | Amélie  | Accepte
  CSE-NANCY-27 |              2023 | NCY-2023-MC-01   | MC         |               1 | Garnier | Élodie  | Accepte
  CSE-NANCY-27 |              2022 | NCY-2022-PR-01   | PR         |               1 | Roux    | Amélie  | Refuse
-(12 rows)
+ CSE-NANCY-27 |              2022 | NCY-2022-PR-01   | PR         |               2 | Dupont  | Georges | Accepte
+(13 rows)
 

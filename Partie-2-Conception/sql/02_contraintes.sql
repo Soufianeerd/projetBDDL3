@@ -1,6 +1,6 @@
 -- =============================================================================
--- 02_contraintes.sql — Contraintes CHECK, index d'unicité partielle,
--- déclencheurs PL/pgSQL (règles métier) et vues de confidentialité (RG-19, RG-20)
+-- 02_contraintes.sql — Contraintes CHECK, index uniques partiels, triggers PL/pgSQL,
+-- conservation complète 12 ans et confidentialité réelle par rôles PostgreSQL
 -- =============================================================================
 
 SET search_path TO cse, public;
@@ -12,17 +12,21 @@ SET search_path TO cse, public;
 ALTER TABLE discipline
     ADD CONSTRAINT chk_cnu_positif CHECK (num_section_cnu BETWEEN 1 AND 99);
 
-ALTER TABLE personne
-    ADD CONSTRAINT chk_personne_corps CHECK (
-        corps_actuel IN ('Doctorant', 'ATER', 'MC', 'CR', 'PR', 'DR', 'Autre')
+ALTER TABLE historique_grade
+    ADD CONSTRAINT chk_grade_corps CHECK (
+        corps IN ('Doctorant', 'ATER', 'MC', 'CR', 'PR', 'DR', 'Autre')
+    ),
+    ADD CONSTRAINT chk_grade_dates CHECK (
+        date_fin_grade IS NULL OR date_fin_grade > date_debut_grade
     );
 
 ALTER TABLE diplome
     ADD CONSTRAINT chk_diplome_type CHECK (type_diplome IN ('Doctorat', 'HDR')),
     ADD CONSTRAINT chk_diplome_statut CHECK (statut_diplome IN ('EnCours', 'Obtenu')),
-    ADD CONSTRAINT chk_diplome_date CHECK (
-        (statut_diplome = 'Obtenu' AND date_obtention IS NOT NULL)
-        OR statut_diplome = 'EnCours'
+    ADD CONSTRAINT chk_diplome_dates CHECK (
+        (statut_diplome = 'Obtenu' AND date_obtention IS NOT NULL AND date_soutenance_prevue IS NULL)
+        OR (statut_diplome = 'EnCours' AND type_diplome = 'Doctorat'
+            AND date_obtention IS NULL AND date_soutenance_prevue IS NOT NULL)
     );
 
 ALTER TABLE qualification
@@ -96,8 +100,13 @@ ALTER TABLE obtient_voix
     ADD CONSTRAINT chk_voix_positif CHECK (nb_voix >= 0);
 
 -- =============================================================================
--- 2. INDEX D'UNICITÉ PARTIELLE (Bureau unique par mandat, Rang unique par poste)
+-- 2. INDEX D'UNICITÉ PARTIELLE
 -- =============================================================================
+
+-- Au plus un grade actif (date_fin_grade IS NULL) par personne
+CREATE UNIQUE INDEX uq_grade_actif_par_personne
+    ON historique_grade (id_personne)
+    WHERE date_fin_grade IS NULL;
 
 -- Au plus un Président, un Vice-Président et un Assesseur par mandat de CSE (RG-12)
 CREATE UNIQUE INDEX uq_bureau_role_par_mandat
@@ -109,23 +118,125 @@ CREATE UNIQUE INDEX uq_rang_par_poste
     ON candidature (id_poste, rang_classement)
     WHERE rang_classement IS NOT NULL;
 
+-- Au plus un candidat affecté ('Accepte') par poste (RG-18)
+CREATE UNIQUE INDEX uq_affecte_par_poste
+    ON candidature (id_poste)
+    WHERE decision_candidat = 'Accepte';
+
 -- =============================================================================
--- 3. DÉCLENCHEURS PL/pgSQL — RÈGLES MÉTIER INTER-TABLES
--- (Règles impossibles à garantir par de simples clés ou contraintes CHECK)
+-- 3. FONCTIONS UTILITAIRES MÉTIER
 -- =============================================================================
 
--- 3.1 Cohérence de Siege : collège = corps, bureau = PR/PR/MC, max 12 titulaires par collège,
---     commission jamais uniquement DR/CR (RG-10, RG-12)
-CREATE OR REPLACE FUNCTION fn_verif_siege() RETURNS TRIGGER AS $$
+-- 3.0 Grade d'une personne à une date donnée (historisation des grades)
+CREATE OR REPLACE FUNCTION fn_corps_a_date(
+    p_id_personne INTEGER,
+    p_date        DATE DEFAULT CURRENT_DATE
+) RETURNS VARCHAR(20) AS $$
 DECLARE
     v_corps VARCHAR(20);
-    v_nb_titulaires INTEGER;
-    v_nb_univ_dans_college INTEGER;
 BEGIN
-    SELECT corps_actuel INTO v_corps
-    FROM personne WHERE id_personne = NEW.id_personne;
+    SELECT corps INTO v_corps
+    FROM historique_grade
+    WHERE id_personne = p_id_personne
+      AND date_debut_grade <= p_date
+      AND (date_fin_grade IS NULL OR date_fin_grade >= p_date)
+    ORDER BY date_debut_grade DESC
+    LIMIT 1;
+    RETURN v_corps;
+END;
+$$ LANGUAGE plpgsql STABLE;
 
-    -- Vérification adéquation corps / collège
+-- 3.1 Validation complète d'un mandat (24 titulaires = 12 PR/DR + 12 MC/CR,
+--     non uniquement DR/CR, extérieurs présents, bureau complet PR/PR/MC) (RG-10, RG-12)
+CREATE OR REPLACE FUNCTION fn_verifier_mandat_complet(p_id_mandat INTEGER) RETURNS VOID AS $$
+DECLARE
+    v_nb_pr_dr      INTEGER;
+    v_nb_mc_cr      INTEGER;
+    v_nb_univ       INTEGER;
+    v_nb_ext        INTEGER;
+    v_nb_pres       INTEGER;
+    v_nb_vp         INTEGER;
+    v_nb_assesseur  INTEGER;
+    v_date_deb      DATE;
+    v_id_univ_cse   INTEGER;
+BEGIN
+    SELECT m.date_debut_mandat, c.id_universite
+      INTO v_date_deb, v_id_univ_cse
+    FROM mandat m JOIN cse c ON c.id_cse = m.id_cse
+    WHERE m.id_mandat = p_id_mandat;
+
+    SELECT
+        COUNT(*) FILTER (WHERE s.statut_membre = 'Titulaire' AND s.college = 'PR_DR'),
+        COUNT(*) FILTER (WHERE s.statut_membre = 'Titulaire' AND s.college = 'MC_CR'),
+        COUNT(*) FILTER (WHERE s.statut_membre = 'Titulaire' AND fn_corps_a_date(s.id_personne, v_date_deb) IN ('PR', 'MC')),
+        COUNT(*) FILTER (WHERE s.statut_membre = 'Titulaire' AND p.id_universite IS DISTINCT FROM v_id_univ_cse),
+        COUNT(*) FILTER (WHERE s.role_bureau = 'President'),
+        COUNT(*) FILTER (WHERE s.role_bureau = 'VicePresident'),
+        COUNT(*) FILTER (WHERE s.role_bureau = 'Assesseur')
+      INTO v_nb_pr_dr, v_nb_mc_cr, v_nb_univ, v_nb_ext, v_nb_pres, v_nb_vp, v_nb_assesseur
+    FROM siege s
+    JOIN personne p ON p.id_personne = s.id_personne
+    WHERE s.id_mandat = p_id_mandat;
+
+    IF v_nb_pr_dr <> 12 OR v_nb_mc_cr <> 12 THEN
+        RAISE EXCEPTION 'RG-10 : Mandat % incomplet (% PR_DR, % MC_CR ; 12 + 12 = 24 titulaires exigés).',
+            p_id_mandat, v_nb_pr_dr, v_nb_mc_cr;
+    END IF;
+    IF v_nb_univ = 0 THEN
+        RAISE EXCEPTION 'RG-10 : Le mandat % ne peut pas être composé uniquement de DR et de CR.', p_id_mandat;
+    END IF;
+    IF v_nb_ext = 0 THEN
+        RAISE EXCEPTION 'RG-10 : Le mandat % doit comporter au moins un membre extérieur à l''université.', p_id_mandat;
+    END IF;
+    IF v_nb_pres <> 1 OR v_nb_vp <> 1 OR v_nb_assesseur <> 1 THEN
+        RAISE EXCEPTION 'RG-12 : Bureau incomplet pour le mandat % (Président=%, VP=%, Assesseur=%).',
+            p_id_mandat, v_nb_pres, v_nb_vp, v_nb_assesseur;
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+-- =============================================================================
+-- 4. DÉCLENCHEURS PL/pgSQL — RÈGLES MÉTIER INTER-TABLES
+-- =============================================================================
+
+-- 4.1 Non-chevauchement des périodes dans HistoriqueGrade
+CREATE OR REPLACE FUNCTION fn_verif_historique_grade() RETURNS TRIGGER AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM historique_grade h
+        WHERE h.id_personne = NEW.id_personne
+          AND h.id_historique_grade <> COALESCE(NEW.id_historique_grade, -1)
+          AND daterange(h.date_debut_grade, COALESCE(h.date_fin_grade, 'infinity'::DATE), '[]')
+              && daterange(NEW.date_debut_grade, COALESCE(NEW.date_fin_grade, 'infinity'::DATE), '[]')
+    ) THEN
+        RAISE EXCEPTION 'HistoriqueGrade : chevauchement de périodes de grade pour la personne %.', NEW.id_personne;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_verif_historique_grade
+    BEFORE INSERT OR UPDATE ON historique_grade
+    FOR EACH ROW EXECUTE FUNCTION fn_verif_historique_grade();
+
+-- 4.2 Cohérence de Siege : collège = grade à la date du mandat, bureau = PR/PR/MC,
+--     max 12 titulaires par collège, non uniquement DR/CR (RG-10, RG-12)
+CREATE OR REPLACE FUNCTION fn_verif_siege() RETURNS TRIGGER AS $$
+DECLARE
+    v_date_deb              DATE;
+    v_corps                 VARCHAR(20);
+    v_nb_titulaires         INTEGER;
+    v_nb_univ_dans_college  INTEGER;
+BEGIN
+    SELECT date_debut_mandat INTO v_date_deb
+    FROM mandat WHERE id_mandat = NEW.id_mandat;
+
+    v_corps := fn_corps_a_date(NEW.id_personne, v_date_deb);
+    IF v_corps IS NULL THEN
+        RAISE EXCEPTION 'RG-10 : Aucun grade historisé pour la personne % à la date du mandat (%).',
+            NEW.id_personne, v_date_deb;
+    END IF;
+
     IF NEW.college = 'PR_DR' AND v_corps NOT IN ('PR', 'DR') THEN
         RAISE EXCEPTION 'RG-10 : Un membre du collège PR_DR doit être PR ou DR (reçu : %).', v_corps;
     END IF;
@@ -133,7 +244,6 @@ BEGIN
         RAISE EXCEPTION 'RG-10 : Un membre du collège MC_CR doit être MC ou CR (reçu : %).', v_corps;
     END IF;
 
-    -- Vérification des grades du bureau (RG-12)
     IF NEW.role_bureau IN ('President', 'VicePresident') AND v_corps <> 'PR' THEN
         RAISE EXCEPTION 'RG-12 : Le % doit obligatoirement être un Professeur (PR), reçu : %.',
             NEW.role_bureau, v_corps;
@@ -143,7 +253,6 @@ BEGIN
             v_corps;
     END IF;
 
-    -- Effectif maximal par collège : 12 titulaires PR/DR et 12 titulaires MC/CR (total 24)
     IF NEW.statut_membre = 'Titulaire' THEN
         SELECT COUNT(*) INTO v_nb_titulaires
         FROM siege
@@ -157,16 +266,14 @@ BEGIN
                 NEW.id_mandat, NEW.college;
         END IF;
 
-        -- Interdiction d'un collège composé uniquement de DR ou uniquement de CR (RG-10)
         IF v_nb_titulaires = 11 AND v_corps IN ('DR', 'CR') THEN
             SELECT COUNT(*) INTO v_nb_univ_dans_college
             FROM siege s
-            JOIN personne p ON p.id_personne = s.id_personne
             WHERE s.id_mandat = NEW.id_mandat
               AND s.college = NEW.college
               AND s.statut_membre = 'Titulaire'
               AND s.id_personne <> NEW.id_personne
-              AND p.corps_actuel IN ('PR', 'MC');
+              AND fn_corps_a_date(s.id_personne, v_date_deb) IN ('PR', 'MC');
 
             IF v_nb_univ_dans_college = 0 THEN
                 RAISE EXCEPTION 'RG-10 : Un collège ne peut pas être composé uniquement de DR ou de CR.';
@@ -182,13 +289,13 @@ CREATE TRIGGER trg_verif_siege
     BEFORE INSERT OR UPDATE ON siege
     FOR EACH ROW EXECUTE FUNCTION fn_verif_siege();
 
--- 3.2 Cohérence de Supplee : titulaire/suppléant de même collège dans le même mandat (RG-13)
+-- 4.3 Cohérence de Supplee : titulaire/suppléant de même collège dans le même mandat (RG-13)
 CREATE OR REPLACE FUNCTION fn_verif_supplee() RETURNS TRIGGER AS $$
 DECLARE
-    v_statut_tit  VARCHAR(15);
-    v_col_tit     VARCHAR(10);
-    v_statut_sup  VARCHAR(15);
-    v_col_sup     VARCHAR(10);
+    v_statut_tit VARCHAR(15);
+    v_col_tit    VARCHAR(10);
+    v_statut_sup VARCHAR(15);
+    v_col_sup    VARCHAR(10);
 BEGIN
     SELECT statut_membre, college INTO v_statut_tit, v_col_tit
     FROM siege WHERE id_mandat = NEW.id_mandat AND id_personne = NEW.id_titulaire;
@@ -214,13 +321,165 @@ CREATE TRIGGER trg_verif_supplee
     BEFORE INSERT OR UPDATE ON supplee
     FOR EACH ROW EXECUTE FUNCTION fn_verif_supplee();
 
--- 3.3 Éligibilité d'une candidature : diplôme (RG-07), qualification CNU valide 4 ans (RG-06), classement après audition
+-- 4.4 Cohérence Poste/Mandat + mandat complet (24 titulaires + bureau) (RG-09, RG-10, RG-12)
+CREATE OR REPLACE FUNCTION fn_verif_poste_mandat() RETURNS TRIGGER AS $$
+DECLARE
+    v_deb INTEGER;
+    v_fin INTEGER;
+BEGIN
+    PERFORM fn_verifier_mandat_complet(NEW.id_mandat);
+
+    SELECT EXTRACT(YEAR FROM date_debut_mandat)::INT,
+           EXTRACT(YEAR FROM date_fin_mandat)::INT
+      INTO v_deb, v_fin
+    FROM mandat WHERE id_mandat = NEW.id_mandat;
+
+    IF NEW.annee_recrutement < v_deb OR NEW.annee_recrutement > v_fin THEN
+        RAISE EXCEPTION 'RG-09 : L''année de recrutement (%) est hors période du mandat (% - %).',
+            NEW.annee_recrutement, v_deb, v_fin;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_verif_poste_mandat
+    BEFORE INSERT OR UPDATE ON poste
+    FOR EACH ROW EXECUTE FUNCTION fn_verif_poste_mandat();
+
+-- 4.5 Cohérence Reunion/Mandat + mandat complet + ordre chronologique dans TraitePoste (RG-14)
+CREATE OR REPLACE FUNCTION fn_verif_reunion_mandat() RETURNS TRIGGER AS $$
+DECLARE
+    v_deb DATE;
+    v_fin DATE;
+BEGIN
+    PERFORM fn_verifier_mandat_complet(NEW.id_mandat);
+
+    SELECT date_debut_mandat, date_fin_mandat INTO v_deb, v_fin
+    FROM mandat WHERE id_mandat = NEW.id_mandat;
+
+    IF NEW.date_reunion < v_deb OR NEW.date_reunion > v_fin THEN
+        RAISE EXCEPTION 'RG-14 : La date de réunion (%) est hors du mandat (% à %).',
+            NEW.date_reunion, v_deb, v_fin;
+    END IF;
+    IF EXTRACT(YEAR FROM NEW.date_reunion)::INT <> NEW.annee_session THEN
+        RAISE EXCEPTION 'RG-14 : L''année de session (%) ne correspond pas à la date de réunion (%).',
+            NEW.annee_session, NEW.date_reunion;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_verif_reunion_mandat
+    BEFORE INSERT OR UPDATE ON reunion
+    FOR EACH ROW EXECUTE FUNCTION fn_verif_reunion_mandat();
+
+CREATE OR REPLACE FUNCTION fn_verif_traite_poste() RETURNS TRIGGER AS $$
+DECLARE
+    v_mandat_reun  INTEGER;
+    v_mandat_poste INTEGER;
+    v_type_reun    VARCHAR(25);
+    v_date_reun    DATE;
+    v_date_pres    DATE;
+    v_date_aud     DATE;
+    v_date_sel     DATE;
+BEGIN
+    SELECT id_mandat, type_reunion, date_reunion
+      INTO v_mandat_reun, v_type_reun, v_date_reun
+    FROM reunion WHERE id_reunion = NEW.id_reunion;
+
+    SELECT id_mandat INTO v_mandat_poste
+    FROM poste WHERE id_poste = NEW.id_poste;
+
+    IF v_mandat_reun <> v_mandat_poste THEN
+        RAISE EXCEPTION 'RG-14 : La réunion % et le poste % appartiennent à des mandats différents.',
+            NEW.id_reunion, NEW.id_poste;
+    END IF;
+
+    -- Au plus une réunion de chaque type par poste
+    IF EXISTS (
+        SELECT 1 FROM traite_poste tp
+        JOIN reunion r ON r.id_reunion = tp.id_reunion
+        WHERE tp.id_poste = NEW.id_poste
+          AND r.type_reunion = v_type_reun
+          AND tp.id_reunion <> NEW.id_reunion
+    ) THEN
+        RAISE EXCEPTION 'RG-14 : Le poste % dispose déjà d''une réunion de type %.',
+            NEW.id_poste, v_type_reun;
+    END IF;
+
+    -- Vérification de l'ordre chronologique strict : Preselection < Audition < SelectionClassement
+    SELECT
+        MAX(r.date_reunion) FILTER (WHERE r.type_reunion = 'Preselection'),
+        MAX(r.date_reunion) FILTER (WHERE r.type_reunion = 'Audition'),
+        MAX(r.date_reunion) FILTER (WHERE r.type_reunion = 'SelectionClassement')
+      INTO v_date_pres, v_date_aud, v_date_sel
+    FROM traite_poste tp
+    JOIN reunion r ON r.id_reunion = tp.id_reunion
+    WHERE tp.id_poste = NEW.id_poste
+      AND tp.id_reunion <> NEW.id_reunion;
+
+    IF v_type_reun = 'Preselection' THEN v_date_pres := v_date_reun; END IF;
+    IF v_type_reun = 'Audition' THEN v_date_aud := v_date_reun; END IF;
+    IF v_type_reun = 'SelectionClassement' THEN v_date_sel := v_date_reun; END IF;
+
+    IF v_date_pres IS NOT NULL AND v_date_aud IS NOT NULL AND v_date_pres >= v_date_aud THEN
+        RAISE EXCEPTION 'RG-14 : Ordre chronologique violé : Preselection (%) doit précéder Audition (%).',
+            v_date_pres, v_date_aud;
+    END IF;
+    IF v_date_aud IS NOT NULL AND v_date_sel IS NOT NULL AND v_date_aud >= v_date_sel THEN
+        RAISE EXCEPTION 'RG-14 : Ordre chronologique violé : Audition (%) doit précéder SelectionClassement (%).',
+            v_date_aud, v_date_sel;
+    END IF;
+    IF v_date_pres IS NOT NULL AND v_date_sel IS NOT NULL AND v_date_pres >= v_date_sel THEN
+        RAISE EXCEPTION 'RG-14 : Ordre chronologique violé : Preselection (%) doit précéder SelectionClassement (%).',
+            v_date_pres, v_date_sel;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_verif_traite_poste
+    BEFORE INSERT OR UPDATE ON traite_poste
+    FOR EACH ROW EXECUTE FUNCTION fn_verif_traite_poste();
+
+-- 4.6 Appartenance obligatoire à la CSE pour participer à une réunion (RG-15)
+CREATE OR REPLACE FUNCTION fn_verif_participe_reunion() RETURNS TRIGGER AS $$
+DECLARE
+    v_id_mandat INTEGER;
+    v_siege     BOOLEAN;
+BEGIN
+    SELECT id_mandat INTO v_id_mandat FROM reunion WHERE id_reunion = NEW.id_reunion;
+
+    SELECT EXISTS (
+        SELECT 1 FROM siege
+        WHERE id_mandat = v_id_mandat AND id_personne = NEW.id_personne
+    ) INTO v_siege;
+
+    IF NOT v_siege THEN
+        RAISE EXCEPTION 'RG-15 : La personne % ne siège pas dans le mandat % de la réunion %.',
+            NEW.id_personne, v_id_mandat, NEW.id_reunion;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_verif_participe_reunion
+    BEFORE INSERT OR UPDATE ON participe_reunion
+    FOR EACH ROW EXECUTE FUNCTION fn_verif_participe_reunion();
+
+-- 4.7 Éligibilité candidature (diplôme + date prévisionnelle ATER, CNU 4 ans),
+--     exactement 2 rapporteurs avant validation de présélection,
+--     pas d'admission malgré 2 avis négatifs, affectation successive après refus (RG-06, RG-07, RG-16, RG-18)
 CREATE OR REPLACE FUNCTION fn_verif_candidature() RETURNS TRIGGER AS $$
 DECLARE
-    v_type_poste   VARCHAR(10);
-    v_section_cnu  INTEGER;
-    v_ok_diplome   BOOLEAN;
-    v_ok_qualif    BOOLEAN;
+    v_type_poste    VARCHAR(10);
+    v_section_cnu   INTEGER;
+    v_ok_diplome    BOOLEAN;
+    v_ok_qualif     BOOLEAN;
+    v_nb_rapp       INTEGER;
+    v_nb_neg        INTEGER;
+    v_non_refuse    INTEGER;
 BEGIN
     SELECT p.type_poste, c.num_section_cnu
       INTO v_type_poste, v_section_cnu
@@ -229,13 +488,18 @@ BEGIN
     JOIN cse c    ON c.id_cse = m.id_cse
     WHERE p.id_poste = NEW.id_poste;
 
-    -- Vérification du diplôme selon le type de poste (RG-07)
+    -- Diplôme requis selon le poste (RG-07), incluant date prévisionnelle de soutenance pour ATER
     IF v_type_poste = 'ATER' THEN
         SELECT EXISTS (
             SELECT 1 FROM diplome d
             WHERE d.id_personne = NEW.id_personne
               AND d.type_diplome = 'Doctorat'
-              AND d.statut_diplome IN ('EnCours', 'Obtenu')
+              AND (
+                  d.statut_diplome = 'Obtenu'
+                  OR (d.statut_diplome = 'EnCours'
+                      AND d.date_soutenance_prevue >= NEW.date_depot
+                      AND d.date_soutenance_prevue <= (NEW.date_depot + INTERVAL '18 months')::DATE)
+              )
         ) INTO v_ok_diplome;
     ELSIF v_type_poste = 'MC' THEN
         SELECT EXISTS (
@@ -256,11 +520,11 @@ BEGIN
     END IF;
 
     IF NOT v_ok_diplome THEN
-        RAISE EXCEPTION 'RG-07 : Diplôme requis manquant pour la candidature de la personne % sur le poste % (%).',
+        RAISE EXCEPTION 'RG-07 : Diplôme requis (ou date prévisionnelle de soutenance ATER) manquant pour personne % sur poste % (%).',
             NEW.id_personne, NEW.id_poste, v_type_poste;
     END IF;
 
-    -- Vérification de la qualification CNU (valide 4 ans) pour MC et PR (RG-06)
+    -- Qualification CNU valide 4 ans pour MC et PR (RG-06)
     IF v_type_poste IN ('MC', 'PR') THEN
         SELECT EXISTS (
             SELECT 1 FROM qualification q
@@ -276,9 +540,45 @@ BEGIN
         END IF;
     END IF;
 
-    -- Un candidat ne peut être classé s'il n'a pas été admis à l'audition (RG-16, RG-18)
+    -- Exactement 2 rapporteurs distincts obligatoires avant de valider la présélection (RG-16)
+    IF NEW.admis_audition IS NOT NULL THEN
+        SELECT COUNT(DISTINCT id_rapporteur),
+               COUNT(*) FILTER (WHERE est_avis_negatif)
+          INTO v_nb_rapp, v_nb_neg
+        FROM rapport
+        WHERE id_candidature = NEW.id_candidature;
+
+        IF v_nb_rapp <> 2 THEN
+            RAISE EXCEPTION 'RG-16 : Exactement 2 rapporteurs distincts sont requis avant validation de présélection (actuel : %).',
+                v_nb_rapp;
+        END IF;
+        IF NEW.admis_audition = TRUE AND v_nb_neg >= 2 THEN
+            RAISE EXCEPTION 'RG-16 : Admission impossible : les deux rapporteurs ont émis un avis négatif.';
+        END IF;
+    END IF;
+
+    -- Un candidat non admis à l'audition ne peut pas être classé (RG-16)
     IF NEW.rang_classement IS NOT NULL AND COALESCE(NEW.admis_audition, FALSE) = FALSE THEN
         RAISE EXCEPTION 'RG-16 : Un candidat non admis à l''audition ne peut pas être classé.';
+    END IF;
+
+    -- Affectation successive après refus d'un candidat mieux classé (RG-18)
+    IF NEW.decision_candidat IN ('Accepte', 'Refuse') AND NEW.rang_classement IS NULL THEN
+        RAISE EXCEPTION 'RG-18 : Seul un candidat classé (rang 1 à 5) peut accepter ou refuser le poste.';
+    END IF;
+
+    IF NEW.decision_candidat = 'Accepte' AND NEW.rang_classement > 1 THEN
+        SELECT COUNT(*) INTO v_non_refuse
+        FROM candidature c
+        WHERE c.id_poste = NEW.id_poste
+          AND c.rang_classement IS NOT NULL
+          AND c.rang_classement < NEW.rang_classement
+          AND c.decision_candidat <> 'Refuse';
+
+        IF v_non_refuse > 0 THEN
+            RAISE EXCEPTION 'RG-18 : Affectation au rang % impossible tant que les candidats mieux classés n''ont pas tous refusé.',
+                NEW.rang_classement;
+        END IF;
     END IF;
 
     RETURN NEW;
@@ -289,8 +589,7 @@ CREATE TRIGGER trg_verif_candidature
     BEFORE INSERT OR UPDATE ON candidature
     FOR EACH ROW EXECUTE FUNCTION fn_verif_candidature();
 
--- 3.4 Cohérence des rapports : max 2, membre CSE, formation restreinte PR (12 PR/DR),
---     non-conflit d'intérêt, présentateur = rapporteur ou son suppléant (RG-11, RG-13, RG-16)
+-- 4.8 Rapports : max 2, non-conflit, formation restreinte PR, présentateur = rapporteur ou suppléant (RG-11, RG-13, RG-16)
 CREATE OR REPLACE FUNCTION fn_verif_rapport() RETURNS TRIGGER AS $$
 DECLARE
     v_id_mandat      INTEGER;
@@ -306,12 +605,10 @@ BEGIN
     JOIN poste p ON p.id_poste = c.id_poste
     WHERE c.id_candidature = NEW.id_candidature;
 
-    -- Non-conflit d'intérêt
     IF NEW.id_rapporteur = v_id_candidat THEN
         RAISE EXCEPTION 'Conflit d''intérêt : le candidat % ne peut pas être son propre rapporteur.', v_id_candidat;
     END IF;
 
-    -- Exactement 2 rapports maximum par candidature (RG-16)
     SELECT COUNT(*) INTO v_nb_rapports
     FROM rapport
     WHERE id_candidature = NEW.id_candidature
@@ -321,7 +618,6 @@ BEGIN
         RAISE EXCEPTION 'RG-16 : La candidature % possède déjà 2 rapports.', NEW.id_candidature;
     END IF;
 
-    -- Le rapporteur doit siéger dans le mandat concerné
     SELECT college INTO v_college_rap
     FROM siege
     WHERE id_mandat = v_id_mandat AND id_personne = NEW.id_rapporteur;
@@ -330,12 +626,10 @@ BEGIN
         RAISE EXCEPTION 'RG-16 : Le rapporteur % ne siège pas dans le mandat %.', NEW.id_rapporteur, v_id_mandat;
     END IF;
 
-    -- Formation restreinte PR : seuls PR/DR peuvent rapporter sur un poste PR (RG-11)
     IF v_type_poste = 'PR' AND v_college_rap <> 'PR_DR' THEN
         RAISE EXCEPTION 'RG-11 (formation restreinte PR) : Seul un membre PR/DR peut rapporter sur un poste PR.';
     END IF;
 
-    -- Si le rapport est présenté par une autre personne, ce doit être le suppléant officiel du rapporteur (RG-13)
     IF NEW.id_presentateur IS NOT NULL AND NEW.id_presentateur <> NEW.id_rapporteur THEN
         SELECT EXISTS (
             SELECT 1 FROM supplee s
@@ -358,37 +652,40 @@ CREATE TRIGGER trg_verif_rapport
     BEFORE INSERT OR UPDATE ON rapport
     FOR EACH ROW EXECUTE FUNCTION fn_verif_rapport();
 
--- 3.5 Mise à jour automatique : double avis négatif => non admis à l'audition (RG-16)
-CREATE OR REPLACE FUNCTION fn_maj_admis_audition() RETURNS TRIGGER AS $$
+-- 4.9 Présélection NON automatique : 2 avis négatifs => élimination automatique (FALSE),
+--     sinon admis_audition reste NULL jusqu'à décision explicite de la CSE (RG-16)
+CREATE OR REPLACE FUNCTION fn_maj_elimination_preselection() RETURNS TRIGGER AS $$
 DECLARE
     v_nb_total   INTEGER;
     v_nb_negatif INTEGER;
 BEGIN
-    SELECT COUNT(*), COUNT(*) FILTER (WHERE est_avis_negatif)
+    SELECT COUNT(DISTINCT id_rapporteur), COUNT(*) FILTER (WHERE est_avis_negatif)
       INTO v_nb_total, v_nb_negatif
     FROM rapport
     WHERE id_candidature = NEW.id_candidature;
 
-    IF v_nb_total = 2 THEN
+    IF v_nb_total = 2 AND v_nb_negatif = 2 THEN
         UPDATE candidature
-           SET admis_audition = (v_nb_negatif < 2)
+           SET admis_audition = FALSE
          WHERE id_candidature = NEW.id_candidature
-           AND admis_audition IS DISTINCT FROM (v_nb_negatif < 2);
+           AND admis_audition IS DISTINCT FROM FALSE;
     END IF;
 
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_maj_admis_audition
+CREATE TRIGGER trg_maj_elimination_preselection
     AFTER INSERT OR UPDATE ON rapport
-    FOR EACH ROW EXECUTE FUNCTION fn_maj_admis_audition();
+    FOR EACH ROW EXECUTE FUNCTION fn_maj_elimination_preselection();
 
--- 3.6 Cohérence des tours de vote et plafond de votants (12 pour PR, 24 pour MC/ATER) (RG-11, RG-18)
+-- 4.10 Tours de vote : 3 réunions obligatoires (Preselection < Audition < SelectionClassement)
+--      et plafond de votants (12 pour PR, 24 pour MC/ATER) (RG-11, RG-14, RG-18)
 CREATE OR REPLACE FUNCTION fn_verif_tour_vote() RETURNS TRIGGER AS $$
 DECLARE
     v_type_reunion VARCHAR(25);
     v_traite       BOOLEAN;
+    v_nb_types     INTEGER;
 BEGIN
     SELECT type_reunion INTO v_type_reunion
     FROM reunion WHERE id_reunion = NEW.id_reunion;
@@ -404,6 +701,17 @@ BEGIN
 
     IF NOT v_traite THEN
         RAISE EXCEPTION 'RG-18 : Le poste % n''est pas traité par la réunion %.', NEW.id_poste, NEW.id_reunion;
+    END IF;
+
+    -- Vérifie que les 3 réunions obligatoires existent pour ce poste (leur ordre est garanti par trg_verif_traite_poste)
+    SELECT COUNT(DISTINCT r.type_reunion) INTO v_nb_types
+    FROM traite_poste tp
+    JOIN reunion r ON r.id_reunion = tp.id_reunion
+    WHERE tp.id_poste = NEW.id_poste;
+
+    IF v_nb_types <> 3 THEN
+        RAISE EXCEPTION 'RG-14 : Le poste % doit passer par les 3 réunions obligatoires avant vote (trouvées : %).',
+            NEW.id_poste, v_nb_types;
     END IF;
 
     RETURN NEW;
@@ -442,7 +750,6 @@ BEGIN
         RAISE EXCEPTION 'RG-16 : Un candidat non admis à l''audition ne peut recevoir de voix.';
     END IF;
 
-    -- Plafond votants : 12 en formation restreinte PR, 24 en formation plénière MC/ATER (RG-10, RG-11)
     v_plafond_voix := CASE WHEN v_type_poste = 'PR' THEN 12 ELSE 24 END;
 
     SELECT COALESCE(SUM(nb_voix), 0) INTO v_total_voix
@@ -463,12 +770,18 @@ CREATE TRIGGER trg_verif_obtient_voix
     BEFORE INSERT OR UPDATE ON obtient_voix
     FOR EACH ROW EXECUTE FUNCTION fn_verif_obtient_voix();
 
--- 3.7 Protection de la conservation réglementaire sur 12 ans (RG-19)
+-- 4.11 Conservation complète sur 12 ans : TOUTES les tables historiques (y compris votes & tours) (RG-19)
 CREATE OR REPLACE FUNCTION fn_proteger_conservation_12_ans() RETURNS TRIGGER AS $$
 DECLARE
     v_annee INTEGER;
 BEGIN
-    IF TG_TABLE_NAME = 'poste' THEN
+    IF TG_TABLE_NAME = 'mandat' THEN
+        v_annee := EXTRACT(YEAR FROM OLD.date_fin_mandat)::INT;
+    ELSIF TG_TABLE_NAME = 'siege' THEN
+        SELECT EXTRACT(YEAR FROM date_fin_mandat)::INT INTO v_annee FROM mandat WHERE id_mandat = OLD.id_mandat;
+    ELSIF TG_TABLE_NAME = 'reunion' THEN
+        v_annee := OLD.annee_session;
+    ELSIF TG_TABLE_NAME = 'poste' THEN
         v_annee := OLD.annee_recrutement;
     ELSIF TG_TABLE_NAME = 'candidature' THEN
         SELECT annee_recrutement INTO v_annee FROM poste WHERE id_poste = OLD.id_poste;
@@ -476,106 +789,38 @@ BEGIN
         SELECT p.annee_recrutement INTO v_annee
         FROM candidature c JOIN poste p ON p.id_poste = c.id_poste
         WHERE c.id_candidature = OLD.id_candidature;
+    ELSIF TG_TABLE_NAME = 'tour_vote' THEN
+        SELECT annee_recrutement INTO v_annee FROM poste WHERE id_poste = OLD.id_poste;
+    ELSIF TG_TABLE_NAME = 'obtient_voix' THEN
+        SELECT p.annee_recrutement INTO v_annee
+        FROM tour_vote tv JOIN poste p ON p.id_poste = tv.id_poste
+        WHERE tv.id_tour_vote = OLD.id_tour_vote;
     END IF;
 
-    IF v_annee > EXTRACT(YEAR FROM CURRENT_DATE) - 12 THEN
-        RAISE EXCEPTION 'RG-19 : Suppression interdite avant l''expiration du délai légal de conservation de 12 ans (année %).',
-            v_annee;
+    IF v_annee > EXTRACT(YEAR FROM CURRENT_DATE)::INT - 12 THEN
+        RAISE EXCEPTION 'RG-19 : Suppression interdite dans % avant l''expiration du délai légal de 12 ans (année %).',
+            TG_TABLE_NAME, v_annee;
     END IF;
 
     RETURN OLD;
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_conservation_poste
-    BEFORE DELETE ON poste
-    FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
-
-CREATE TRIGGER trg_conservation_candidature
-    BEFORE DELETE ON candidature
-    FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
-
-CREATE TRIGGER trg_conservation_rapport
-    BEFORE DELETE ON rapport
-    FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
-
--- 3.8 Cohérence temporelle Poste/Mandat, Reunion/Mandat et appartenance ParticipeReunion (RG-09, RG-14, RG-15)
-CREATE OR REPLACE FUNCTION fn_verif_poste_mandat() RETURNS TRIGGER AS $$
-DECLARE
-    v_deb INTEGER;
-    v_fin INTEGER;
-BEGIN
-    SELECT EXTRACT(YEAR FROM date_debut_mandat)::INT,
-           EXTRACT(YEAR FROM date_fin_mandat)::INT
-      INTO v_deb, v_fin
-    FROM mandat WHERE id_mandat = NEW.id_mandat;
-
-    IF NEW.annee_recrutement < v_deb OR NEW.annee_recrutement > v_fin THEN
-        RAISE EXCEPTION 'RG-09 : L''année de recrutement (%) est hors période du mandat (% - %).',
-            NEW.annee_recrutement, v_deb, v_fin;
-    END IF;
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER trg_verif_poste_mandat
-    BEFORE INSERT OR UPDATE ON poste
-    FOR EACH ROW EXECUTE FUNCTION fn_verif_poste_mandat();
-
-CREATE OR REPLACE FUNCTION fn_verif_reunion_mandat() RETURNS TRIGGER AS $$
-DECLARE
-    v_deb DATE;
-    v_fin DATE;
-BEGIN
-    SELECT date_debut_mandat, date_fin_mandat INTO v_deb, v_fin
-    FROM mandat WHERE id_mandat = NEW.id_mandat;
-
-    IF NEW.date_reunion < v_deb OR NEW.date_reunion > v_fin THEN
-        RAISE EXCEPTION 'RG-14 : La date de réunion (%) est hors du mandat (% à %).',
-            NEW.date_reunion, v_deb, v_fin;
-    END IF;
-    IF EXTRACT(YEAR FROM NEW.date_reunion)::INT <> NEW.annee_session THEN
-        RAISE EXCEPTION 'RG-14 : L''année de session (%) ne correspond pas à la date de réunion (%).',
-            NEW.annee_session, NEW.date_reunion;
-    END IF;
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER trg_verif_reunion_mandat
-    BEFORE INSERT OR UPDATE ON reunion
-    FOR EACH ROW EXECUTE FUNCTION fn_verif_reunion_mandat();
-
-CREATE OR REPLACE FUNCTION fn_verif_participe_reunion() RETURNS TRIGGER AS $$
-DECLARE
-    v_id_mandat INTEGER;
-    v_siege     BOOLEAN;
-BEGIN
-    SELECT id_mandat INTO v_id_mandat FROM reunion WHERE id_reunion = NEW.id_reunion;
-
-    SELECT EXISTS (
-        SELECT 1 FROM siege
-        WHERE id_mandat = v_id_mandat AND id_personne = NEW.id_personne
-    ) INTO v_siege;
-
-    IF NOT v_siege THEN
-        RAISE EXCEPTION 'RG-15 : La personne % ne siège pas dans le mandat % de la réunion %.',
-            NEW.id_personne, v_id_mandat, NEW.id_reunion;
-    END IF;
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER trg_verif_participe_reunion
-    BEFORE INSERT OR UPDATE ON participe_reunion
-    FOR EACH ROW EXECUTE FUNCTION fn_verif_participe_reunion();
+CREATE TRIGGER trg_conservation_mandat       BEFORE DELETE ON mandat       FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
+CREATE TRIGGER trg_conservation_siege        BEFORE DELETE ON siege        FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
+CREATE TRIGGER trg_conservation_reunion      BEFORE DELETE ON reunion      FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
+CREATE TRIGGER trg_conservation_poste        BEFORE DELETE ON poste        FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
+CREATE TRIGGER trg_conservation_candidature  BEFORE DELETE ON candidature  FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
+CREATE TRIGGER trg_conservation_rapport      BEFORE DELETE ON rapport      FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
+CREATE TRIGGER trg_conservation_tour_vote    BEFORE DELETE ON tour_vote    FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
+CREATE TRIGGER trg_conservation_obtient_voix BEFORE DELETE ON obtient_voix FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
 
 -- =============================================================================
--- 4. VUES MÉTIER, CONFIDENTIALITÉ ET STATISTIQUES (RG-19, RG-20)
+-- 5. VUES MÉTIER, AFFECTATION SUCCESSIVE, CONFIDENTIALITÉ ET RÔLES POSTGRESQL (RG-20)
 -- =============================================================================
 
--- 4.1 Classements publics (aucun détail de vote exposé)
-CREATE OR REPLACE VIEW v_classements_publics AS
+-- 5.1 Classements publics (aucun détail de vote exposé)
+CREATE OR REPLACE VIEW v_classements_publics WITH (security_barrier = true) AS
 SELECT
     u.ville,
     u.nom_universite,
@@ -599,70 +844,37 @@ JOIN discipline d  ON d.num_section_cnu = c.num_section_cnu
 WHERE ca.rang_classement IS NOT NULL
 ORDER BY po.annee_recrutement DESC, po.reference_poste, ca.rang_classement;
 
--- 4.2 Détail des tours de vote (accès strictement réservé au président de la CSE)
-CREATE OR REPLACE VIEW v_detail_votes_president AS
+-- 5.2 Affectation successive par poste (candidat affecté ou prochain appelé après refus) (RG-18)
+CREATE OR REPLACE VIEW v_affectation_postes WITH (security_barrier = true) AS
 SELECT
-    c.code_cse,
-    u.ville,
-    pres.id_personne AS id_president_cse,
-    pres.nom || ' ' || pres.prenom AS president_cse,
-    po.annee_recrutement,
     po.reference_poste,
     po.type_poste,
-    tv.rang_vise,
-    tv.numero_tour,
-    cand_p.nom || ' ' || cand_p.prenom AS candidat,
-    ov.nb_voix
-FROM obtient_voix ov
-JOIN tour_vote tv     ON tv.id_tour_vote = ov.id_tour_vote
-JOIN candidature ca   ON ca.id_candidature = ov.id_candidature
-JOIN personne cand_p  ON cand_p.id_personne = ca.id_personne
-JOIN poste po         ON po.id_poste = tv.id_poste
-JOIN mandat m         ON m.id_mandat = po.id_mandat
-JOIN cse c            ON c.id_cse = m.id_cse
-JOIN universite u     ON u.id_universite = c.id_universite
-JOIN siege s_pres     ON s_pres.id_mandat = m.id_mandat AND s_pres.role_bureau = 'President'
-JOIN personne pres    ON pres.id_personne = s_pres.id_personne
-ORDER BY po.annee_recrutement DESC, po.reference_poste, tv.rang_vise, tv.numero_tour, ov.nb_voix DESC;
-
--- 4.3 Rapports consultables par le candidat concerné uniquement (RG-20)
-CREATE OR REPLACE VIEW v_rapports_candidat AS
-SELECT
-    ca.id_personne AS id_candidat,
-    po.reference_poste,
     po.annee_recrutement,
-    r.id_rapport,
-    r.date_redaction,
-    r.conclusion,
-    r.est_avis_negatif,
-    r.commentaire
-FROM rapport r
-JOIN candidature ca ON ca.id_candidature = r.id_candidature
-JOIN poste po       ON po.id_poste = ca.id_poste;
+    ca.rang_classement,
+    pe.nom || ' ' || pe.prenom AS candidat,
+    ca.decision_candidat,
+    CASE
+        WHEN ca.decision_candidat = 'Accepte' THEN 'Affecte'
+        WHEN ca.decision_candidat = 'Refuse'  THEN 'Desiste'
+        WHEN NOT EXISTS (
+            SELECT 1 FROM candidature c2
+            WHERE c2.id_poste = ca.id_poste
+              AND c2.rang_classement < ca.rang_classement
+              AND c2.decision_candidat <> 'Refuse'
+        ) AND NOT EXISTS (
+            SELECT 1 FROM candidature c3
+            WHERE c3.id_poste = ca.id_poste AND c3.decision_candidat = 'Accepte'
+        ) THEN 'ProposeEnCours'
+        ELSE 'ListeComplementaire'
+    END AS statut_affectation
+FROM candidature ca
+JOIN personne pe ON pe.id_personne = ca.id_personne
+JOIN poste po    ON po.id_poste = ca.id_poste
+WHERE ca.rang_classement IS NOT NULL
+ORDER BY po.annee_recrutement DESC, po.reference_poste, ca.rang_classement;
 
--- 4.4 Rapports consultables par tout membre d'une même CSE (RG-20)
-CREATE OR REPLACE VIEW v_rapports_membre_cse AS
-SELECT
-    s.id_personne AS id_membre_lecteur,
-    c.code_cse,
-    po.reference_poste,
-    cand_p.nom || ' ' || cand_p.prenom AS candidat,
-    rap_p.nom  || ' ' || rap_p.prenom  AS rapporteur,
-    pres_p.nom || ' ' || pres_p.prenom AS presentateur,
-    r.conclusion,
-    r.est_avis_negatif
-FROM rapport r
-JOIN candidature ca  ON ca.id_candidature = r.id_candidature
-JOIN personne cand_p ON cand_p.id_personne = ca.id_personne
-JOIN poste po        ON po.id_poste = ca.id_poste
-JOIN mandat m        ON m.id_mandat = po.id_mandat
-JOIN cse c           ON c.id_cse = m.id_cse
-JOIN siege s         ON s.id_mandat = m.id_mandat
-JOIN personne rap_p  ON rap_p.id_personne = r.id_rapporteur
-LEFT JOIN personne pres_p ON pres_p.id_personne = r.id_presentateur;
-
--- 4.5 Composition complète des CSE (avec calcul automatique du caractère extérieur)
-CREATE OR REPLACE VIEW v_composition_cse AS
+-- 5.3 Composition complète des CSE (avec grade à la date du mandat et indicateur extérieur)
+CREATE OR REPLACE VIEW v_composition_cse WITH (security_barrier = true) AS
 SELECT
     u.ville,
     u.nom_universite,
@@ -674,7 +886,7 @@ SELECT
     p.id_personne,
     p.nom,
     p.prenom,
-    p.corps_actuel,
+    fn_corps_a_date(p.id_personne, m.date_debut_mandat) AS corps_au_mandat,
     s.college,
     s.statut_membre,
     s.role_bureau,
@@ -688,8 +900,8 @@ JOIN discipline d     ON d.num_section_cnu = c.num_section_cnu
 JOIN personne p       ON p.id_personne = s.id_personne
 LEFT JOIN universite u_orig ON u_orig.id_universite = p.id_universite;
 
--- 4.6 Statistiques globales sur l'ensemble des recrutements (RG-20)
-CREATE OR REPLACE VIEW v_statistiques_recrutement AS
+-- 5.4 Statistiques globales sur l'ensemble des recrutements (RG-20)
+CREATE OR REPLACE VIEW v_statistiques_recrutement WITH (security_barrier = true) AS
 SELECT
     u.ville,
     d.num_section_cnu,
@@ -708,3 +920,91 @@ JOIN discipline d   ON d.num_section_cnu = c.num_section_cnu
 LEFT JOIN candidature ca ON ca.id_poste = po.id_poste
 GROUP BY u.ville, d.num_section_cnu, d.intitule_discipline, po.annee_recrutement, po.type_poste
 ORDER BY po.annee_recrutement DESC, u.ville, po.type_poste;
+
+-- 5.5 Vues filtrées par identité de session (`app.current_personne_id`) (RG-20)
+CREATE OR REPLACE VIEW v_mes_rapports_candidat WITH (security_barrier = true) AS
+SELECT
+    po.reference_poste,
+    po.annee_recrutement,
+    r.id_rapport,
+    r.date_redaction,
+    r.conclusion,
+    r.est_avis_negatif,
+    r.commentaire
+FROM rapport r
+JOIN candidature ca ON ca.id_candidature = r.id_candidature
+JOIN poste po       ON po.id_poste = ca.id_poste
+WHERE ca.id_personne = NULLIF(current_setting('app.current_personne_id', true), '')::INT;
+
+CREATE OR REPLACE VIEW v_mes_rapports_membre_cse WITH (security_barrier = true) AS
+SELECT
+    c.code_cse,
+    po.reference_poste,
+    cand_p.nom || ' ' || cand_p.prenom AS candidat,
+    rap_p.nom  || ' ' || rap_p.prenom  AS rapporteur,
+    pres_p.nom || ' ' || pres_p.prenom AS presentateur,
+    r.conclusion,
+    r.est_avis_negatif
+FROM rapport r
+JOIN candidature ca  ON ca.id_candidature = r.id_candidature
+JOIN personne cand_p ON cand_p.id_personne = ca.id_personne
+JOIN poste po        ON po.id_poste = ca.id_poste
+JOIN mandat m        ON m.id_mandat = po.id_mandat
+JOIN cse c           ON c.id_cse = m.id_cse
+JOIN siege s         ON s.id_mandat = m.id_mandat
+JOIN personne rap_p  ON rap_p.id_personne = r.id_rapporteur
+LEFT JOIN personne pres_p ON pres_p.id_personne = r.id_presentateur
+WHERE s.id_personne = NULLIF(current_setting('app.current_personne_id', true), '')::INT;
+
+CREATE OR REPLACE VIEW v_mes_votes_president WITH (security_barrier = true) AS
+SELECT
+    c.code_cse,
+    u.ville,
+    pres.nom || ' ' || pres.prenom AS president_cse,
+    po.annee_recrutement,
+    po.reference_poste,
+    po.type_poste,
+    tv.rang_vise,
+    tv.numero_tour,
+    cand_p.nom || ' ' || cand_p.prenom AS candidat,
+    ov.nb_voix
+FROM obtient_voix ov
+JOIN tour_vote tv     ON tv.id_tour_vote = ov.id_tour_vote
+JOIN candidature ca   ON ca.id_candidature = ov.id_candidature
+JOIN personne cand_p  ON cand_p.id_personne = ca.id_personne
+JOIN poste po         ON po.id_poste = tv.id_poste
+JOIN mandat m         ON m.id_mandat = po.id_mandat
+JOIN cse c            ON c.id_cse = m.id_cse
+JOIN universite u     ON u.id_universite = c.id_universite
+JOIN siege s_pres     ON s_pres.id_mandat = m.id_mandat AND s_pres.role_bureau = 'President'
+JOIN personne pres    ON pres.id_personne = s_pres.id_personne
+WHERE s_pres.id_personne = NULLIF(current_setting('app.current_personne_id', true), '')::INT
+ORDER BY po.annee_recrutement DESC, po.reference_poste, tv.rang_vise, tv.numero_tour, ov.nb_voix DESC;
+
+-- 5.6 Permissions PostgreSQL réelles par rôle (REVOKE PUBLIC + GRANT minimal par profil)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'role_public')        THEN CREATE ROLE role_public        NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'role_candidat')      THEN CREATE ROLE role_candidat      NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'role_membre_cse')    THEN CREATE ROLE role_membre_cse    NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'role_president_cse') THEN CREATE ROLE role_president_cse NOLOGIN; END IF;
+END $$;
+
+REVOKE ALL ON SCHEMA cse FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA cse FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA cse FROM role_public, role_candidat, role_membre_cse, role_president_cse;
+
+GRANT USAGE ON SCHEMA cse TO role_public, role_candidat, role_membre_cse, role_president_cse;
+
+-- Public : classements publiés, affectations et statistiques uniquement (aucun rapport, aucun vote)
+GRANT SELECT ON v_classements_publics, v_affectation_postes, v_statistiques_recrutement
+    TO role_public, role_candidat, role_membre_cse, role_president_cse;
+
+-- Candidat : uniquement ses propres rapports filtrés par app.current_personne_id
+GRANT SELECT ON v_mes_rapports_candidat TO role_candidat;
+
+-- Membre CSE : composition et rapports des CSE où il siège (aucun détail de vote)
+GRANT SELECT ON v_composition_cse, v_mes_rapports_membre_cse TO role_membre_cse, role_president_cse;
+
+-- Président de CSE : seul rôle autorisé sur le détail des tours de vote de sa propre CSE
+GRANT SELECT ON v_mes_votes_president TO role_president_cse;

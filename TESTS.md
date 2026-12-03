@@ -6,43 +6,32 @@
 
 | ID | Scénario de test | Statut | Détails / Preuve |
 |---|---|---|---|
-| T-B01 | Arbre vide (recherche, parcours, hauteur, comptage pages, invariants) | En attente impl. perso | `test_btree_etape1.py` & `test_btree_complet.py` prêts |
-| T-B02 | Première insertion | En attente impl. perso | `test_btree_etape1.py` |
-| T-B03 | Insertion dans une page non pleine | En attente impl. perso | `test_btree_etape1.py` |
-| T-B04 | Débordement feuille + remontée médiane (slides 19–22 : `O`, `S`) | En attente impl. perso | `test_btree_etape1.py` |
-| T-B05 | Division de la racine (slides 23–24 : `W`) | En attente impl. perso | `test_btree_etape1.py` |
-| T-B06 | Divisions successives en cascade (hauteur $\ge 3$) | En attente impl. perso | `test_btree_complet.py` |
-| T-B07 | Recherche existante (racine, interne, feuille) | En attente impl. perso | `test_btree_complet.py` |
-| T-B08 | Recherche inexistante | En attente impl. perso | `test_btree_complet.py` |
-| T-B09 | Gestion des clés dupliquées (D-03) | En attente impl. perso | `test_btree_etape1.py` & `test_btree_complet.py` |
-| T-B10 | Insertion des 39 192 enregistrements (`codes_postaux_france.csv`) | En attente impl. perso | `test_btree_complet.py` |
-| T-B11 | Vérification complète de l'équilibrage et des invariants | En attente impl. perso | `test_btree_complet.py` |
-| T-B12 | Vérification de l'intégrité des données (35 007 clés / 39 192 lignes) | En attente impl. perso | `test_btree_complet.py` |
+| T-B01..T-B05 | Arbre vide, 1re insertion, page non pleine, débordement (`O`, `S`), division racine (`W`) | En attente impl. perso | `test_btree_etape1.py` prêt |
+| T-B06..T-B09 | Divisions en cascade ($\ge 3$), recherches existante/inexistante, clés dupliquées (D-03) | En attente impl. perso | `test_btree_complet.py` prêt |
+| T-B10..T-B12 | Ingestion des 39 192 enregistrements (35 007 clés), équilibrage, intégrité CSV | En attente impl. perso | `test_btree_complet.py` & `benchmark.py` prêts |
 
-## Partie II — Base de données CSE (`Partie-2-Conception/sql/`) — **EXÉCUTÉ SOUS POSTGRESQL 14.17**
+## Partie II — Base de données CSE (`Partie-2-Conception/sql/`) — **21 / 21 TESTS RÉUSSIS SOUS POSTGRESQL 14.17**
 
-Preuves authentiques enregistrées le `2026-12-03` via `Partie-2-Conception/sql/run_all_pg14.sh` :
+Preuves authentiques enregistrées le `2026-12-03` via `Partie-2-Conception/sql/run_all_pg14.sh` (instance isolée `mktemp -d`, zéro suppression de données existantes) :
 - `Partie-2-Conception/sql/resultats_requetes.txt`
 - `Partie-2-Conception/sql/resultats_tests.txt`
 - `Partie-2-Conception/sql/inventaire_tables.txt`
 
 | ID | Scénario vérifié | Statut | Résultat réel observé |
 |---|---|---|---|
-| T-SQL-DDL | Exécution `01_creation.sql` + `02_contraintes.sql` + `03_insertion.sql` | **Réussi** | 21 tables créées et peuplées sans erreur (`ON_ERROR_STOP=1`) |
-| T-DB01 | Parité 24 titulaires (12 `PR_DR` + 12 `MC_CR`) à Nancy et Grenoble | **Réussi** | 12/12 à Nancy (mandat 3) et 12/12 à Grenoble (mandat 4) |
-| T-DB02 | Double avis négatif → `admis_audition = FALSE` automatique (RG-16) | **Réussi** | Candidature 14 (Hugo Lefevre) exclue automatiquement |
-| T-DB03 | Rejet doublon de candidature (`UNIQUE id_personne, id_poste`) | **Réussi** | `unique_violation` levée |
-| T-DB04 | Rejet d'un rang de classement $> 5$ (`CHECK`) | **Réussi** | `check_violation` levée |
-| T-DB05 | Rejet d'un Assesseur qui n'est pas `MC` (RG-12) | **Réussi** | Rejeté par `trg_verif_siege` |
-| T-DB06 | Rejet d'un suppléant de collège différent du titulaire (RG-13) | **Réussi** | Rejeté par `trg_verif_supplee` |
-| T-DB07 | Formation restreinte PR (12) : rejet d'un rapporteur `MC` sur poste `PR` (RG-11) | **Réussi** | Rejeté par `trg_verif_rapport` (`RG-11`) |
-| T-DB08 | Rejet d'un 3e rapport sur une même candidature (RG-16) | **Réussi** | Rejeté par `trg_verif_rapport` (`RG-16`) |
-| T-DB09 | Formation restreinte PR (12) : rejet de 13 voix sur un tour `PR` (RG-11) | **Réussi** | Rejeté par `trg_verif_obtient_voix` (`RG-11`) |
-| T-DB10 | Rejet du classement d'un candidat non admis à l'audition (RG-16) | **Réussi** | Rejeté par `trg_verif_candidature` (`RG-16`) |
-| T-DB11 | Rejet de la suppression d'un poste de moins de 12 ans (RG-19) | **Réussi** | Rejeté par `trg_conservation_poste` (`RG-19`) |
-| T-DB12 | Rejet d'un doctorant sans HDR candidat sur un poste `PR` (RG-07) | **Réussi** | Rejeté par `trg_verif_candidature` (`RG-07`) |
-| T-DB13 | Présence d'universitaires (PR/MC) et d'extérieurs dans les CSE (RG-10) | **Réussi** | Vérifié sur Nancy (mandat 3) et Grenoble (mandat 4) |
-| T-DB14 | Rejet d'un poste dont l'année est hors période du mandat (RG-09) | **Réussi** | Rejeté par `trg_verif_poste_mandat` (`RG-09`) |
-| T-DB15 | Rejet d'un non-membre de CSE en réunion (RG-15) | **Réussi** | Rejeté par `trg_verif_participe_reunion` (`RG-15`) |
-| T-REQ-a..g | Exécution des 7 requêtes obligatoires (`04_requetes.sql`) | **Réussi** | a: 5 MC (sans doublon), b: 3 MC, c: 3 pub. 2018, d: 54 lig., e: 4 communs, f: 2 classés 2018, g: 12 classés 2022–2026 |
-| T-VUES | Vues confidentialité (`v_detail_votes_president`) & statistiques (`v_statistiques_recrutement`) | **Réussi** | 14 lignes de votes détaillés, 10 agrégats statistiques |
+| T-SQL-DDL | `01_creation.sql` + `02_contraintes.sql` + `03_insertion.sql` (`ON_ERROR_STOP=1`) | **Réussi** | **22 tables** créées et peuplées sans erreur |
+| T-DB01 | Parité 24 titulaires (12 `PR_DR` + 12 `MC_CR`), bureau complet, universitaires et extérieurs sur les 5 mandats | **Réussi** | `fn_verifier_mandat_complet(1..5)` validé |
+| T-DB02 | Double avis négatif → `admis_audition = FALSE` automatique (RG-16) | **Réussi** | Candidature 14 (Hugo Lefevre) éliminée |
+| T-DB03..T-DB10 | Rejets doublon (`UNIQUE`), rang $> 5$ (`CHECK`), bureau invalide, suppléant hors collège, rapporteur MC sur PR, 3e rapport, $> 12$ voix PR, classement d'éliminé | **Réussi** | 8/8 violations rejetées avec le code métier attendu |
+| T-DB11 | Conservation 12 ans complète (`poste`, `tour_vote`, `obtient_voix`) (RG-19) | **Réussi** | `DELETE` rejeté (`RG-19`) sur les 3 tables |
+| T-DB12 | Éligibilité HDR + date prévisionnelle de soutenance ATER obligatoire (RG-07) | **Réussi** | Rejet doctorant sans HDR + rejet `EnCours` sans `date_soutenance_prevue` |
+| T-DB13 | Historisation des grades (`MC` 2018 → `PR` 2026) + rejet chevauchement | **Réussi** | `fn_corps_a_date` exacte + chevauchement rejeté |
+| T-DB14 | Rejet poste hors période du mandat (RG-09) et mandat incomplet $< 24$ titulaires (RG-10) | **Réussi** | Rejetés par `trg_verif_poste_mandat` |
+| T-DB15 | Rejet d'un non-membre de CSE en réunion (RG-15) | **Réussi** | Rejeté par `trg_verif_participe_reunion` |
+| T-DB16 | Présélection **non automatique** + exactement 2 rapporteurs distincts + blocage forçage après double négatif | **Réussi** | 1 rapport rejeté ; 2 favorables restent `NULL` ; forçage sur cand. 14 rejeté |
+| T-DB17 | 3 réunions obligatoires et ordre chronologique `Preselection < Audition < SelectionClassement` | **Réussi** | `Audition < Preselection` rejetée ; vote à 2/3 réunions rejeté |
+| T-DB18 | Affectation successive après refus du 1er classé (RG-18) | **Réussi** | Rang 2 bloqué tant que rang 1 accepte ; `NCY-2022-PR-01` affecté au rang 2 après refus rang 1 |
+| T-DB19 | Confidentialité réelle `role_candidat` (`id=51` Georges Dupont) | **Réussi** | Voit uniquement ses 4 rapports ; `insufficient_privilege` sur `obtient_voix` et `v_mes_votes_president` |
+| T-DB20 | Confidentialité réelle `role_membre_cse` (`id=15` Julie Dubois) | **Réussi** | Voit les 32 rapports de sa CSE Nancy ; `insufficient_privilege` sur `v_mes_votes_president` |
+| T-DB21 | Confidentialité réelle `role_president_cse` (cloisonnement Nancy `id=1` vs Grenoble `id=29`) | **Réussi** | Président Nancy voit ses 14 votes ; Président Grenoble en voit 0 |
+| T-REQ-a..g | 7 requêtes obligatoires (`04_requetes.sql`) avec périmètres dynamiques | **Réussi** | a: 5 MC, b: 3 MC, c: 3 pub. 2018, d: 54 lig. (mandat actif), e: 4 communs simultanés, f: 2 classés 2018, g: 13 classés 2022–2026 |

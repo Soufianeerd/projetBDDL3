@@ -1,5 +1,5 @@
 -- =============================================================================
--- 01_creation.sql — Création du schéma physique PostgreSQL 14 (21 tables)
+-- 01_creation.sql — Création du schéma physique PostgreSQL 14 (22 tables)
 -- Projet Base de Données L3 MIAGE 2026-2027 — Gestion des CSE
 -- Issu directement du modèle relationnel (Cours124-142.pdf, slides 132-137)
 -- =============================================================================
@@ -22,27 +22,38 @@ CREATE TABLE discipline (
 );
 
 -- 3. Personne (identité unique : candidat, membre de CSE, auteur)
+--    Le grade est historisé dans `historique_grade` (aucune redondance).
 CREATE TABLE personne (
     id_personne     SERIAL PRIMARY KEY,
     nom             VARCHAR(80)  NOT NULL,
     prenom          VARCHAR(80)  NOT NULL,
     email           VARCHAR(150) NOT NULL UNIQUE,
-    corps_actuel    VARCHAR(20)  NOT NULL,
     id_universite   INTEGER REFERENCES universite(id_universite)
 );
 
--- 4. Diplome
-CREATE TABLE diplome (
-    id_diplome      SERIAL PRIMARY KEY,
-    type_diplome    VARCHAR(20)  NOT NULL,
-    statut_diplome  VARCHAR(15)  NOT NULL,
-    date_obtention  DATE,
-    etablissement   VARCHAR(150) NOT NULL,
-    id_personne     INTEGER      NOT NULL REFERENCES personne(id_personne),
-    num_section_cnu INTEGER      NOT NULL REFERENCES discipline(num_section_cnu)
+-- 4. HistoriqueGrade (historisation complète du grade sur 12 ans)
+CREATE TABLE historique_grade (
+    id_historique_grade SERIAL PRIMARY KEY,
+    corps               VARCHAR(20) NOT NULL,
+    date_debut_grade    DATE        NOT NULL,
+    date_fin_grade      DATE,
+    id_personne         INTEGER     NOT NULL REFERENCES personne(id_personne),
+    UNIQUE (id_personne, date_debut_grade)
 );
 
--- 5. Qualification CNU (valable 4 ans)
+-- 5. Diplome (avec date prévisionnelle de soutenance pour doctorat en cours ATER)
+CREATE TABLE diplome (
+    id_diplome            SERIAL PRIMARY KEY,
+    type_diplome          VARCHAR(20)  NOT NULL,
+    statut_diplome        VARCHAR(15)  NOT NULL,
+    date_obtention        DATE,
+    date_soutenance_prevue DATE,
+    etablissement         VARCHAR(150) NOT NULL,
+    id_personne           INTEGER      NOT NULL REFERENCES personne(id_personne),
+    num_section_cnu       INTEGER      NOT NULL REFERENCES discipline(num_section_cnu)
+);
+
+-- 6. Qualification CNU (valable 4 ans)
 CREATE TABLE qualification (
     id_qualification SERIAL PRIMARY KEY,
     corps_qualifie   VARCHAR(10) NOT NULL,
@@ -52,7 +63,7 @@ CREATE TABLE qualification (
     num_section_cnu  INTEGER     NOT NULL REFERENCES discipline(num_section_cnu)
 );
 
--- 6. Publication
+-- 7. Publication
 CREATE TABLE publication (
     id_publication     SERIAL PRIMARY KEY,
     titre              VARCHAR(250) NOT NULL,
@@ -62,7 +73,7 @@ CREATE TABLE publication (
     est_internationale BOOLEAN      NOT NULL DEFAULT TRUE
 );
 
--- 7. EstAuteur (association N:M Personne <-> Publication)
+-- 8. EstAuteur (association N:M Personne <-> Publication)
 CREATE TABLE est_auteur (
     id_personne     INTEGER NOT NULL REFERENCES personne(id_personne),
     id_publication  INTEGER NOT NULL REFERENCES publication(id_publication),
@@ -70,7 +81,7 @@ CREATE TABLE est_auteur (
     PRIMARY KEY (id_personne, id_publication)
 );
 
--- 8. Enseignement (CV)
+-- 9. Enseignement (CV)
 CREATE TABLE enseignement (
     id_enseignement SERIAL PRIMARY KEY,
     intitule_cours  VARCHAR(200) NOT NULL,
@@ -81,7 +92,7 @@ CREATE TABLE enseignement (
     id_personne     INTEGER      NOT NULL REFERENCES personne(id_personne)
 );
 
--- 9. ChargeAdministrative (CV)
+-- 10. ChargeAdministrative (CV)
 CREATE TABLE charge_administrative (
     id_charge       SERIAL PRIMARY KEY,
     intitule_charge VARCHAR(200) NOT NULL,
@@ -91,7 +102,7 @@ CREATE TABLE charge_administrative (
     id_personne     INTEGER      NOT NULL REFERENCES personne(id_personne)
 );
 
--- 10. CSE (Commission de Spécialistes d'Établissement)
+-- 11. CSE (Commission de Spécialistes d'Établissement)
 CREATE TABLE cse (
     id_cse          SERIAL PRIMARY KEY,
     code_cse        VARCHAR(40) NOT NULL UNIQUE,
@@ -101,7 +112,7 @@ CREATE TABLE cse (
     UNIQUE (id_universite, num_section_cnu)
 );
 
--- 11. Mandat (élu pour 4 ans)
+-- 12. Mandat (élu pour 4 ans)
 CREATE TABLE mandat (
     id_mandat         SERIAL PRIMARY KEY,
     date_debut_mandat DATE    NOT NULL,
@@ -110,7 +121,7 @@ CREATE TABLE mandat (
     UNIQUE (id_cse, date_debut_mandat)
 );
 
--- 12. Siege (composition d'une CSE pour un mandat : 24 titulaires + suppléants + bureau)
+-- 13. Siege (composition d'une CSE pour un mandat : 24 titulaires + suppléants + bureau)
 CREATE TABLE siege (
     id_mandat       INTEGER     NOT NULL REFERENCES mandat(id_mandat),
     id_personne     INTEGER     NOT NULL REFERENCES personne(id_personne),
@@ -120,7 +131,7 @@ CREATE TABLE siege (
     PRIMARY KEY (id_mandat, id_personne)
 );
 
--- 13. Supplee (association ternaire Mandat + Titulaire + Suppléant)
+-- 14. Supplee (association ternaire Mandat + Titulaire + Suppléant)
 CREATE TABLE supplee (
     id_mandat     INTEGER NOT NULL,
     id_titulaire  INTEGER NOT NULL,
@@ -131,7 +142,7 @@ CREATE TABLE supplee (
     FOREIGN KEY (id_mandat, id_suppleant) REFERENCES siege(id_mandat, id_personne)
 );
 
--- 14. Poste ouvert au recrutement (rattaché au mandat actif de la CSE)
+-- 15. Poste ouvert au recrutement (rattaché au mandat actif de la CSE)
 CREATE TABLE poste (
     id_poste          SERIAL PRIMARY KEY,
     reference_poste   VARCHAR(50)  NOT NULL UNIQUE,
@@ -141,7 +152,7 @@ CREATE TABLE poste (
     id_mandat         INTEGER      NOT NULL REFERENCES mandat(id_mandat)
 );
 
--- 15. Candidature
+-- 16. Candidature
 CREATE TABLE candidature (
     id_candidature    SERIAL PRIMARY KEY,
     date_depot        DATE        NOT NULL,
@@ -154,7 +165,7 @@ CREATE TABLE candidature (
     UNIQUE (id_personne, id_poste)
 );
 
--- 16. Reunion (3 réunions par session : Preselection, Audition, SelectionClassement)
+-- 17. Reunion (3 réunions obligatoires : Preselection < Audition < SelectionClassement)
 CREATE TABLE reunion (
     id_reunion    SERIAL PRIMARY KEY,
     type_reunion  VARCHAR(25)  NOT NULL,
@@ -164,14 +175,14 @@ CREATE TABLE reunion (
     id_mandat     INTEGER      NOT NULL REFERENCES mandat(id_mandat)
 );
 
--- 17. TraitePoste (association N:M Reunion <-> Poste)
+-- 18. TraitePoste (association N:M Reunion <-> Poste)
 CREATE TABLE traite_poste (
     id_reunion INTEGER NOT NULL REFERENCES reunion(id_reunion),
     id_poste   INTEGER NOT NULL REFERENCES poste(id_poste),
     PRIMARY KEY (id_reunion, id_poste)
 );
 
--- 18. ParticipeReunion (présences, absences, commission d'audition / auditeurs libres)
+-- 19. ParticipeReunion (présences, absences, commission d'audition / auditeurs libres)
 CREATE TABLE participe_reunion (
     id_reunion       INTEGER     NOT NULL REFERENCES reunion(id_reunion),
     id_personne      INTEGER     NOT NULL REFERENCES personne(id_personne),
@@ -180,7 +191,7 @@ CREATE TABLE participe_reunion (
     PRIMARY KEY (id_reunion, id_personne)
 );
 
--- 19. Rapport (exactement 2 rapports par candidature, présentés par le rapporteur ou son suppléant)
+-- 20. Rapport (exactement 2 rapports distincts par candidature)
 CREATE TABLE rapport (
     id_rapport       SERIAL PRIMARY KEY,
     date_redaction   DATE        NOT NULL,
@@ -193,7 +204,7 @@ CREATE TABLE rapport (
     UNIQUE (id_candidature, id_rapporteur)
 );
 
--- 20. TourVote (tours de vote de la 3e réunion pour chaque rang 1..5 d'un poste)
+-- 21. TourVote (tours de vote de la 3e réunion pour chaque rang 1..5 d'un poste)
 CREATE TABLE tour_vote (
     id_tour_vote SERIAL PRIMARY KEY,
     rang_vise    INTEGER NOT NULL,
@@ -203,7 +214,7 @@ CREATE TABLE tour_vote (
     UNIQUE (id_poste, rang_vise, numero_tour)
 );
 
--- 21. ObtientVoix (résultat de chaque candidat à chaque tour de vote)
+-- 22. ObtientVoix (résultat de chaque candidat à chaque tour de vote)
 CREATE TABLE obtient_voix (
     id_tour_vote   INTEGER NOT NULL REFERENCES tour_vote(id_tour_vote),
     id_candidature INTEGER NOT NULL REFERENCES candidature(id_candidature),

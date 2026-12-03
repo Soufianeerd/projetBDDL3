@@ -1,36 +1,36 @@
 \chapter{Modèle Entité-Association et Modèle Relationnel}
 
 \section{Modèle Entité-Association (notation du cours)}
-Le schéma Entité-Association (figure~\ref{fig:schema-ea}) respecte exclusivement la notation enseignée dans \textit{Cours67-84.pdf} (slides 67--84) : entités rectangulaires avec identifiants soulignés, associations ovales éventuellement porteuses d'attributs, et cardinalités minimales/maximales sur chaque patte. Il comporte \textbf{15 entités} et \textbf{25 associations}.
+Le schéma Entité-Association (figure~\ref{fig:schema-ea}) respecte exclusivement la notation enseignée dans \textit{Cours67-84.pdf} (slides 67--84) : entités rectangulaires avec identifiants soulignés, associations ovales éventuellement porteuses d'attributs, et cardinalités minimales/maximales sur chaque patte. Il comporte \textbf{16 entités} et \textbf{26 associations}.
 
-Trois choix de conception méritent d'être soulignés :
+Quatre choix de conception structurent le modèle :
 \begin{itemize}
+  \item \textbf{Historisation du grade (\texttt{HistoriqueGrade}) et date prévisionnelle ATER :} le grade d'une personne évoluant sur 12 ans (ex. un \texttt{MC} recruté \texttt{PR}), il est historisé dans \texttt{HistoriqueGrade} reliée à \texttt{Personne} via \texttt{DetientGrade} $(1,n)$--$(1,1)$ ; l'entité \texttt{Diplome} porte \texttt{DateSoutenancePrevue} pour les doctorants candidats \texttt{ATER} (\S 2.1).
   \item \textbf{Absence de cycle transitif redondant :} \texttt{Poste} et \texttt{Reunion} sont reliés directement à \texttt{Mandat} (lui-même relié en $(1,1)$ à \texttt{CSE}), évitant une double liaison redondante avec \texttt{CSE}.
-  \item \textbf{Commission ordinaire (24) vs formation restreinte PR (12) :} la cardinalité $(24,n)$ côté \texttt{Mandat} sur \texttt{Siege} (analogue au $3,n$ de la slide~80) modélise la commission complète (24 titulaires : 12 \texttt{PR}/\texttt{DR} + 12 \texttt{MC}/\texttt{CR}, complétés par des suppléants). La formation restreinte à 12 membres pour les postes \texttt{PR} est une restriction métier sur les membres du collège \texttt{PR\_DR} de ce même mandat, contrôlée par déclencheurs SQL sur les rapports et les votes.
+  \item \textbf{Commission ordinaire (24) vs formation restreinte PR (12) :} la cardinalité $(24,n)$ côté \texttt{Mandat} sur \texttt{Siege} (analogue au $3,n$ de la slide~80) modélise la commission complète (24 titulaires : 12 \texttt{PR}/\texttt{DR} + 12 \texttt{MC}/\texttt{CR}, bureau complet, complétés par des suppléants). La formation restreinte à 12 membres pour les postes \texttt{PR} est contrôlée sur les membres du collège \texttt{PR\_DR} de ce même mandat.
   \item \textbf{Associations multiples et rôles :} \texttt{Supplee} porte deux rôles (\textit{Titulaire}, \textit{Suppleant}) sur \texttt{Personne} contextualisés par \texttt{Mandat} (slides~73 et 135) ; \texttt{Rapport} est relié deux fois à \texttt{Personne} via \texttt{RedigePar} $(1,1)$ et \texttt{PresentePar} $(0,1)$ (slides~81--84).
 \end{itemize}
 
 \begin{figure}[p]
   \centering
   \includegraphics[width=0.86\textheight,height=0.95\textwidth,keepaspectratio,angle=90]{figures/schema_ea.pdf}
-  \caption{Schéma Entité-Association complet conforme à la notation de \textit{Cours67-84.pdf} (15 entités, 25 associations).}
+  \caption{Schéma Entité-Association complet conforme à la notation de \textit{Cours67-84.pdf} (16 entités, 26 associations).}
   \label{fig:schema-ea}
 \end{figure}
 \clearpage
 
 \section{Passage au modèle relationnel (\textit{Cours124-142.pdf})}
-Conformément aux slides 132--137, la transformation s'effectue en trois étapes : (1) chaque entité devient une relation ; (2) chaque association devient une relation munie des identifiants participants (avec synonymes \texttt{IdTitulaire}/\texttt{IdSuppleant} et \texttt{IdRapporteur}/\texttt{IdPresentateur}, slide~135) ; (3) examen des clés minimales puis fusion des relations de même clé.
+Conformément aux slides 132--137, la transformation s'effectue en trois étapes : (1) les 16 entités deviennent 16 relations ; (2) les 26 associations deviennent des relations munies des identifiants participants (avec synonymes \texttt{IdTitulaire}/\texttt{IdSuppleant} et \texttt{IdRapporteur}/\texttt{IdPresentateur}, slide~135) ; (3) examen des clés minimales puis fusion des 20 associations de cardinalité max $1$ d'un côté dans l'entité correspondante, tandis que les 6 associations $n:m$ ou ternaire conservent une table propre.
 
-Les 19 associations de cardinalité maximale $1$ d'un côté (ex. \texttt{EstRattacheA}, \texttt{ADureeMandat}, \texttt{ConcerneMandat}, \texttt{Evalue}, \texttt{RedigePar}, \texttt{PresentePar}) voient leur clé réduite à l'identifiant côté $(0,1)$ ou $(1,1)$ puis sont fusionnées dans la relation d'entité correspondante. Les 6 associations $n:m$ ou ternaire (\texttt{EstAuteur}, \texttt{Siege}, \texttt{Supplee}, \texttt{TraitePoste}, \texttt{ParticipeReunion}, \texttt{ObtientVoix}) donnent lieu à des tables propres. Le détail complet de chaque transformation figure dans \texttt{Partie-2-Conception/03\_modele\_relationnel.md}.
-
-\subsection*{Schéma relationnel final (21 relations en 3FN / BCNF)}
+\subsection*{Schéma relationnel final (22 relations)}
 Les clés primaires sont soulignées ; les clés étrangères sont précédées de \texttt{\#}.
 \begin{small}
 \begin{enumerate}
   \item \textbf{Universite}(\underline{IdUniversite}, NomUniversite, Ville)
   \item \textbf{Discipline}(\underline{NumSectionCNU}, IntituleDiscipline)
-  \item \textbf{Personne}(\underline{IdPersonne}, Nom, Prenom, Email, CorpsActuel, \#IdUniversite)
-  \item \textbf{Diplome}(\underline{IdDiplome}, TypeDiplome, StatutDiplome, DateObtention, Etablissement, \#IdPersonne, \#NumSectionCNU)
+  \item \textbf{Personne}(\underline{IdPersonne}, Nom, Prenom, Email, \#IdUniversite)
+  \item \textbf{HistoriqueGrade}(\underline{IdHistoriqueGrade}, Corps, DateDebutGrade, DateFinGrade, \#IdPersonne)
+  \item \textbf{Diplome}(\underline{IdDiplome}, TypeDiplome, StatutDiplome, DateObtention, DateSoutenancePrevue, Etablissement, \#IdPersonne, \#NumSectionCNU)
   \item \textbf{Qualification}(\underline{IdQualification}, CorpsQualifie, DateDebut, DateFin, \#IdPersonne, \#NumSectionCNU)
   \item \textbf{Publication}(\underline{IdPublication}, Titre, TypeSupport, NomSupport, AnneeParution, EstInternationale)
   \item \textbf{EstAuteur}(\underline{\#IdPersonne, \#IdPublication}, OrdreAuteur)
@@ -51,5 +51,10 @@ Les clés primaires sont soulignées ; les clés étrangères sont précédées 
 \end{enumerate}
 \end{small}
 
-\section{Dépendances fonctionnelles et normalisation}
-Selon les définitions des slides 129--131 et 139--142, chaque attribut non-clé dépend de manière \textbf{élémentaire et directe} de sa clé primaire. En particulier, l'absence de \texttt{\#IdCSE} dans \texttt{Poste} et \texttt{Reunion} supprime toute dépendance transitive via \texttt{Mandat}, assurant le respect de la 3FN et de la BCNF sur l'ensemble des 21 relations.
+\section{Justification des dépendances fonctionnelles et formes normales}
+L'examen complet des dépendances fonctionnelles élémentaires pour chacune des 22 relations (\textit{Cours124-142.pdf}, slides 129--131 et 139--142 ; détail table par table dans \texttt{Partie-2-Conception/03\_modele\_relationnel.md}) aboutit au bilan rigoureux suivant :
+\begin{itemize}
+  \item \textbf{18 relations sont strictement en BCNF} (tous les déterminants de DF non triviales sont des clés candidates ; l'extraction de \texttt{HistoriqueGrade} et l'absence de \texttt{\#IdCSE} dans \texttt{Poste} et \texttt{Reunion} suppriment toute redondance et dépendance transitive).
+  \item \textbf{3 relations (\texttt{Qualification}, \texttt{Mandat}, \texttt{Reunion})} stockent un attribut temporel dérivé (\texttt{DateFin = DateDebut + 4 ans}, \texttt{DateFinMandat = DateDebutMandat + 4 ans}, \texttt{AnneeSession = EXTRACT(YEAR FROM DateReunion)}) qui est strictement contrôlé par \texttt{CHECK}/trigger pour faciliter les requêtes d'intervalle ; hors ces attributs dérivés sécurisés, elles satisfont la BCNF.
+  \item \textbf{\texttt{TourVote}} conserve \texttt{\#IdReunion} comme référence explicite à la 3e réunion (relation en \textbf{3FN} lorsqu'une unique séance de classement est autorisée par poste, choix documenté pour la traçabilité d'audit).
+\end{itemize}

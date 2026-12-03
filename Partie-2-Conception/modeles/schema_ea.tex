@@ -52,7 +52,7 @@
 \node[font=\sffamily\Large\bfseries, text=teal!50!black] at (22, 28.5)
   {Schéma Entité-Association -- Gestion du recrutement des enseignants-chercheurs (CSE)};
 \node[font=\sffamily\small, text=black!65] at (22, 27.8)
-  {Notation exacte du cours (Pr K. Smaïli, \textit{Cours67-84.pdf}) : 15 entités rectangulaires, 25 associations ovales, identifiants soulignés, cardinalités min,max};
+  {Notation exacte du cours (Pr K. Smaïli, \textit{Cours67-84.pdf}) : 16 entités rectangulaires, 26 associations ovales, identifiants soulignés, cardinalités min,max};
 
 % ======================================================================
 % 1. ENTITÉS (15 rectangles avec identifiants soulignés)
@@ -92,6 +92,7 @@
   \underline{IdDiplome}\\
   TypeDiplome, StatutDiplome\\
   DateObtention\\
+  DateSoutenancePrevue\\
   Etablissement
 };
 
@@ -103,14 +104,22 @@
   DateDebut, DateFin
 };
 
-% Colonne centre-gauche : Personne, Universite, Discipline
+% Colonne centre-gauche : HistoriqueGrade, Personne, Universite, Discipline
+\node[entite] (HGrade) at (13.8, 25.0) {
+  \textbf{HistoriqueGrade}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdHistoriqueGrade}\\
+  Corps\\
+  DateDebutGrade\\
+  DateFinGrade
+};
+
 \node[entite, fill=blue!7, draw=blue!55!black, minimum width=3.8cm] (Pers) at (13.8, 15.0) {
   \textbf{Personne}\\[-1pt]
   \rule{3.5cm}{0.4pt}\\
   \underline{IdPersonne}\\
   Nom, Prenom\\
-  Email\\
-  CorpsActuel
+  Email
 };
 
 \node[entite] (Univ) at (13.8, 7.2) {
@@ -205,7 +214,8 @@
 \node[assoc] (ObtQlf) at (9.6, 8.4) {\textbf{ObtientQualif}};
 \node[assoc] (QlfDis) at (8.0, 2.0) {\textbf{QualifieDans}};
 
-% Liens Personne / Universite / Discipline / CSE / Mandat
+% Liens Personne / HistoriqueGrade / Universite / Discipline / CSE / Mandat
+\node[assoc] (DetGr) at (13.8, 20.5) {\textbf{DetientGrade}};
 \node[assoc] (Ratt) at (13.2, 10.9) {\textbf{EstRattacheA}};
 \node[assoc] (RelDe) at (18.8, 5.2) {\textbf{ReleveDe}};
 \node[assoc] (CouvD) at (18.8, 2.0) {\textbf{CouvreDiscipline}};
@@ -288,8 +298,11 @@
 \draw[lien] (Pers.295) to[bend right=14] node[role, pos=0.55, below left] {Suppleant} node[card, pos=0.16, left] {0,n} (Suppl.185);
 \draw[lien] (Suppl.east) -- node[card, pos=0.78, below] {0,n} (Mandat.west);
 
-% 14. RedigePar et 15. PresentePar
-\draw[lien] (Pers.north) -- node[card, pos=0.16, left] {0,n} (RedPar.west);
+% 14. RedigePar et 15. PresentePar (+ 26. DetientGrade)
+\draw[lien] (Pers.north) -- node[card, pos=0.22, left] {1,n} (DetGr.south);
+\draw[lien] (DetGr.north) -- node[card, pos=0.78, left] {1,1} (HGrade.south);
+
+\draw[lien] (Pers.70) -- node[card, pos=0.16, left] {0,n} (RedPar.west);
 \draw[lien] (RedPar.east) -- node[card, pos=0.78, above] {1,1} (Rapp.west);
 
 \draw[lien] (Pers.45) -- node[card, pos=0.20, below right] {0,n} (PrePar.south west);

@@ -74,17 +74,17 @@ Ce document regroupe les notions du cours mobilisées, les traces pas à pas, le
 - **`Supplee` ternaire (`Mandat`, `Titulaire`, `Suppleant`)** : une même personne peut avoir des suppléants différents selon le mandat/la CSE ; usage de synonymes `IdTitulaire` / `IdSuppleant` au passage relationnel (slide 135).
 
 ### 2. Passage E/A → Relationnel (`Cours124-142.pdf`, slides 132–138)
-- 15 entités → 15 relations initiales ; 25 associations → 25 relations initiales.
-- 19 associations ont une cardinalité maximale `1` d'un côté : leur clé minimale se réduit à l'identifiant de ce côté, puis elles sont **fusionnées** dans la relation d'entité de même clé (slide 133–134).
+- 16 entités → 16 relations initiales ; 26 associations → 26 relations initiales.
+- 20 associations ont une cardinalité maximale `1` d'un côté : leur clé minimale se réduit à l'identifiant de ce côté, puis elles sont **fusionnées** dans la relation d'entité de même clé (slide 133–134).
 - 6 associations restent des relations propres : `EstAuteur`, `Siege`, `Supplee` (clé minimale `(IdMandat, IdTitulaire)`, clé candidate `(IdMandat, IdSuppleant)`), `TraitePoste`, `ParticipeReunion`, `ObtientVoix`.
-- Résultat : **21 relations en 3FN / BCNF** (aucune dépendance partielle ni transitive).
+- Résultat : **22 relations** dont 18 strictement en BCNF, 3 avec attribut temporel dérivé sécurisé par `CHECK`/trigger (`Qualification.DateFin`, `Mandat.DateFinMandat`, `Reunion.AnneeSession`) et `TourVote` en 3FN (conserve `#IdReunion` pour la traçabilité d'audit).
 
 ### 3. Points clés des 7 requêtes SQL (`04_requetes.sql`)
-- **`a` et `b`** : joignent `personne → candidature → poste → mandat → cse → universite` avec `corps_actuel = 'MC'` ; `b` utilise `INTERSECT` entre `ville = 'Nancy'` et `ville = 'Paris'` (alternative équivalente : `GROUP BY ... HAVING COUNT(DISTINCT u.ville) = 2`).
+- **`a` et `b`** : joignent `personne → candidature → poste → mandat → cse → universite` en évaluant le grade historisé à la date de dépôt (`fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC'`) ; `b` utilise `INTERSECT` entre `'Nancy'` et `'Paris'`.
 - **`c`** : jointure `personne → est_auteur → publication` avec `annee_parution = 2018` (exclut 2021).
-- **`d`** : utilise `v_composition_cse` qui calcule dynamiquement `est_exterieur` par `p.id_universite IS DISTINCT FROM c.id_universite`.
-- **`e`** : `INTERSECT` sur `siege → mandat → cse → universite` entre `'Grenoble'` et `'Nancy'`.
-- **`f` et `g`** : interrogent `v_classements_publics` (qui masque le détail des votes, RG-20) ; `g` filtre dynamiquement sur `EXTRACT(YEAR FROM CURRENT_DATE)::INT - 4` à `EXTRACT(YEAR FROM CURRENT_DATE)::INT` (2022–2026).
+- **`d`** : utilise `v_composition_cse` filtrée dynamiquement sur le mandat actif (`CURRENT_DATE BETWEEN date_debut_mandat AND date_fin_mandat`) avec calcul automatique de `est_exterieur`.
+- **`e`** : `INTERSECT` sur `siege → mandat → cse → universite` entre `'Grenoble'` et `'Nancy'` filtré sur le mandat actif courant (garantit la participation simultanée).
+- **`f` et `g`** : interrogent `v_classements_publics` (sans aucun détail de vote, RG-20) ; `g` filtre dynamiquement sur 5 années civiles inclusives (`EXTRACT(YEAR FROM CURRENT_DATE)::INT - 4` à `EXTRACT(YEAR FROM CURRENT_DATE)::INT`, soit 2022–2026).
 
 ### 4. Questions probables des enseignants (Partie II)
 - **Q1 : Pourquoi des triggers PL/pgSQL en plus des `CHECK` et des clés étrangères ?**
