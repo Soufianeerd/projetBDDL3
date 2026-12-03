@@ -921,7 +921,14 @@ LEFT JOIN candidature ca ON ca.id_poste = po.id_poste
 GROUP BY u.ville, d.num_section_cnu, d.intitule_discipline, po.annee_recrutement, po.type_poste
 ORDER BY po.annee_recrutement DESC, u.ville, po.type_poste;
 
--- 5.5 Vues filtrées par identité de session (`app.current_personne_id`) (RG-20)
+-- 5.5 Table physique protégée de correspondance compte PostgreSQL -> Personne
+--     et vues SECURITY BARRIER filtrées sur `session_user` (non modifiable par un
+--     utilisateur SQL non-superutilisateur : empêche toute usurpation d'identité). (RG-20)
+CREATE TABLE compte_utilisateur (
+    nom_compte_pg VARCHAR(63) PRIMARY KEY,
+    id_personne   INTEGER     NOT NULL UNIQUE REFERENCES personne(id_personne)
+);
+
 CREATE OR REPLACE VIEW v_mes_rapports_candidat WITH (security_barrier = true) AS
 SELECT
     po.reference_poste,
@@ -932,9 +939,10 @@ SELECT
     r.est_avis_negatif,
     r.commentaire
 FROM rapport r
-JOIN candidature ca ON ca.id_candidature = r.id_candidature
-JOIN poste po       ON po.id_poste = ca.id_poste
-WHERE ca.id_personne = NULLIF(current_setting('app.current_personne_id', true), '')::INT;
+JOIN candidature ca       ON ca.id_candidature = r.id_candidature
+JOIN poste po             ON po.id_poste       = ca.id_poste
+JOIN compte_utilisateur u ON u.id_personne     = ca.id_personne
+WHERE u.nom_compte_pg = session_user;
 
 CREATE OR REPLACE VIEW v_mes_rapports_membre_cse WITH (security_barrier = true) AS
 SELECT
@@ -946,20 +954,21 @@ SELECT
     r.conclusion,
     r.est_avis_negatif
 FROM rapport r
-JOIN candidature ca  ON ca.id_candidature = r.id_candidature
-JOIN personne cand_p ON cand_p.id_personne = ca.id_personne
-JOIN poste po        ON po.id_poste = ca.id_poste
-JOIN mandat m        ON m.id_mandat = po.id_mandat
-JOIN cse c           ON c.id_cse = m.id_cse
-JOIN siege s         ON s.id_mandat = m.id_mandat
-JOIN personne rap_p  ON rap_p.id_personne = r.id_rapporteur
+JOIN candidature ca       ON ca.id_candidature = r.id_candidature
+JOIN personne cand_p      ON cand_p.id_personne = ca.id_personne
+JOIN poste po             ON po.id_poste        = ca.id_poste
+JOIN mandat m             ON m.id_mandat        = po.id_mandat
+JOIN cse c                ON c.id_cse           = m.id_cse
+JOIN siege s              ON s.id_mandat        = m.id_mandat
+JOIN compte_utilisateur u ON u.id_personne      = s.id_personne
+JOIN personne rap_p       ON rap_p.id_personne  = r.id_rapporteur
 LEFT JOIN personne pres_p ON pres_p.id_personne = r.id_presentateur
-WHERE s.id_personne = NULLIF(current_setting('app.current_personne_id', true), '')::INT;
+WHERE u.nom_compte_pg = session_user;
 
 CREATE OR REPLACE VIEW v_mes_votes_president WITH (security_barrier = true) AS
 SELECT
     c.code_cse,
-    u.ville,
+    u_cse.ville,
     pres.nom || ' ' || pres.prenom AS president_cse,
     po.annee_recrutement,
     po.reference_poste,
@@ -969,42 +978,48 @@ SELECT
     cand_p.nom || ' ' || cand_p.prenom AS candidat,
     ov.nb_voix
 FROM obtient_voix ov
-JOIN tour_vote tv     ON tv.id_tour_vote = ov.id_tour_vote
-JOIN candidature ca   ON ca.id_candidature = ov.id_candidature
-JOIN personne cand_p  ON cand_p.id_personne = ca.id_personne
-JOIN poste po         ON po.id_poste = tv.id_poste
-JOIN mandat m         ON m.id_mandat = po.id_mandat
-JOIN cse c            ON c.id_cse = m.id_cse
-JOIN universite u     ON u.id_universite = c.id_universite
-JOIN siege s_pres     ON s_pres.id_mandat = m.id_mandat AND s_pres.role_bureau = 'President'
-JOIN personne pres    ON pres.id_personne = s_pres.id_personne
-WHERE s_pres.id_personne = NULLIF(current_setting('app.current_personne_id', true), '')::INT
+JOIN tour_vote tv          ON tv.id_tour_vote    = ov.id_tour_vote
+JOIN candidature ca        ON ca.id_candidature  = ov.id_candidature
+JOIN personne cand_p       ON cand_p.id_personne = ca.id_personne
+JOIN poste po              ON po.id_poste        = tv.id_poste
+JOIN mandat m              ON m.id_mandat        = po.id_mandat
+JOIN cse c                 ON c.id_cse           = m.id_cse
+JOIN universite u_cse      ON u_cse.id_universite = c.id_universite
+JOIN siege s_pres          ON s_pres.id_mandat   = m.id_mandat AND s_pres.role_bureau = 'President'
+JOIN personne pres         ON pres.id_personne   = s_pres.id_personne
+JOIN compte_utilisateur cu ON cu.id_personne     = s_pres.id_personne
+WHERE cu.nom_compte_pg = session_user
 ORDER BY po.annee_recrutement DESC, po.reference_poste, tv.rang_vise, tv.numero_tour, ov.nb_voix DESC;
 
--- 5.6 Permissions PostgreSQL réelles par rôle (REVOKE PUBLIC + GRANT minimal par profil)
+-- 5.6 Rôles, comptes PostgreSQL authentifiés distincts et permissions minimales (REVOKE PUBLIC)
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'role_public')        THEN CREATE ROLE role_public        NOLOGIN; END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'role_candidat')      THEN CREATE ROLE role_candidat      NOLOGIN; END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'role_membre_cse')    THEN CREATE ROLE role_membre_cse    NOLOGIN; END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'role_president_cse') THEN CREATE ROLE role_president_cse NOLOGIN; END IF;
+
+    -- Comptes LOGIN non-superutilisateurs pour tests d'authentification et anti-usurpation
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'u_public')        THEN CREATE ROLE u_public        LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_public; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'u_cand_dupont')   THEN CREATE ROLE u_cand_dupont   LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_candidat; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'u_cand_laurent')  THEN CREATE ROLE u_cand_laurent  LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_candidat; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'u_membre_dubois') THEN CREATE ROLE u_membre_dubois LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_membre_cse; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'u_pres_nancy')    THEN CREATE ROLE u_pres_nancy    LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_president_cse; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'u_pres_grenoble') THEN CREATE ROLE u_pres_grenoble LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_president_cse; END IF;
 END $$;
 
 REVOKE ALL ON SCHEMA cse FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA cse FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA cse FROM role_public, role_candidat, role_membre_cse, role_president_cse;
+-- La table `compte_utilisateur` reste strictement inaccessible à tous les comptes applicatifs (DBA seul).
 
 GRANT USAGE ON SCHEMA cse TO role_public, role_candidat, role_membre_cse, role_president_cse;
 
--- Public : classements publiés, affectations et statistiques uniquement (aucun rapport, aucun vote)
 GRANT SELECT ON v_classements_publics, v_affectation_postes, v_statistiques_recrutement
     TO role_public, role_candidat, role_membre_cse, role_president_cse;
 
--- Candidat : uniquement ses propres rapports filtrés par app.current_personne_id
 GRANT SELECT ON v_mes_rapports_candidat TO role_candidat;
 
--- Membre CSE : composition et rapports des CSE où il siège (aucun détail de vote)
 GRANT SELECT ON v_composition_cse, v_mes_rapports_membre_cse TO role_membre_cse, role_president_cse;
 
--- Président de CSE : seul rôle autorisé sur le détail des tours de vote de sa propre CSE
 GRANT SELECT ON v_mes_votes_president TO role_president_cse;

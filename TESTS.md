@@ -30,8 +30,8 @@ Preuves authentiques enregistrées le `2026-12-03` via `Partie-2-Conception/sql/
 | T-DB15 | Rejet d'un non-membre de CSE en réunion (RG-15) | **Réussi** | Rejeté par `trg_verif_participe_reunion` |
 | T-DB16 | Présélection **non automatique** + exactement 2 rapporteurs distincts + blocage forçage après double négatif | **Réussi** | 1 rapport rejeté ; 2 favorables restent `NULL` ; forçage sur cand. 14 rejeté |
 | T-DB17 | 3 réunions obligatoires et ordre chronologique `Preselection < Audition < SelectionClassement` | **Réussi** | `Audition < Preselection` rejetée ; vote à 2/3 réunions rejeté |
-| T-DB18 | Affectation successive après refus du 1er classé (RG-18) | **Réussi** | Rang 2 bloqué tant que rang 1 accepte ; `NCY-2022-PR-01` affecté au rang 2 après refus rang 1 |
-| T-DB19 | Confidentialité réelle `role_candidat` (`id=51` Georges Dupont) | **Réussi** | Voit uniquement ses 4 rapports ; `insufficient_privilege` sur `obtient_voix` et `v_mes_votes_president` |
-| T-DB20 | Confidentialité réelle `role_membre_cse` (`id=15` Julie Dubois) | **Réussi** | Voit les 32 rapports de sa CSE Nancy ; `insufficient_privilege` sur `v_mes_votes_president` |
-| T-DB21 | Confidentialité réelle `role_president_cse` (cloisonnement Nancy `id=1` vs Grenoble `id=29`) | **Réussi** | Président Nancy voit ses 14 votes ; Président Grenoble en voit 0 |
+| T-DB18 | Affectation successive après refus du 1er classé — sans faux positif (RG-18) | **Réussi** | Drapeau `v_rejete` hors bloc `EXCEPTION` ; rang 2 bloqué par `RG-18` ; `NCY-2022-PR-01` affecté au rang 2 |
+| T-DB19 | Anti-usurpation `session_user` : `u_cand_dupont` vs `u_cand_laurent` (connexions `psql -U` distinctes) | **Réussi** | `u_cand_dupont` voit ses 4 rapports, `u_cand_laurent` ses 3 rapports ; `SET SESSION AUTHORIZATION`, `SET ROLE`, `compte_utilisateur` et votes refusés |
+| T-DB20 | Confidentialité `session_user=u_membre_dubois` (connexion `psql -U`) | **Réussi** | Voit les 32 rapports de sa CSE Nancy ; accès aux votes refusé (`insufficient_privilege`) |
+| T-DB21 | Cloisonnement & anti-usurpation `u_pres_nancy` vs `u_pres_grenoble` (connexions `psql -U`) | **Réussi** | `u_pres_nancy` voit ses 14 votes ; `u_pres_grenoble` en voit 0 et `SET SESSION AUTHORIZATION u_pres_nancy` est refusé |
 | T-REQ-a..g | 7 requêtes obligatoires (`04_requetes.sql`) avec périmètres dynamiques | **Réussi** | a: 5 MC, b: 3 MC, c: 3 pub. 2018, d: 54 lig. (mandat actif), e: 4 communs simultanés, f: 2 classés 2018, g: 13 classés 2022–2026 |

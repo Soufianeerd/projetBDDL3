@@ -414,6 +414,14 @@ UPDATE candidature SET resultat_audition = 'Prestation très convaincante',rang_
 UPDATE candidature SET resultat_audition = 'Exposé solide',              rang_classement = 2, decision_candidat = 'EnAttente' WHERE id_candidature = 13;
 UPDATE candidature SET resultat_audition = 'Exposé pédagogique solide',  rang_classement = 1, decision_candidat = 'Accepte'   WHERE id_candidature = 15;
 
+-- 20. Correspondance protégée comptes PostgreSQL authentifiés -> Personne (RG-20)
+INSERT INTO compte_utilisateur (nom_compte_pg, id_personne) VALUES
+('u_cand_dupont',   51), -- Georges Dupont (candidat)
+('u_cand_laurent',  52), -- Sophie Laurent (candidate)
+('u_membre_dubois', 15), -- Julie Dubois (Assesseur MC CSE Nancy)
+('u_pres_nancy',     1), -- Kamel Smaili (Président CSE Nancy)
+('u_pres_grenoble', 29); -- Jean-Luc Faure (Président CSE Grenoble)
+
 -- Synchronisation des séquences SERIAL
 SELECT setval(pg_get_serial_sequence('universite',       'id_universite'),       (SELECT MAX(id_universite)       FROM universite));
 SELECT setval(pg_get_serial_sequence('personne',         'id_personne'),         (SELECT MAX(id_personne)         FROM personne));

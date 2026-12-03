@@ -15,27 +15,21 @@ Conformément à la slide~138 (\textit{Cours124-142.pdf}), la sécurité et l'in
       \item \texttt{trg\_verif\_candidature}, \texttt{trg\_verif\_rapport} et \texttt{trg\_maj\_elimination\_preselection} : diplôme/date ATER et CNU 4 ans, \textbf{exactement 2 rapporteurs distincts} avant validation de présélection, \textbf{présélection non automatique} (2 avis négatifs éliminent automatiquement, mais leur absence n'admet pas automatiquement), \textbf{formation restreinte PR} (rapporteurs \texttt{PR\_DR} et plafond 12 voix), \textbf{affectation successive} après refus des rangs supérieurs (RG-06, RG-07, RG-11, RG-16, RG-18) ;
       \item \texttt{trg\_conservation\_*} : blocage de toute suppression avant \textbf{12 ans} sur l'ensemble des 8 tables historiques (\texttt{mandat}, \texttt{siege}, \texttt{reunion}, \texttt{poste}, \texttt{candidature}, \texttt{rapport}, \texttt{tour\_vote}, \texttt{obtient\_voix}) (RG-19).
     \end{itemize}
-  \item \textbf{Confidentialité effective par rôles PostgreSQL et vues \texttt{SECURITY BARRIER} (RG-20) :} après \texttt{REVOKE ALL FROM PUBLIC}, quatre rôles (\texttt{role\_public}, \texttt{role\_candidat}, \texttt{role\_membre\_cse}, \texttt{role\_president\_cse}) n'accèdent qu'aux vues filtrées sur l'identité de session \texttt{app.current\_personne\_id} (\texttt{v\_mes\_rapports\_candidat}, \texttt{v\_mes\_rapports\_membre\_cse}, \texttt{v\_mes\_votes\_president}), sans aucun privilège direct sur les tables sensibles.
+  \item \textbf{Confidentialité effective anti-usurpation par comptes PostgreSQL authentifiés et vues \texttt{SECURITY BARRIER} (RG-20) :} après \texttt{REVOKE ALL FROM PUBLIC}, une table physique protégée \texttt{compte\_utilisateur(nom\_compte\_pg, id\_personne)} (inaccessible aux comptes applicatifs) associe chaque compte PostgreSQL authentifié à sa personne. Les vues \texttt{v\_mes\_rapports\_candidat}, \texttt{v\_mes\_rapports\_membre\_cse} et \texttt{v\_mes\_votes\_president} filtrent strictement sur \texttt{session\_user} (non modifiable par un compte non-superutilisateur), empêchant toute usurpation d'identité entre candidats, membres ou présidents.
 \end{enumerate}
 
-\section{Validation automatisée (\texttt{05\_tests.sql})}
-L'exécution de \texttt{05\_tests.sql} sous PostgreSQL~14.17 a validé \textbf{21 / 21 tests} (extrait authentique de \texttt{resultats\_tests.txt}) :
+\section{Validation automatisée (\texttt{05\_tests.sql} et connexions multi-comptes)}
+L'exécution de \texttt{run\_all\_pg14.sh} sous PostgreSQL~14.17 a validé \textbf{21 / 21 tests} sans faux positif (chaque test négatif vérifie son rejet hors du bloc \texttt{EXCEPTION}) et avec 5 connexions \texttt{psql -U} distinctes (extrait authentique de \texttt{resultats\_tests.txt}) :
 \begin{lstlisting}[numbers=none]
-[OK] T-DB01 : Parite 12/12, bureau complet, universitaires et exterieurs verifies sur les 5 mandats.
-[OK] T-DB02 : Double avis negatif exclut automatiquement de l'audition (RG-16).
-[OK] T-DB03..T-DB10 : Rejets doublon, rang>5, bureau, suppleant, PR restreint, 3e rapport, >12 voix, elimine.
-[OK] T-DB11 : Conservation 12 ans verifiee sur poste, tour_vote et obtient_voix (RG-19).
-[OK] T-DB12 : Eligibilite HDR et date previsionnelle de soutenance ATER verifiees (RG-07).
-[OK] T-DB13 : Historisation des grades (MC->PR) et rejet de chevauchement verifies.
-[OK] T-DB14 : Poste hors mandat (RG-09) et mandat incomplet < 24 titulaires (RG-10) rejetes.
-[OK] T-DB15 : Non-membre de CSE refuse en reunion (RG-15).
-[OK] T-DB16 : Preselection non automatique, 2 rapporteurs obligatoires et blocage double negatif verifies.
-[OK] T-DB17 : Ordre chronologique et obligation des 3 reunions verifies (RG-14).
-[OK] T-DB18 : Affectation successive apres refus du 1er classe verifiee (RG-18).
-[OK] T-DB19 : Confidentialite role_candidat verifiee (ses seuls rapports ; votes refuses).
-[OK] T-DB20 : Confidentialite role_membre_cse verifiee (rapports de sa CSE ; votes refuses).
-[OK] T-DB21 : Confidentialite role_president_cse verifiee (Nancy voit ses 14 votes, Grenoble en voit 0).
-=== BILAN TESTS BDD : 21 / 21 TESTS REUSSIS ===
+[OK] T-DB01..T-DB17 : Parite 12/12, bureau, 2 rapporteurs, preselection non auto, 3 reunions,
+                      grades historises, date ATER, PR restreint, conservation 12 ans (votes inclus).
+[OK] T-DB18 : Affectation successive apres refus verifiee sans faux positif (RG-18).
+[OK] T-DB19a (session_user=u_cand_dupont) : 4 rapports propres ; usurpation, compte_utilisateur, votes refuses.
+[OK] T-DB19b (session_user=u_cand_laurent) : cloisonnement candidats verifie (3 rapports propres uniquement).
+[OK] T-DB20 (session_user=u_membre_dubois) : 32 rapports de sa CSE visibles ; acces aux votes refuse.
+[OK] T-DB21a (session_user=u_pres_nancy) : acces autorise aux 14 resultats de votes de Nancy.
+[OK] T-DB21b (session_user=u_pres_grenoble) : 0 vote de Nancy visible ; usurpation de u_pres_nancy refusee.
+=== BILAN GLOBAL TESTS BDD : 21 / 21 TESTS REUSSIS (DONT ANTI-USURPATION REELLE) ===
 \end{lstlisting}
 
 \section{Les sept requêtes SQL obligatoires et leurs résultats réels}

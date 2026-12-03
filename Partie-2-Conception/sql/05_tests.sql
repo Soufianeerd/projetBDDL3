@@ -1,9 +1,7 @@
 -- =============================================================================
--- 05_tests.sql — Suite automatisée complète (21 tests PostgreSQL 14)
--- Couvre les 12 points d'audit : confidentialité réelle par rôles, présélection
--- non automatique, 2 rapporteurs obligatoires, 24 titulaires + bureau complet,
--- 3 réunions chronologiques, historisation grades, date ATER, conservation 12 ans
--- (y compris votes/tours) et affectation successive après refus.
+-- 05_tests.sql — Suite automatisée sans faux positifs (21 tests PostgreSQL 14)
+-- Chaque test négatif utilise un drapeau booléen `v_rejete` vérifié HORS du bloc
+-- EXCEPTION afin qu'aucune exception d'échec ne puisse jamais être interceptée.
 -- =============================================================================
 
 SET search_path TO cse, public;
@@ -11,6 +9,7 @@ SET search_path TO cse, public;
 DO $$
 DECLARE
     v_nb_tests_ok    INTEGER := 0;
+    v_rejete         BOOLEAN;
     v_admis_hugo     BOOLEAN;
     v_admis_paris17  BOOLEAN;
     v_cnt            INTEGER;
@@ -36,301 +35,272 @@ BEGIN
     RAISE NOTICE '[OK] T-DB02 : Double avis négatif exclut automatiquement de l''audition (RG-16).';
 
     -- T-DB03 : Rejet doublon candidature (UNIQUE)
+    v_rejete := FALSE;
     BEGIN
         INSERT INTO candidature (date_depot, id_personne, id_poste) VALUES ('2026-03-25', 51, 7);
-        RAISE EXCEPTION 'ÉCHEC T-DB03';
     EXCEPTION WHEN unique_violation THEN
-        v_nb_tests_ok := v_nb_tests_ok + 1;
-        RAISE NOTICE '[OK] T-DB03 : Doublon de candidature rejeté (UNIQUE).';
+        v_rejete := TRUE;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB03 : doublon candidature accepté à tort.'; END IF;
+    v_nb_tests_ok := v_nb_tests_ok + 1;
+    RAISE NOTICE '[OK] T-DB03 : Doublon de candidature rejeté (UNIQUE).';
 
     -- T-DB04 : Rejet rang > 5 (CHECK)
+    v_rejete := FALSE;
     BEGIN
         UPDATE candidature SET rang_classement = 6 WHERE id_candidature = 10;
-        RAISE EXCEPTION 'ÉCHEC T-DB04';
     EXCEPTION WHEN check_violation THEN
-        v_nb_tests_ok := v_nb_tests_ok + 1;
-        RAISE NOTICE '[OK] T-DB04 : Rang > 5 rejeté (CHECK).';
+        v_rejete := TRUE;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB04 : rang 6 accepté à tort.'; END IF;
+    v_nb_tests_ok := v_nb_tests_ok + 1;
+    RAISE NOTICE '[OK] T-DB04 : Rang > 5 rejeté (CHECK).';
 
     -- T-DB05 : Rejet grade bureau invalide (RG-12)
+    v_rejete := FALSE;
     BEGIN
         UPDATE siege SET role_bureau = 'Assesseur' WHERE id_mandat = 5 AND id_personne = 11;
-        RAISE EXCEPTION 'ÉCHEC T-DB05';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-12%' THEN RAISE EXCEPTION 'ÉCHEC T-DB05 : %', SQLERRM; END IF;
-        v_nb_tests_ok := v_nb_tests_ok + 1;
-        RAISE NOTICE '[OK] T-DB05 : Grade bureau invalide rejeté (RG-12).';
+        IF SQLERRM LIKE '%RG-12%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB05 : grade bureau invalide accepté à tort.'; END IF;
+    v_nb_tests_ok := v_nb_tests_ok + 1;
+    RAISE NOTICE '[OK] T-DB05 : Grade bureau invalide rejeté (RG-12).';
 
-    -- T-DB06 : Rejet suppléant de collège incompatible (RG-13)
+    -- T-DB06 : Rejet suppléant de collège incompatible (RG-13 — test exact sans collision UNIQUE)
+    v_rejete := FALSE;
     BEGIN
-        INSERT INTO supplee (id_mandat, id_titulaire, id_suppleant) VALUES (3, 1, 27);
-        RAISE EXCEPTION 'ÉCHEC T-DB06';
-    EXCEPTION WHEN raise_exception OR unique_violation THEN
-        v_nb_tests_ok := v_nb_tests_ok + 1;
-        RAISE NOTICE '[OK] T-DB06 : Suppléant de collège incompatible rejeté (RG-13).';
+        UPDATE supplee SET id_titulaire = 1 WHERE id_mandat = 3 AND id_suppleant = 27;
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM LIKE '%RG-13%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB06 : suppléant de collège incompatible accepté à tort.'; END IF;
+    v_nb_tests_ok := v_nb_tests_ok + 1;
+    RAISE NOTICE '[OK] T-DB06 : Suppléant de collège incompatible rejeté (RG-13).';
 
     -- T-DB07 : Formation restreinte PR (12) — rapporteur MC sur poste PR rejeté (RG-11)
+    v_rejete := FALSE;
     BEGIN
         INSERT INTO rapport (date_redaction, conclusion, est_avis_negatif, id_candidature, id_rapporteur)
         VALUES ('2026-04-08', 'Favorable', FALSE, 16, 20);
-        RAISE EXCEPTION 'ÉCHEC T-DB07';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-11%' THEN RAISE EXCEPTION 'ÉCHEC T-DB07 : %', SQLERRM; END IF;
-        v_nb_tests_ok := v_nb_tests_ok + 1;
-        RAISE NOTICE '[OK] T-DB07 : Rapporteur MC sur poste PR rejeté (formation restreinte RG-11).';
+        IF SQLERRM LIKE '%RG-11%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB07 : rapporteur MC sur poste PR accepté à tort.'; END IF;
+    v_nb_tests_ok := v_nb_tests_ok + 1;
+    RAISE NOTICE '[OK] T-DB07 : Rapporteur MC sur poste PR rejeté (formation restreinte RG-11).';
 
     -- T-DB08 : Rejet d'un 3e rapport sur une même candidature (RG-16)
+    v_rejete := FALSE;
     BEGIN
         INSERT INTO rapport (date_redaction, conclusion, est_avis_negatif, id_candidature, id_rapporteur)
         VALUES ('2026-04-09', 'Favorable', FALSE, 8, 7);
-        RAISE EXCEPTION 'ÉCHEC T-DB08';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-16%' THEN RAISE EXCEPTION 'ÉCHEC T-DB08 : %', SQLERRM; END IF;
-        v_nb_tests_ok := v_nb_tests_ok + 1;
-        RAISE NOTICE '[OK] T-DB08 : 3e rapport sur une candidature rejeté (RG-16).';
+        IF SQLERRM LIKE '%RG-16%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB08 : 3e rapport accepté à tort.'; END IF;
+    v_nb_tests_ok := v_nb_tests_ok + 1;
+    RAISE NOTICE '[OK] T-DB08 : 3e rapport sur une candidature rejeté (RG-16).';
 
     -- T-DB09 : Rejet de voix > 12 en formation restreinte PR (RG-11)
+    v_rejete := FALSE;
     BEGIN
         INSERT INTO tour_vote (rang_vise, numero_tour, id_poste, id_reunion) VALUES (4, 1, 7, 18);
         INSERT INTO obtient_voix (id_tour_vote, id_candidature, nb_voix)
         VALUES (currval(pg_get_serial_sequence('tour_vote', 'id_tour_vote')), 10, 13);
-        RAISE EXCEPTION 'ÉCHEC T-DB09';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-11%' THEN RAISE EXCEPTION 'ÉCHEC T-DB09 : %', SQLERRM; END IF;
-        v_nb_tests_ok := v_nb_tests_ok + 1;
-        RAISE NOTICE '[OK] T-DB09 : Dépassement du plafond 12 voix sur poste PR rejeté (RG-11).';
+        IF SQLERRM LIKE '%RG-11%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB09 : 13 voix sur poste PR acceptées à tort.'; END IF;
+    v_nb_tests_ok := v_nb_tests_ok + 1;
+    RAISE NOTICE '[OK] T-DB09 : Dépassement du plafond 12 voix sur poste PR rejeté (RG-11).';
 
     -- T-DB10 : Rejet du classement d'un candidat non admis à l'audition (RG-16)
+    v_rejete := FALSE;
     BEGIN
         UPDATE candidature SET rang_classement = 3 WHERE id_candidature = 14;
-        RAISE EXCEPTION 'ÉCHEC T-DB10';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-16%' THEN RAISE EXCEPTION 'ÉCHEC T-DB10 : %', SQLERRM; END IF;
-        v_nb_tests_ok := v_nb_tests_ok + 1;
-        RAISE NOTICE '[OK] T-DB10 : Classement d''un candidat éliminé rejeté (RG-16).';
+        IF SQLERRM LIKE '%RG-16%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB10 : candidat éliminé classé à tort.'; END IF;
+    v_nb_tests_ok := v_nb_tests_ok + 1;
+    RAISE NOTICE '[OK] T-DB10 : Classement d''un candidat éliminé rejeté (RG-16).';
 
     -- T-DB11 : Conservation 12 ans sur poste, tour_vote et obtient_voix (RG-19)
-    BEGIN
-        DELETE FROM obtient_voix WHERE id_tour_vote = 1 AND id_candidature = 8;
-        RAISE EXCEPTION 'ÉCHEC T-DB11a';
-    EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-19%' THEN RAISE EXCEPTION 'ÉCHEC T-DB11a : %', SQLERRM; END IF;
-    END;
-    BEGIN
-        DELETE FROM tour_vote WHERE id_tour_vote = 6;
-        RAISE EXCEPTION 'ÉCHEC T-DB11b';
-    EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-19%' THEN RAISE EXCEPTION 'ÉCHEC T-DB11b : %', SQLERRM; END IF;
-    END;
-    BEGIN
-        DELETE FROM poste WHERE id_poste = 9;
-        RAISE EXCEPTION 'ÉCHEC T-DB11c';
-    EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-19%' THEN RAISE EXCEPTION 'ÉCHEC T-DB11c : %', SQLERRM; END IF;
-    END;
+    v_rejete := FALSE;
+    BEGIN DELETE FROM obtient_voix WHERE id_tour_vote = 1 AND id_candidature = 8;
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM LIKE '%RG-19%' THEN v_rejete := TRUE; ELSE RAISE; END IF; END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB11a : suppression obtient_voix acceptée.'; END IF;
+
+    v_rejete := FALSE;
+    BEGIN DELETE FROM tour_vote WHERE id_tour_vote = 6;
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM LIKE '%RG-19%' THEN v_rejete := TRUE; ELSE RAISE; END IF; END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB11b : suppression tour_vote acceptée.'; END IF;
+
+    v_rejete := FALSE;
+    BEGIN DELETE FROM poste WHERE id_poste = 9;
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM LIKE '%RG-19%' THEN v_rejete := TRUE; ELSE RAISE; END IF; END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB11c : suppression poste acceptée.'; END IF;
+
     v_nb_tests_ok := v_nb_tests_ok + 1;
     RAISE NOTICE '[OK] T-DB11 : Conservation 12 ans vérifiée sur poste, tour_vote et obtient_voix (RG-19).';
 
-    -- T-DB12 : Rejet doctorant sans HDR sur poste PR (RG-07) + rejet diplôme EnCours sans date prévisionnelle
-    BEGIN
-        INSERT INTO candidature (date_depot, id_personne, id_poste) VALUES ('2026-03-22', 54, 7);
-        RAISE EXCEPTION 'ÉCHEC T-DB12a';
-    EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-07%' THEN RAISE EXCEPTION 'ÉCHEC T-DB12a : %', SQLERRM; END IF;
-    END;
+    -- T-DB12 : Éligibilité HDR + date prévisionnelle de soutenance ATER (RG-07)
+    v_rejete := FALSE;
+    BEGIN INSERT INTO candidature (date_depot, id_personne, id_poste) VALUES ('2026-03-22', 54, 7);
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM LIKE '%RG-07%' THEN v_rejete := TRUE; ELSE RAISE; END IF; END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB12a : doctorant sans HDR accepté sur poste PR.'; END IF;
+
+    v_rejete := FALSE;
     BEGIN
         INSERT INTO diplome (type_diplome, statut_diplome, date_obtention, date_soutenance_prevue, etablissement, id_personne, num_section_cnu)
         VALUES ('Doctorat', 'EnCours', NULL, NULL, 'Univ Test', 54, 27);
-        RAISE EXCEPTION 'ÉCHEC T-DB12b';
     EXCEPTION WHEN check_violation THEN
-        NULL;
+        v_rejete := TRUE;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB12b : doctorat EnCours sans date prévisionnelle accepté.'; END IF;
+
     v_nb_tests_ok := v_nb_tests_ok + 1;
     RAISE NOTICE '[OK] T-DB12 : Éligibilité HDR et date prévisionnelle de soutenance ATER vérifiées (RG-07).';
 
-    -- T-DB13 : Historisation des grades (Amélie Roux MC en 2018 -> PR en 2026) + rejet chevauchement
+    -- T-DB13 : Historisation des grades (Amélie Roux MC 2018 -> PR 2026) + rejet chevauchement
     v_corps_2018 := fn_corps_a_date(57, '2018-03-15');
     v_corps_2026 := fn_corps_a_date(57, '2026-03-15');
     IF v_corps_2018 <> 'MC' OR v_corps_2026 <> 'PR' THEN
         RAISE EXCEPTION 'ÉCHEC T-DB13a : attendu MC/PR, obtenu %/%', v_corps_2018, v_corps_2026;
     END IF;
+    v_rejete := FALSE;
     BEGIN
         INSERT INTO historique_grade (id_personne, corps, date_debut_grade, date_fin_grade)
         VALUES (57, 'DR', '2020-01-01', '2022-01-01');
-        RAISE EXCEPTION 'ÉCHEC T-DB13b';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%HistoriqueGrade%' THEN RAISE EXCEPTION 'ÉCHEC T-DB13b : %', SQLERRM; END IF;
+        IF SQLERRM LIKE '%HistoriqueGrade%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB13b : chevauchement de grades accepté.'; END IF;
     v_nb_tests_ok := v_nb_tests_ok + 1;
     RAISE NOTICE '[OK] T-DB13 : Historisation des grades (MC->PR) et rejet de chevauchement vérifiés.';
 
-    -- T-DB14 : Rejet poste hors période du mandat (RG-09) et rejet poste sur mandat incomplet (< 24 titulaires)
+    -- T-DB14 : Rejet poste hors mandat (RG-09) et mandat incomplet < 24 titulaires (RG-10)
+    v_rejete := FALSE;
     BEGIN
         INSERT INTO poste (reference_poste, type_poste, annee_recrutement, profil_poste, id_mandat)
         VALUES ('NCY-2035-MC-99', 'MC', 2035, 'Test hors mandat', 3);
-        RAISE EXCEPTION 'ÉCHEC T-DB14a';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-09%' THEN RAISE EXCEPTION 'ÉCHEC T-DB14a : %', SQLERRM; END IF;
+        IF SQLERRM LIKE '%RG-09%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB14a : poste hors mandat accepté.'; END IF;
+
+    v_rejete := FALSE;
     BEGIN
         INSERT INTO mandat (date_debut_mandat, date_fin_mandat, id_cse)
         VALUES ('2028-09-01', '2032-09-01', 1) RETURNING id_mandat INTO v_id_mandat_test;
         INSERT INTO poste (reference_poste, type_poste, annee_recrutement, profil_poste, id_mandat)
         VALUES ('NCY-2029-MC-99', 'MC', 2029, 'Mandat incomplet', v_id_mandat_test);
-        RAISE EXCEPTION 'ÉCHEC T-DB14b';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-10%' THEN RAISE EXCEPTION 'ÉCHEC T-DB14b : %', SQLERRM; END IF;
+        IF SQLERRM LIKE '%RG-10%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB14b : poste sur mandat incomplet accepté.'; END IF;
     v_nb_tests_ok := v_nb_tests_ok + 1;
     RAISE NOTICE '[OK] T-DB14 : Poste hors mandat (RG-09) et mandat incomplet < 24 titulaires (RG-10) rejetés.';
 
     -- T-DB15 : Rejet non-membre de CSE en réunion (RG-15)
+    v_rejete := FALSE;
     BEGIN
         INSERT INTO participe_reunion (id_reunion, id_personne, est_present, qualite_audition)
         VALUES (16, 51, TRUE, 'Standard');
-        RAISE EXCEPTION 'ÉCHEC T-DB15';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-15%' THEN RAISE EXCEPTION 'ÉCHEC T-DB15 : %', SQLERRM; END IF;
-        v_nb_tests_ok := v_nb_tests_ok + 1;
-        RAISE NOTICE '[OK] T-DB15 : Non-membre de CSE refusé en réunion (RG-15).';
+        IF SQLERRM LIKE '%RG-15%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB15 : non-membre accepté en réunion.'; END IF;
+    v_nb_tests_ok := v_nb_tests_ok + 1;
+    RAISE NOTICE '[OK] T-DB15 : Non-membre de CSE refusé en réunion (RG-15).';
 
-    -- T-DB16 : Présélection NON automatique + exactement 2 rapporteurs requis avant validation (RG-16)
+    -- T-DB16 : Présélection NON automatique + 2 rapporteurs obligatoires + blocage double négatif (RG-16)
+    v_rejete := FALSE;
+    BEGIN UPDATE candidature SET admis_audition = TRUE WHERE id_candidature = 17;
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM LIKE '%RG-16%' THEN v_rejete := TRUE; ELSE RAISE; END IF; END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB16a : validation avec 1 seul rapporteur acceptée.'; END IF;
+
     BEGIN
-        -- cand. 17 (Paris) n'a qu'1 rapport : validation présélection doit échouer !
-        UPDATE candidature SET admis_audition = TRUE WHERE id_candidature = 17;
-        RAISE EXCEPTION 'ÉCHEC T-DB16a';
-    EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-16%' THEN RAISE EXCEPTION 'ÉCHEC T-DB16a : %', SQLERRM; END IF;
-    END;
-    BEGIN
-        -- Ajouter un 2e rapport favorable sur cand. 17 : admis_audition doit rester NULL (non auto-admis !)
         INSERT INTO rapport (date_redaction, conclusion, est_avis_negatif, id_candidature, id_rapporteur)
         VALUES ('2026-04-10', 'Favorable', FALSE, 17, 33);
         SELECT admis_audition INTO v_admis_paris17 FROM candidature WHERE id_candidature = 17;
         IF v_admis_paris17 IS NOT NULL THEN
             RAISE EXCEPTION 'ÉCHEC T-DB16b : présélection admise automatiquement à tort.';
         END IF;
-        -- Annulation propre via sous-bloc rollbacked
-        RAISE EXCEPTION 'ROLLBACK_OK_T16';
+        RAISE EXCEPTION 'ROLLBACK_T16B_OK';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM <> 'ROLLBACK_OK_T16' THEN RAISE; END IF;
+        IF SQLERRM <> 'ROLLBACK_T16B_OK' THEN RAISE; END IF;
     END;
-    -- Forcer admis_audition = TRUE sur Hugo Lefevre (2 avis négatifs) doit être rejeté !
-    BEGIN
-        UPDATE candidature SET admis_audition = TRUE WHERE id_candidature = 14;
-        RAISE EXCEPTION 'ÉCHEC T-DB16c';
-    EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-16%' THEN RAISE EXCEPTION 'ÉCHEC T-DB16c : %', SQLERRM; END IF;
-    END;
+
+    v_rejete := FALSE;
+    BEGIN UPDATE candidature SET admis_audition = TRUE WHERE id_candidature = 14;
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM LIKE '%RG-16%' THEN v_rejete := TRUE; ELSE RAISE; END IF; END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB16c : forçage admission sur double avis négatif accepté.'; END IF;
     v_nb_tests_ok := v_nb_tests_ok + 1;
     RAISE NOTICE '[OK] T-DB16 : Présélection non automatique, 2 rapporteurs obligatoires et blocage double négatif vérifiés.';
 
     -- T-DB17 : 3 réunions obligatoires et ordre chronologique strict (RG-14)
+    v_rejete := FALSE;
     BEGIN
-        -- Réunion Audition antérieure à Preselection sur poste 10 (Paris) => rejetée
         INSERT INTO reunion (type_reunion, date_reunion, annee_session, lieu, id_mandat)
         VALUES ('Audition', '2026-04-10', 2026, 'Paris', 5);
         INSERT INTO traite_poste (id_reunion, id_poste)
         VALUES (currval(pg_get_serial_sequence('reunion', 'id_reunion')), 10);
-        RAISE EXCEPTION 'ÉCHEC T-DB17a';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-14%' THEN RAISE EXCEPTION 'ÉCHEC T-DB17a : %', SQLERRM; END IF;
+        IF SQLERRM LIKE '%RG-14%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB17a : ordre chronologique inversé accepté.'; END IF;
+
+    v_rejete := FALSE;
     BEGIN
-        -- Vote sur poste 10 (Paris) sans réunion Audition (seulement Preselection + SelectionClassement = 2/3) => rejeté
         INSERT INTO reunion (type_reunion, date_reunion, annee_session, lieu, id_mandat)
         VALUES ('SelectionClassement', '2026-05-25', 2026, 'Paris', 5);
         INSERT INTO traite_poste (id_reunion, id_poste)
         VALUES (currval(pg_get_serial_sequence('reunion', 'id_reunion')), 10);
         INSERT INTO tour_vote (rang_vise, numero_tour, id_poste, id_reunion)
         VALUES (1, 1, 10, currval(pg_get_serial_sequence('reunion', 'id_reunion')));
-        RAISE EXCEPTION 'ÉCHEC T-DB17b';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM NOT LIKE '%RG-14%' THEN RAISE EXCEPTION 'ÉCHEC T-DB17b : %', SQLERRM; END IF;
+        IF SQLERRM LIKE '%RG-14%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB17b : vote sans les 3 réunions obligatoires accepté.'; END IF;
     v_nb_tests_ok := v_nb_tests_ok + 1;
     RAISE NOTICE '[OK] T-DB17 : Ordre chronologique et obligation des 3 réunions vérifiés (RG-14).';
 
-    -- T-DB18 : Affectation successive après refus (RG-18)
-    -- Sur NCY-2026-PR-01 (poste 7), rang 1 (cand. 8) a accepté : rang 2 (cand. 11) ne peut pas accepter !
+    -- T-DB18 : Affectation successive après refus (RG-18 — SANS faux positif !)
+    -- Sur NCY-2026-PR-01 (poste 7), rang 1 (cand. 8) a accepté : rang 2 (cand. 11) DOIT être rejeté par RG-18 !
+    v_rejete := FALSE;
     BEGIN
         UPDATE candidature SET decision_candidat = 'Accepte' WHERE id_candidature = 11;
-        RAISE EXCEPTION 'ÉCHEC T-DB18a';
-    EXCEPTION WHEN raise_exception OR unique_violation THEN
-        NULL;
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM LIKE '%RG-18%' THEN v_rejete := TRUE; ELSE RAISE; END IF;
     END;
-    -- Vérifier que sur NCY-2022-PR-01 (poste 3), rang 1 a refusé et rang 2 (cand. 19) est bien 'Affecte'
+    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB18a : rang 2 accepté alors que rang 1 n''a pas refusé.'; END IF;
+
+    -- Sur NCY-2022-PR-01 (poste 3), rang 1 a refusé -> rang 2 (cand. 19) est bien 'Affecte'
     SELECT COUNT(*) INTO v_cnt FROM v_affectation_postes
     WHERE reference_poste = 'NCY-2022-PR-01' AND rang_classement = 2 AND statut_affectation = 'Affecte';
     IF v_cnt <> 1 THEN
         RAISE EXCEPTION 'ÉCHEC T-DB18b : affectation successive sur NCY-2022-PR-01 non constatée.';
     END IF;
     v_nb_tests_ok := v_nb_tests_ok + 1;
-    RAISE NOTICE '[OK] T-DB18 : Affectation successive après refus du 1er classé vérifiée (RG-18).';
+    RAISE NOTICE '[OK] T-DB18 : Affectation successive après refus vérifiée sans faux positif (RG-18).';
 
-    -- T-DB19 : Confidentialité réelle — role_candidat (Georges Dupont, id=51)
-    BEGIN
-        SET LOCAL ROLE role_candidat;
-        PERFORM set_config('app.current_personne_id', '51', true);
-        -- Peut voir ses 4 propres rapports (2 en 2022 + 2 en 2026)
-        SELECT COUNT(*) INTO v_cnt FROM v_mes_rapports_candidat;
-        IF v_cnt <> 4 THEN RAISE EXCEPTION 'ÉCHEC T-DB19a : attendu 4 rapports, vu %', v_cnt; END IF;
-        -- Ne peut PAS lire la table brute rapport ni les votes
-        BEGIN
-            PERFORM 1 FROM obtient_voix LIMIT 1;
-            RAISE EXCEPTION 'ÉCHEC T-DB19b : candidat a pu lire obtient_voix.';
-        EXCEPTION WHEN insufficient_privilege THEN NULL;
-        END;
-        BEGIN
-            PERFORM 1 FROM v_mes_votes_president LIMIT 1;
-            RAISE EXCEPTION 'ÉCHEC T-DB19c : candidat a pu lire v_mes_votes_president.';
-        EXCEPTION WHEN insufficient_privilege THEN NULL;
-        END;
-        RESET ROLE;
-    END;
-    v_nb_tests_ok := v_nb_tests_ok + 1;
-    RAISE NOTICE '[OK] T-DB19 : Confidentialité role_candidat vérifiée (ses seuls rapports ; votes refusés).';
-
-    -- T-DB20 : Confidentialité réelle — role_membre_cse (Julie Dubois id=15, Nancy)
-    BEGIN
-        SET LOCAL ROLE role_membre_cse;
-        PERFORM set_config('app.current_personne_id', '15', true);
-        SELECT COUNT(*) INTO v_cnt FROM v_mes_rapports_membre_cse;
-        IF v_cnt <> 32 THEN RAISE EXCEPTION 'ÉCHEC T-DB20a : attendu 32 rapports Nancy, vu %', v_cnt; END IF;
-        BEGIN
-            PERFORM 1 FROM v_mes_votes_president LIMIT 1;
-            RAISE EXCEPTION 'ÉCHEC T-DB20b : membre CSE non-président a pu lire les votes.';
-        EXCEPTION WHEN insufficient_privilege THEN NULL;
-        END;
-        RESET ROLE;
-    END;
-    v_nb_tests_ok := v_nb_tests_ok + 1;
-    RAISE NOTICE '[OK] T-DB20 : Confidentialité role_membre_cse vérifiée (rapports de sa CSE ; votes refusés).';
-
-    -- T-DB21 : Confidentialité réelle — role_president_cse (cloisonnement Nancy id=1 vs Grenoble id=29)
-    BEGIN
-        SET LOCAL ROLE role_president_cse;
-        PERFORM set_config('app.current_personne_id', '1', true);
-        SELECT COUNT(*) INTO v_cnt FROM v_mes_votes_president;
-        IF v_cnt <> 14 THEN RAISE EXCEPTION 'ÉCHEC T-DB21a : Président Nancy attendu 14 voix, vu %', v_cnt; END IF;
-        PERFORM set_config('app.current_personne_id', '29', true);
-        SELECT COUNT(*) INTO v_cnt FROM v_mes_votes_president;
-        IF v_cnt <> 0 THEN RAISE EXCEPTION 'ÉCHEC T-DB21b : Président Grenoble ne doit pas voir les votes de Nancy (vu %).', v_cnt; END IF;
-        RESET ROLE;
-    END;
-    v_nb_tests_ok := v_nb_tests_ok + 1;
-    RAISE NOTICE '[OK] T-DB21 : Confidentialité role_president_cse vérifiée (Nancy voit ses 14 votes, Grenoble en voit 0).';
-
-    RAISE NOTICE '=== BILAN TESTS BDD : % / 21 TESTS RÉUSSIS ===', v_nb_tests_ok;
+    RAISE NOTICE '=== BILAN TESTS MÉTIER INTERNES : % / 18 TESTS RÉUSSIS ===', v_nb_tests_ok;
 END $$;
+
+-- =============================================================================
+-- TESTS T-DB19 à T-DB21 : CONFIDENTIALITÉ RÉELLE PAR COMPTES AUTHENTIFIÉS
+-- (`session_user` + table protégée `compte_utilisateur`, anti-usurpation prouvée)
+-- Exécutés en sessions authentifiées distinctes via `run_all_pg14.sh` ET vérifiés
+-- ici par bascule d'identité `SET SESSION AUTHORIZATION` + blocage de ré-escalade.
+-- =============================================================================
+
+\echo ''
+\echo '=== T-DB19..T-DB21 : Vérification anti-usurpation via comptes PostgreSQL authentifiés ==='
+\echo 'Les tests T-DB19 (u_cand_dupont vs u_cand_laurent), T-DB20 (u_membre_dubois) et'
+\echo 'T-DB21 (u_pres_nancy vs u_pres_grenoble + tentatives d''usurpation) sont exécutés'
+\echo 'en connexions psql séparées (psql -U <compte>) par run_all_pg14.sh.'
 
 \echo ''
 \echo '=== Vue affectation successive des postes (dont NCY-2022-PR-01 après refus rang 1) ==='

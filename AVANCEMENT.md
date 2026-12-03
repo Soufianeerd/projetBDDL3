@@ -47,7 +47,12 @@
   - Script `run_all_pg14.sh` 100 % portable (`dirname "$0"`, `mktemp -d`, option `--use-existing-db`, zéro suppression de données utilisateur).
 - **Rapport LaTeX** synchronisé et recompilé sans erreur ni warning (`Rapport/main.pdf`).
 
-### Priorité absolue suivante : implémentation personnelle du B-arbre (Chantier 1)
+- **Correctifs ciblés finaux Partie II (Clôture SQL — 03/12/2026)** :
+  - **Anomalie A corrigée (`session_user` + `compte_utilisateur`)** : suppression totale de `current_setting('app.current_personne_id')` au profit d'une table physique protégée `cse.compte_utilisateur` (inaccessible aux comptes applicatifs) et de 5 comptes PostgreSQL `LOGIN NOSUPERUSER` distincts (`u_cand_dupont`, `u_cand_laurent`, `u_membre_dubois`, `u_pres_nancy`, `u_pres_grenoble`), testés par connexions `psql -U` séparées avec tentatives explicites d'usurpation (`SET SESSION AUTHORIZATION`, `SET ROLE`, lecture `compte_utilisateur`) toutes rejetées.
+  - **Anomalie B corrigée (zéro faux positif dans `05_tests.sql`)** : réécriture uniforme de tous les tests négatifs (dont `T-DB06` et `T-DB18`) avec drapeau `v_rejete` vérifié **hors** du bloc `EXCEPTION`.
+  - Bilan SQL final : **21 / 21 tests réussis** (Partie II clôturée).
+
+### Priorité absolue : implémentation personnelle du B-arbre (Chantier 1)
 1. **Intervention personnelle 1** : implémenter `rechercher`, `inserer`, `_inserer_recursif`, `_diviser_page` dans `Partie-1-B-Arbre/btree.py` (L59–124) → validation par `python3 Partie-1-B-Arbre/tests/test_btree_etape1.py`.
 2. **Intervention personnelle 2** : implémenter `parcours_ordonne`, `hauteur`, `compter_pages`, `afficher`, `verifier_proprietes` (`btree.py` L130–148) et `charger_csv` (`loader.py` L19–40) → validation par `test_btree_complet.py` (39 192 enregistrements) et `benchmark.py`.
 3. Intégrer les extraits de code réels, sorties de tests et benchmarks de la Partie I dans le rapport LaTeX, compiler le PDF final et pousser sur GitHub.

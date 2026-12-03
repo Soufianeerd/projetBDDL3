@@ -2,6 +2,7 @@
 -----------------------+-----------
  candidature           |        19
  charge_administrative |         3
+ compte_utilisateur    |         5
  cse                   |         3
  diplome               |        15
  discipline            |         2
@@ -22,5 +23,5 @@
  tour_vote             |         6
  traite_poste          |        28
  universite            |         5
-(22 rows)
+(23 rows)
 
