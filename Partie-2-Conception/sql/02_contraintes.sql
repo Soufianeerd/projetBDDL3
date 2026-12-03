@@ -83,6 +83,9 @@ ALTER TABLE rapport
         conclusion IN (
             'TresFavorable', 'Favorable', 'Mitige', 'Reserve', 'AAuditionner', 'Defavorable'
         )
+    ),
+    ADD CONSTRAINT chk_rapport_defavorable_negatif CHECK (
+        conclusion <> 'Defavorable' OR est_avis_negatif = TRUE
     );
 
 ALTER TABLE tour_vote
@@ -111,11 +114,13 @@ CREATE UNIQUE INDEX uq_rang_par_poste
 -- (Règles impossibles à garantir par de simples clés ou contraintes CHECK)
 -- =============================================================================
 
--- 3.1 Cohérence de Siege : collège = corps, bureau = PR/PR/MC, max 12 titulaires par collège (RG-10, RG-12)
+-- 3.1 Cohérence de Siege : collège = corps, bureau = PR/PR/MC, max 12 titulaires par collège,
+--     commission jamais uniquement DR/CR (RG-10, RG-12)
 CREATE OR REPLACE FUNCTION fn_verif_siege() RETURNS TRIGGER AS $$
 DECLARE
     v_corps VARCHAR(20);
     v_nb_titulaires INTEGER;
+    v_nb_univ_dans_college INTEGER;
 BEGIN
     SELECT corps_actuel INTO v_corps
     FROM personne WHERE id_personne = NEW.id_personne;
@@ -150,6 +155,22 @@ BEGIN
         IF v_nb_titulaires >= 12 THEN
             RAISE EXCEPTION 'RG-10 : Le mandat % compte déjà 12 titulaires dans le collège %.',
                 NEW.id_mandat, NEW.college;
+        END IF;
+
+        -- Interdiction d'un collège composé uniquement de DR ou uniquement de CR (RG-10)
+        IF v_nb_titulaires = 11 AND v_corps IN ('DR', 'CR') THEN
+            SELECT COUNT(*) INTO v_nb_univ_dans_college
+            FROM siege s
+            JOIN personne p ON p.id_personne = s.id_personne
+            WHERE s.id_mandat = NEW.id_mandat
+              AND s.college = NEW.college
+              AND s.statut_membre = 'Titulaire'
+              AND s.id_personne <> NEW.id_personne
+              AND p.corps_actuel IN ('PR', 'MC');
+
+            IF v_nb_univ_dans_college = 0 THEN
+                RAISE EXCEPTION 'RG-10 : Un collège ne peut pas être composé uniquement de DR ou de CR.';
+            END IF;
         END IF;
     END IF;
 
@@ -477,6 +498,77 @@ CREATE TRIGGER trg_conservation_candidature
 CREATE TRIGGER trg_conservation_rapport
     BEFORE DELETE ON rapport
     FOR EACH ROW EXECUTE FUNCTION fn_proteger_conservation_12_ans();
+
+-- 3.8 Cohérence temporelle Poste/Mandat, Reunion/Mandat et appartenance ParticipeReunion (RG-09, RG-14, RG-15)
+CREATE OR REPLACE FUNCTION fn_verif_poste_mandat() RETURNS TRIGGER AS $$
+DECLARE
+    v_deb INTEGER;
+    v_fin INTEGER;
+BEGIN
+    SELECT EXTRACT(YEAR FROM date_debut_mandat)::INT,
+           EXTRACT(YEAR FROM date_fin_mandat)::INT
+      INTO v_deb, v_fin
+    FROM mandat WHERE id_mandat = NEW.id_mandat;
+
+    IF NEW.annee_recrutement < v_deb OR NEW.annee_recrutement > v_fin THEN
+        RAISE EXCEPTION 'RG-09 : L''année de recrutement (%) est hors période du mandat (% - %).',
+            NEW.annee_recrutement, v_deb, v_fin;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_verif_poste_mandat
+    BEFORE INSERT OR UPDATE ON poste
+    FOR EACH ROW EXECUTE FUNCTION fn_verif_poste_mandat();
+
+CREATE OR REPLACE FUNCTION fn_verif_reunion_mandat() RETURNS TRIGGER AS $$
+DECLARE
+    v_deb DATE;
+    v_fin DATE;
+BEGIN
+    SELECT date_debut_mandat, date_fin_mandat INTO v_deb, v_fin
+    FROM mandat WHERE id_mandat = NEW.id_mandat;
+
+    IF NEW.date_reunion < v_deb OR NEW.date_reunion > v_fin THEN
+        RAISE EXCEPTION 'RG-14 : La date de réunion (%) est hors du mandat (% à %).',
+            NEW.date_reunion, v_deb, v_fin;
+    END IF;
+    IF EXTRACT(YEAR FROM NEW.date_reunion)::INT <> NEW.annee_session THEN
+        RAISE EXCEPTION 'RG-14 : L''année de session (%) ne correspond pas à la date de réunion (%).',
+            NEW.annee_session, NEW.date_reunion;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_verif_reunion_mandat
+    BEFORE INSERT OR UPDATE ON reunion
+    FOR EACH ROW EXECUTE FUNCTION fn_verif_reunion_mandat();
+
+CREATE OR REPLACE FUNCTION fn_verif_participe_reunion() RETURNS TRIGGER AS $$
+DECLARE
+    v_id_mandat INTEGER;
+    v_siege     BOOLEAN;
+BEGIN
+    SELECT id_mandat INTO v_id_mandat FROM reunion WHERE id_reunion = NEW.id_reunion;
+
+    SELECT EXISTS (
+        SELECT 1 FROM siege
+        WHERE id_mandat = v_id_mandat AND id_personne = NEW.id_personne
+    ) INTO v_siege;
+
+    IF NOT v_siege THEN
+        RAISE EXCEPTION 'RG-15 : La personne % ne siège pas dans le mandat % de la réunion %.',
+            NEW.id_personne, v_id_mandat, NEW.id_reunion;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_verif_participe_reunion
+    BEFORE INSERT OR UPDATE ON participe_reunion
+    FOR EACH ROW EXECUTE FUNCTION fn_verif_participe_reunion();
 
 -- =============================================================================
 -- 4. VUES MÉTIER, CONFIDENTIALITÉ ET STATISTIQUES (RG-19, RG-20)

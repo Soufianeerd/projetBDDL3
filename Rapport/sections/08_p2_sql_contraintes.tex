@@ -9,18 +9,19 @@ Conformément à la slide~138 (\textit{Cours124-142.pdf}), les contraintes sont 
   \item \textbf{Clés, \texttt{UNIQUE} et \texttt{CHECK} :} domaines (\texttt{ATER}/\texttt{MC}/\texttt{PR}, rangs 1 à 5, durées exactes de 4 ans pour les mandats et qualifications), unicité de candidature \texttt{(id\_personne, id\_poste)}, index uniques partiels pour le bureau (1 Président, 1 Vice-président, 1 Assesseur par mandat) et l'unicité des rangs par poste.
   \item \textbf{Déclencheurs PL/pgSQL (\texttt{02\_contraintes.sql}) pour les règles inter-tables non exprimables par \texttt{CHECK} :}
     \begin{itemize}
-      \item \texttt{trg\_verif\_siege} : cohérence corps/collège, grades du bureau (PR/PR/MC), plafond de 12 titulaires \texttt{PR\_DR} et 12 titulaires \texttt{MC\_CR} ;
+      \item \texttt{trg\_verif\_siege} : cohérence corps/collège, grades du bureau (PR/PR/MC), plafond de 12 titulaires \texttt{PR\_DR} et 12 titulaires \texttt{MC\_CR}, interdiction d'un collège uniquement composé de \texttt{DR} ou de \texttt{CR} (RG-10, RG-12) ;
       \item \texttt{trg\_verif\_supplee} : même collège entre titulaire et suppléant (RG-13) ;
       \item \texttt{trg\_verif\_candidature} : diplôme requis (RG-07) et qualification CNU valide 4 ans dans la section (RG-06) ;
       \item \texttt{trg\_verif\_rapport} et \texttt{trg\_maj\_admis\_audition} : max 2 rapports, non-conflit d'intérêt, \textbf{formation restreinte PR} (rapporteurs \texttt{PR\_DR} uniquement), présentateur égal au rapporteur ou à son suppléant officiel, exclusion automatique en cas de double avis négatif (RG-11, RG-13, RG-16) ;
       \item \texttt{trg\_verif\_tour\_vote} et \texttt{trg\_verif\_obtient\_voix} : vote uniquement en réunion \texttt{SelectionClassement}, plafond \textbf{12 voix} pour un poste \texttt{PR} et \textbf{24 voix} pour \texttt{MC}/\texttt{ATER} ;
+      \item \texttt{trg\_verif\_poste\_mandat}, \texttt{trg\_verif\_reunion\_mandat} et \texttt{trg\_verif\_participe\_reunion} : cohérence temporelle poste/réunion avec le mandat et appartenance obligatoire à la CSE pour participer aux réunions (RG-09, RG-14, RG-15) ;
       \item \texttt{trg\_conservation\_*} : blocage de toute suppression avant l'expiration du délai légal de \textbf{12 ans} (RG-19).
     \end{itemize}
   \item \textbf{Vues de confidentialité et statistiques (RG-20) :} \texttt{v\_classements\_publics} (sans aucun nombre de voix), \texttt{v\_detail\_votes\_president} (réservée au président), \texttt{v\_rapports\_candidat}, \texttt{v\_rapports\_membre\_cse}, \texttt{v\_composition\_cse} (calculant \texttt{est\_exterieur}) et \texttt{v\_statistiques\_recrutement}.
 \end{enumerate}
 
 \section{Validation automatisée (\texttt{05\_tests.sql})}
-L'exécution de \texttt{05\_tests.sql} sous PostgreSQL~14.17 a validé \textbf{12 / 12 tests} (extrait authentique de \texttt{resultats\_tests.txt}) :
+L'exécution de \texttt{05\_tests.sql} sous PostgreSQL~14.17 a validé \textbf{15 / 15 tests} (extrait authentique de \texttt{resultats\_tests.txt}) :
 \begin{lstlisting}[numbers=none]
 [OK] T-DB01 : Composition 24 titulaires (12 PR/DR + 12 MC/CR) verifiee pour Nancy et Grenoble.
 [OK] T-DB02 : Double avis negatif exclut automatiquement de l'audition (RG-16).
@@ -34,17 +35,21 @@ L'exécution de \texttt{05\_tests.sql} sous PostgreSQL~14.17 a validé \textbf{1
 [OK] T-DB10 : Classement d'un candidat non admis a l'audition rejete (RG-16).
 [OK] T-DB11 : Protection de la conservation reglementaire 12 ans verifiee (RG-19).
 [OK] T-DB12 : Candidature PR sans HDR correctement rejetee (RG-07).
-=== BILAN TESTS BDD : 12 / 12 TESTS REUSSIS ===
+[OK] T-DB13 : Presence d'universitaires (PR/MC) et de membres exterieurs verifiee (RG-10).
+[OK] T-DB14 : Poste hors periode du mandat correctement rejete (RG-09).
+[OK] T-DB15 : Non-membre de CSE refuse en reunion (RG-15).
+=== BILAN TESTS BDD : 15 / 15 TESTS REUSSIS ===
 \end{lstlisting}
 
 \section{Les sept requêtes SQL obligatoires et leurs résultats réels}
 Les sept requêtes ci-dessous ont été exécutées sur PostgreSQL~14.17 (\texttt{04\_requetes.sql}) ; les résultats présentés sont les sorties exactes enregistrées dans \texttt{Partie-2-Conception/sql/resultats\_requetes.txt}.
 
 \subsection*{a) Maîtres de conférences qui se présentent à Nancy}
-\textbf{Objectif et jointures :} filtrer \texttt{personne.corps\_actuel = 'MC'} et \texttt{universite.ville = 'Nancy'} en joignant \texttt{personne} $\bowtie$ \texttt{candidature} $\bowtie$ \texttt{poste} $\bowtie$ \texttt{mandat} $\bowtie$ \texttt{cse} $\bowtie$ \texttt{universite}.
+\textbf{Objectif et jointures :} lister sans doublon les personnes de corps actuel \texttt{'MC'} candidates à Nancy (\texttt{personne} $\bowtie$ \texttt{candidature} $\bowtie$ \texttt{poste} $\bowtie$ \texttt{mandat} $\bowtie$ \texttt{cse} $\bowtie$ \texttt{universite}), avec agrégation de leurs candidatures nancéiennes.
 \begin{lstlisting}[language=SQL]
-SELECT DISTINCT p.id_personne, p.nom, p.prenom, p.corps_actuel,
-       po.reference_poste, po.type_poste, po.annee_recrutement
+SELECT p.id_personne, p.nom, p.prenom, p.corps_actuel,
+       STRING_AGG(po.reference_poste || ' (' || po.annee_recrutement || ')', ', '
+                  ORDER BY po.annee_recrutement) AS candidatures_nancy
 FROM personne p
 JOIN candidature ca ON ca.id_personne = p.id_personne
 JOIN poste po       ON po.id_poste    = ca.id_poste
@@ -52,9 +57,10 @@ JOIN mandat m       ON m.id_mandat    = po.id_mandat
 JOIN cse c          ON c.id_cse       = m.id_cse
 JOIN universite u   ON u.id_universite = c.id_universite
 WHERE p.corps_actuel = 'MC' AND u.ville = 'Nancy'
-ORDER BY p.nom, p.prenom, po.annee_recrutement;
+GROUP BY p.id_personne, p.nom, p.prenom, p.corps_actuel
+ORDER BY p.nom, p.prenom;
 \end{lstlisting}
-\textbf{Résultat réel (7 lignes, 5 MC distincts) :} Karim Benali, Georges Dupont, Sophie Laurent, Claire Martin (2026) et Amélie Roux (2018, 2022, 2024).
+\textbf{Résultat réel (5 lignes, 5 MC distincts) :} Karim Benali (2026), Georges Dupont (2026), Sophie Laurent (2026), Claire Martin (2026) et Amélie Roux (2018, 2022, 2024).
 
 \subsection*{b) Maîtres de conférences qui se présentent à Nancy et à Paris}
 \textbf{Objectif et opérateur :} intersection ensembliste (\texttt{INTERSECT}) des MC candidats à Nancy et des MC candidats à Paris.

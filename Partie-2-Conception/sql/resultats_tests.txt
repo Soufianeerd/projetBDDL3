@@ -1,17 +1,20 @@
 SET
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB01 : Composition 24 titulaires (12 PR/DR + 12 MC/CR) vérifiée pour Nancy et Grenoble.
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB02 : Double avis négatif exclut automatiquement de l'audition (RG-16).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB03 : Doublon de candidature correctement rejeté (UNIQUE).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB04 : Rang > 5 correctement rejeté (CHECK).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB05 : Grade bureau invalide correctement rejeté (RG-12).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB06 : Suppléant de collège incompatible correctement rejeté (RG-13).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB07 : Rapporteur MC sur poste PR correctement rejeté (formation restreinte RG-11).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB08 : 3e rapport sur une candidature correctement rejeté (RG-16).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB09 : Dépassement du plafond 12 voix sur poste PR rejeté (RG-11).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB10 : Classement d'un candidat non admis à l'audition rejeté (RG-16).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB11 : Protection de la conservation réglementaire 12 ans vérifiée (RG-19).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  [OK] T-DB12 : Candidature PR sans HDR correctement rejetée (RG-07).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:167: NOTICE:  === BILAN TESTS BDD : 12 / 12 TESTS RÉUSSIS ===
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB01 : Composition 24 titulaires (12 PR/DR + 12 MC/CR) vérifiée pour Nancy et Grenoble.
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB02 : Double avis négatif exclut automatiquement de l'audition (RG-16).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB03 : Doublon de candidature correctement rejeté (UNIQUE).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB04 : Rang > 5 correctement rejeté (CHECK).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB05 : Grade bureau invalide correctement rejeté (RG-12).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB06 : Suppléant de collège incompatible correctement rejeté (RG-13).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB07 : Rapporteur MC sur poste PR correctement rejeté (formation restreinte RG-11).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB08 : 3e rapport sur une candidature correctement rejeté (RG-16).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB09 : Dépassement du plafond 12 voix sur poste PR rejeté (RG-11).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB10 : Classement d'un candidat non admis à l'audition rejeté (RG-16).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB11 : Protection de la conservation réglementaire 12 ans vérifiée (RG-19).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB12 : Candidature PR sans HDR correctement rejetée (RG-07).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB13 : Présence d'universitaires (PR/MC) et de membres extérieurs vérifiée (RG-10).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB14 : Poste hors période du mandat correctement rejeté (RG-09).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  [OK] T-DB15 : Non-membre de CSE refusé en réunion (RG-15).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:209: NOTICE:  === BILAN TESTS BDD : 15 / 15 TESTS RÉUSSIS ===
 DO
 
 === Vue confidentialité : détail des votes (réservé au président de CSE) ===

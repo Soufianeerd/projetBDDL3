@@ -3,7 +3,7 @@
 \section{Modèle Entité-Association (notation du cours)}
 Le schéma Entité-Association (figure~\ref{fig:schema-ea}) respecte exclusivement la notation enseignée dans \textit{Cours67-84.pdf} (slides 67--84) : entités rectangulaires avec identifiants soulignés, associations ovales éventuellement porteuses d'attributs, et cardinalités minimales/maximales sur chaque patte. Il comporte \textbf{15 entités} et \textbf{25 associations}.
 
-Deux choix de conception méritent d'être soulignés :
+Trois choix de conception méritent d'être soulignés :
 \begin{itemize}
   \item \textbf{Absence de cycle transitif redondant :} \texttt{Poste} et \texttt{Reunion} sont reliés directement à \texttt{Mandat} (lui-même relié en $(1,1)$ à \texttt{CSE}), évitant une double liaison redondante avec \texttt{CSE}.
   \item \textbf{Commission ordinaire (24) vs formation restreinte PR (12) :} la cardinalité $(24,n)$ côté \texttt{Mandat} sur \texttt{Siege} (analogue au $3,n$ de la slide~80) modélise la commission complète (24 titulaires : 12 \texttt{PR}/\texttt{DR} + 12 \texttt{MC}/\texttt{CR}, complétés par des suppléants). La formation restreinte à 12 membres pour les postes \texttt{PR} est une restriction métier sur les membres du collège \texttt{PR\_DR} de ce même mandat, contrôlée par déclencheurs SQL sur les rapports et les votes.

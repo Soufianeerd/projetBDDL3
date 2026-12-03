@@ -68,7 +68,7 @@ Ce document regroupe les notions du cours mobilisées, les traces pas à pas, le
 ### 1. Justifications des cardinalités clés (`Cours67-84.pdf`)
 - **`Personne` unique (aucune duplication)** : un `MC` ou `CR` peut être simultanément membre de CSE (`Siege`) et candidat `PR` (`Depose`), et membre de plusieurs CSE (`Siege (0,n)`).
 - **`Mandat (24,n) — Siege — (0,n) Personne`** : une CSE ordinaire comporte 24 titulaires (12 `PR_DR` + 12 `MC_CR`) complétés par des suppléants (notation de borne minimale exacte comme `3,n` slide 80). La formation restreinte `PR` (12 membres) n'est pas une autre CSE : c'est le sous-ensemble `college = 'PR_DR'` du même mandat, contrôlé par les triggers `trg_verif_rapport` et `trg_verif_obtient_voix`.
-- **`Poste (1,1) — ConcertoMandat — (0,n) Mandat` (sans lien direct `Poste — CSE`)** : évite un cycle transitif redondant car `Mandat (1,1) — ADureeMandat — CSE` détermine déjà la CSE de manière unique (garantit la 3FN/BCNF).
+- **`Poste (1,1) — ConcerneMandat — (0,n) Mandat` (sans lien direct `Poste — CSE`)** : évite un cycle transitif redondant car `Mandat (1,1) — ADureeMandat — CSE` détermine déjà la CSE de manière unique (garantit la 3FN/BCNF).
 - **`Rapport (1,1) — Evalue — (2,2) Candidature`** : chaque candidature fait l'objet de 2 rapports (slide 78 : même logique que `Match (2,4) — Joue`).
 - **`RedigePar (1,1)` et `PresentePar (0,1)` entre `Rapport` et `Personne`** : associations multiples entre deux mêmes entités (slides 81–84) ; si le titulaire est absent, son suppléant présente son rapport.
 - **`Supplee` ternaire (`Mandat`, `Titulaire`, `Suppleant`)** : une même personne peut avoir des suppléants différents selon le mandat/la CSE ; usage de synonymes `IdTitulaire` / `IdSuppleant` au passage relationnel (slide 135).

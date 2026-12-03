@@ -8,6 +8,7 @@ __pycache__/
 *.out
 *.synctex.gz
 .gitignore.backup-*
+.icloud_dataless_backup/
 Documentation/
 .env
 .env.*

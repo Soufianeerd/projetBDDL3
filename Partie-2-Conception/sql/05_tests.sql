@@ -163,7 +163,49 @@ BEGIN
         RAISE NOTICE '[OK] T-DB12 : Candidature PR sans HDR correctement rejetée (RG-07).';
     END;
 
-    RAISE NOTICE '=== BILAN TESTS BDD : % / 12 TESTS RÉUSSIS ===', v_nb_tests_ok;
+    -- T-DB13 : Vérification RG-10 (non composée uniquement de DR/CR + présence d'extérieurs)
+    IF NOT EXISTS (
+        SELECT 1 FROM v_composition_cse
+        WHERE code_cse = 'CSE-NANCY-27' AND id_mandat = 3 AND corps_actuel IN ('PR', 'MC')
+    ) OR NOT EXISTS (
+        SELECT 1 FROM v_composition_cse
+        WHERE code_cse = 'CSE-NANCY-27' AND id_mandat = 3 AND est_exterieur = TRUE
+    ) OR NOT EXISTS (
+        SELECT 1 FROM v_composition_cse
+        WHERE code_cse = 'CSE-GRENOBLE-27' AND id_mandat = 4 AND est_exterieur = TRUE
+    ) THEN
+        RAISE EXCEPTION 'ÉCHEC T-DB13 : Règle RG-10 (universitaires et extérieurs) non satisfaite.';
+    END IF;
+    v_nb_tests_ok := v_nb_tests_ok + 1;
+    RAISE NOTICE '[OK] T-DB13 : Présence d''universitaires (PR/MC) et de membres extérieurs vérifiée (RG-10).';
+
+    -- T-DB14 : Rejet d'un poste dont l'année est hors période du mandat (RG-09)
+    BEGIN
+        INSERT INTO poste (reference_poste, type_poste, annee_recrutement, profil_poste, id_mandat)
+        VALUES ('NCY-2035-MC-99', 'MC', 2035, 'Test hors mandat', 3);
+        RAISE EXCEPTION 'ÉCHEC T-DB14 : Poste hors période du mandat accepté à tort.';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM NOT LIKE '%RG-09%' THEN
+            RAISE EXCEPTION 'ÉCHEC T-DB14 : erreur inattendue (%).', SQLERRM;
+        END IF;
+        v_nb_tests_ok := v_nb_tests_ok + 1;
+        RAISE NOTICE '[OK] T-DB14 : Poste hors période du mandat correctement rejeté (RG-09).';
+    END;
+
+    -- T-DB15 : Rejet d'un participant à une réunion ne siégeant pas dans le mandat (RG-15)
+    BEGIN
+        INSERT INTO participe_reunion (id_reunion, id_personne, est_present, qualite_audition)
+        VALUES (8, 51, TRUE, 'Standard');
+        RAISE EXCEPTION 'ÉCHEC T-DB15 : Non-membre accepté en réunion à tort.';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM NOT LIKE '%RG-15%' THEN
+            RAISE EXCEPTION 'ÉCHEC T-DB15 : erreur inattendue (%).', SQLERRM;
+        END IF;
+        v_nb_tests_ok := v_nb_tests_ok + 1;
+        RAISE NOTICE '[OK] T-DB15 : Non-membre de CSE refusé en réunion (RG-15).';
+    END;
+
+    RAISE NOTICE '=== BILAN TESTS BDD : % / 15 TESTS RÉUSSIS ===', v_nb_tests_ok;
 END $$;
 
 -- Vérification des vues de confidentialité et statistiques (RG-20)

@@ -6,16 +6,14 @@
 SET search_path TO cse, public;
 
 \echo '=== Requête a) Maîtres de conférences qui se présentent à Nancy ==='
--- Objectif : lister les personnes de corps actuel 'MC' ayant déposé au moins
---            une candidature sur un poste d'une CSE de Nancy.
-SELECT DISTINCT
+-- Objectif : lister sans doublon les personnes de corps actuel 'MC' ayant déposé
+--            au moins une candidature sur un poste d'une CSE de Nancy.
+SELECT
     p.id_personne,
     p.nom,
     p.prenom,
     p.corps_actuel,
-    po.reference_poste,
-    po.type_poste,
-    po.annee_recrutement
+    STRING_AGG(po.reference_poste || ' (' || po.annee_recrutement || ')', ', ' ORDER BY po.annee_recrutement) AS candidatures_nancy
 FROM personne p
 JOIN candidature ca ON ca.id_personne = p.id_personne
 JOIN poste po       ON po.id_poste    = ca.id_poste
@@ -24,7 +22,8 @@ JOIN cse c          ON c.id_cse       = m.id_cse
 JOIN universite u   ON u.id_universite = c.id_universite
 WHERE p.corps_actuel = 'MC'
   AND u.ville = 'Nancy'
-ORDER BY p.nom, p.prenom, po.annee_recrutement;
+GROUP BY p.id_personne, p.nom, p.prenom, p.corps_actuel
+ORDER BY p.nom, p.prenom;
 
 \echo ''
 \echo '=== Requête b) Maîtres de conférences qui se présentent à Nancy ET à Paris ==='

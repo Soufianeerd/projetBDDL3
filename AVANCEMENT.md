@@ -22,8 +22,18 @@
 - **Chantier 4 — Soutenance** :
   - Guide complet créé dans `Soutenance/PEDAGOGIE.md` (traces exactes des 4 méthodes B-arbre, Q&R en anglais Partie I, cardinalités/relationnel/SQL/Q&R Partie II, exercices).
 
+## Séance 3 — Récupération des 11 fichiers iCloud, corrections d'audit et synchronisation GitHub (03/12/2026)
+- **Récupération complète sans suppression d'aucun fichier original** :
+  - Les 11 stubs iCloud `dataless` inaccessibles ont été déplacés dans `.icloud_dataless_backup/` (ignoré par `.gitignore`).
+  - Restauration locale intégrale des 10 fichiers texte/Python (`README.md`, `PLAN.md`, `DECISIONS.md`, `01_analyse_regles_gestion.md`, `btree.py`, `loader.py`, `benchmark.py`, `README_DATA.md`, `test_btree_etape1.py`, `test_btree_complet.py`, tous vérifiés par `py_compile`).
+  - Récupération du dataset officiel `Partie-1-B-Arbre/data/codes_postaux_france.csv` : empreinte SHA-256 bit-à-bit identique (`f921ac020ca3b9efebd8f0d01782555fb70d63d1ae36535109c67e4a74bd6e22`), **39 192 enregistrements** et **35 007 clés INSEE distinctes** vérifiés.
+- **Corrections d'audit appliquées et re-testées sous PostgreSQL 14.17** :
+  - `02_contraintes.sql` : ajout contrainte `chk_rapport_defavorable_negatif`, blocage explicite des collèges 100 % DR/CR (`RG-10`), ajout des triggers `trg_verif_poste_mandat`, `trg_verif_reunion_mandat` et `trg_verif_participe_reunion`.
+  - `04_requetes.sql` : dédoublonnage propre de la requête `a)` (5 MC distincts avec `STRING_AGG` des candidatures Nancy).
+  - `05_tests.sql` : suite étendue et validée à **15 / 15 tests réussis**.
+  - Rapport LaTeX : 100 % anglais dans l'introduction et toute la Partie I, correction mineure dans `07_p2_ea_relationnel.tex`, mise à jour `08_p2_sql_contraintes.tex` (15/15 tests + requête `a`), coquille corrigée dans `Soutenance/PEDAGOGIE.md` ; `Rapport/main.pdf` recompilé sans erreur ni warning.
+
 ### Reste à faire (Chantier 1 — travail personnel B-arbre + finalisation rapport)
-1. **Matérialiser localement** `Partie-1-B-Arbre/` dans Finder (clic droit → *Conserver le téléchargement*) si encore `dataless`.
-2. **Intervention personnelle 1** : implémenter `rechercher`, `inserer`, `_inserer_recursif`, `_diviser_page` dans `Partie-1-B-Arbre/btree.py` (L60–125) → validation par `test_btree_etape1.py`.
-3. **Intervention personnelle 2** : implémenter `parcours_ordonne`, `hauteur`, `compter_pages`, `afficher`, `verifier_proprietes` (`btree.py` L131–149) et `charger_csv` (`loader.py` L20–49) → validation par `test_btree_complet.py` (39 192 enregistrements) et `benchmark.py`.
-4. Intégrer les extraits de code réels, sorties de tests et benchmarks de la Partie I dans `Rapport/sections/04_p1_design_impl.tex`, `05_p1_tests_perf.tex` et `09_conclusion_biblio.tex`, puis compiler le PDF final.
+1. **Intervention personnelle 1** : implémenter `rechercher`, `inserer`, `_inserer_recursif`, `_diviser_page` dans `Partie-1-B-Arbre/btree.py` (L59–124) → validation par `python3 Partie-1-B-Arbre/tests/test_btree_etape1.py`.
+2. **Intervention personnelle 2** : implémenter `parcours_ordonne`, `hauteur`, `compter_pages`, `afficher`, `verifier_proprietes` (`btree.py` L130–148) et `charger_csv` (`loader.py` L19–40) → validation par `test_btree_complet.py` (39 192 enregistrements) et `benchmark.py`.
+3. Intégrer les extraits de code réels, sorties de tests et benchmarks de la Partie I dans le rapport LaTeX, compiler le PDF final et pousser sur GitHub.

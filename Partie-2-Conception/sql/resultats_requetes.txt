@@ -1,15 +1,13 @@
 SET
 === Requête a) Maîtres de conférences qui se présentent à Nancy ===
- id_personne |   nom   | prenom  | corps_actuel | reference_poste | type_poste | annee_recrutement 
--------------+---------+---------+--------------+-----------------+------------+-------------------
-          53 | Benali  | Karim   | MC           | NCY-2026-PR-01  | PR         |              2026
-          51 | Dupont  | Georges | MC           | NCY-2026-PR-01  | PR         |              2026
-          52 | Laurent | Sophie  | MC           | NCY-2026-PR-01  | PR         |              2026
-          13 | Martin  | Claire  | MC           | NCY-2026-PR-01  | PR         |              2026
-          57 | Roux    | Amélie  | MC           | NCY-2018-PR-01  | PR         |              2018
-          57 | Roux    | Amélie  | MC           | NCY-2022-PR-01  | PR         |              2022
-          57 | Roux    | Amélie  | MC           | NCY-2024-PR-01  | PR         |              2024
-(7 rows)
+ id_personne |   nom   | prenom  | corps_actuel |                         candidatures_nancy                          
+-------------+---------+---------+--------------+---------------------------------------------------------------------
+          53 | Benali  | Karim   | MC           | NCY-2026-PR-01 (2026)
+          51 | Dupont  | Georges | MC           | NCY-2026-PR-01 (2026)
+          52 | Laurent | Sophie  | MC           | NCY-2026-PR-01 (2026)
+          13 | Martin  | Claire  | MC           | NCY-2026-PR-01 (2026)
+          57 | Roux    | Amélie  | MC           | NCY-2018-PR-01 (2018), NCY-2022-PR-01 (2022), NCY-2024-PR-01 (2024)
+(5 rows)
 
 
 === Requête b) Maîtres de conférences qui se présentent à Nancy ET à Paris ===

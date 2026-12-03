@@ -41,5 +41,8 @@ Preuves authentiques enregistrées le `2026-12-03` via `Partie-2-Conception/sql/
 | T-DB10 | Rejet du classement d'un candidat non admis à l'audition (RG-16) | **Réussi** | Rejeté par `trg_verif_candidature` (`RG-16`) |
 | T-DB11 | Rejet de la suppression d'un poste de moins de 12 ans (RG-19) | **Réussi** | Rejeté par `trg_conservation_poste` (`RG-19`) |
 | T-DB12 | Rejet d'un doctorant sans HDR candidat sur un poste `PR` (RG-07) | **Réussi** | Rejeté par `trg_verif_candidature` (`RG-07`) |
-| T-REQ-a..g | Exécution des 7 requêtes obligatoires (`04_requetes.sql`) | **Réussi** | a: 7 lig. (5 MC), b: 3 lig., c: 3 pub. 2018, d: 54 lig., e: 4 communs, f: 2 classés 2018, g: 12 classés 2022–2026 |
+| T-DB13 | Présence d'universitaires (PR/MC) et d'extérieurs dans les CSE (RG-10) | **Réussi** | Vérifié sur Nancy (mandat 3) et Grenoble (mandat 4) |
+| T-DB14 | Rejet d'un poste dont l'année est hors période du mandat (RG-09) | **Réussi** | Rejeté par `trg_verif_poste_mandat` (`RG-09`) |
+| T-DB15 | Rejet d'un non-membre de CSE en réunion (RG-15) | **Réussi** | Rejeté par `trg_verif_participe_reunion` (`RG-15`) |
+| T-REQ-a..g | Exécution des 7 requêtes obligatoires (`04_requetes.sql`) | **Réussi** | a: 5 MC (sans doublon), b: 3 MC, c: 3 pub. 2018, d: 54 lig., e: 4 communs, f: 2 classés 2018, g: 12 classés 2022–2026 |
 | T-VUES | Vues confidentialité (`v_detail_votes_president`) & statistiques (`v_statistiques_recrutement`) | **Réussi** | 14 lignes de votes détaillés, 10 agrégats statistiques |
