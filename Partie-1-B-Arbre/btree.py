@@ -58,14 +58,21 @@ class BArbre:
     # ------------------------------------------------------------------
 
     def rechercher(self, cle: Any) -> list[Any] | None:
-        """Recherche une clé dans le B-arbre.
+        page = self.racine
 
-        Retourne la liste des enregistrements associés à `cle` si trouvée,
-        ou None si la clé n'existe pas dans l'arbre.
-        """
-        # TODO (Étape 1.1) : descendre depuis `self.racine` jusqu'à trouver `cle`
-        # ou atteindre une feuille.
-        raise NotImplementedError("À implémenter : rechercher")
+        while True:
+            i = 0
+
+            while i < len(page.cles) and cle > page.cles[i]:
+                i += 1
+
+            if i < len(page.cles) and page.cles[i] == cle:
+                return page.valeurs[i]
+
+            if page.est_feuille:
+                return None
+
+            page = page.enfants[i]
 
     def inserer(self, cle: Any, enregistrement: Any = None) -> None:
         """Insère le couple (cle, enregistrement) dans le B-arbre.
