@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+*.aux
+*.log
+*.toc
+*.out
+*.synctex.gz
+.gitignore.backup-*
+Documentation/
+.env
+.env.*
+*.pem
+pgdata/

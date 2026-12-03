@@ -1,0 +1,19 @@
+\chapter{Algorithm Design and Implementation}
+
+\section{Data Structures}
+The implementation uses standard Python~3 without external frameworks in \texttt{Partie-1-B-Arbre/btree.py} and \texttt{Partie-1-B-Arbre/loader.py}:
+\begin{itemize}
+  \item \texttt{Page(est\_feuille)}: attributes \texttt{est\_feuille}, \texttt{cles}, \texttt{valeurs}, \texttt{enfants}.
+  \item \texttt{BArbre(ordre=2)}: attributes \texttt{ordre} ($n$), \texttt{max\_cles} ($2n$), \texttt{racine}.
+\end{itemize}
+
+\section{Core Algorithms}
+\begin{enumerate}
+  \item \texttt{rechercher(cle)}: descends iteratively from \texttt{self.racine}, scanning \texttt{page.cles} in order, returning \texttt{page.valeurs[i]} on match, \texttt{None} on a leaf miss, or following \texttt{page.enfants[i]}.
+  \item \texttt{\_diviser\_page(page)}: splits a page of $2n+1$ keys at \texttt{milieu = self.ordre}, retaining \texttt{[:milieu]} on the left and moving \texttt{[milieu+1:]} to a new right page (and splitting \texttt{enfants} at \texttt{milieu + 1} for internal pages).
+  \item \texttt{\_inserer\_recursif(page, cle, enregistrement)}: appends to \texttt{page.valeurs[i]} on duplicate key; otherwise inserts into a leaf or recurses into \texttt{page.enfants[i]}, inserts any promoted median at \texttt{i} (with its right child at \texttt{i+1}), and calls \texttt{\_diviser\_page(page)} if \texttt{len(page.cles) > self.max\_cles}.
+  \item \texttt{inserer(cle, enregistrement)}: invokes \texttt{\_inserer\_recursif} on \texttt{self.racine} and allocates a new root if a split propagates to the top.
+\end{enumerate}
+
+\section{Personal Implementation Status}
+\textit{[Travail personnel en cours -- Conformément à la consigne de l'énoncé imposant une rédaction personnelle maîtrisée ligne par ligne, les extraits de code issus de \texttt{btree.py} et \texttt{loader.py} seront insérés ici dès finalisation et validation par la suite de tests.]}

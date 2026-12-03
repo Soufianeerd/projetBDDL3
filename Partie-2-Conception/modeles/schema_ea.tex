@@ -1,0 +1,349 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=48.5cm,paperheight=30.5cm,margin=0.6cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,positioning,calc}
+\pagestyle{empty}
+
+\begin{document}
+\centering
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily\footnotesize,
+  entite/.style={
+    rectangle,
+    rounded corners=3pt,
+    draw=teal!65!black,
+    line width=0.8pt,
+    fill=teal!8,
+    align=left,
+    inner sep=5pt,
+    minimum width=3.4cm
+  },
+  assoc/.style={
+    ellipse,
+    draw=teal!60!black,
+    line width=0.7pt,
+    fill=green!8,
+    align=center,
+    inner sep=3pt,
+    minimum width=2.2cm,
+    minimum height=0.85cm
+  },
+  assocmulti/.style={
+    ellipse,
+    draw=violet!60!black,
+    line width=0.7pt,
+    fill=violet!10,
+    align=center,
+    inner sep=3pt,
+    minimum width=2.2cm,
+    minimum height=0.85cm
+  },
+  lien/.style={draw=black!75, line width=0.65pt},
+  card/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.2pt, text=black!85},
+  role/.style={font=\sffamily\scriptsize\itshape, fill=white, inner sep=1pt, text=blue!60!black}
+]
+
+% Titre du schéma
+\node[font=\sffamily\Large\bfseries, text=teal!50!black] at (22, 28.5)
+  {Schéma Entité-Association -- Gestion du recrutement des enseignants-chercheurs (CSE)};
+\node[font=\sffamily\small, text=black!65] at (22, 27.8)
+  {Notation exacte du cours (Pr K. Smaïli, \textit{Cours67-84.pdf}) : 15 entités rectangulaires, 25 associations ovales, identifiants soulignés, cardinalités min,max};
+
+% ======================================================================
+% 1. ENTITÉS (15 rectangles avec identifiants soulignés)
+% ======================================================================
+
+% Colonne gauche : CV, Diplômes, Qualifications
+\node[entite] (Ens) at (2, 24.5) {
+  \textbf{Enseignement}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdEnseignement}\\
+  IntituleCours\\
+  Niveau, VolumeHoraire\\
+  AnneeUniv, Etablissement
+};
+
+\node[entite] (Charge) at (2, 19.5) {
+  \textbf{ChargeAdministrative}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdCharge}\\
+  IntituleCharge\\
+  AnneeDebut, AnneeFin\\
+  Etablissement
+};
+
+\node[entite] (Pub) at (2, 14.5) {
+  \textbf{Publication}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdPublication}\\
+  Titre, TypeSupport\\
+  NomSupport, AnneeParution\\
+  EstInternationale
+};
+
+\node[entite] (Dip) at (2, 9.0) {
+  \textbf{Diplome}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdDiplome}\\
+  TypeDiplome, StatutDiplome\\
+  DateObtention\\
+  Etablissement
+};
+
+\node[entite] (Qualif) at (2, 3.0) {
+  \textbf{Qualification}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdQualification}\\
+  CorpsQualifie\\
+  DateDebut, DateFin
+};
+
+% Colonne centre-gauche : Personne, Universite, Discipline
+\node[entite, fill=blue!7, draw=blue!55!black, minimum width=3.8cm] (Pers) at (13.8, 15.0) {
+  \textbf{Personne}\\[-1pt]
+  \rule{3.5cm}{0.4pt}\\
+  \underline{IdPersonne}\\
+  Nom, Prenom\\
+  Email\\
+  CorpsActuel
+};
+
+\node[entite] (Univ) at (13.8, 7.2) {
+  \textbf{Universite}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdUniversite}\\
+  NomUniversite\\
+  Ville
+};
+
+\node[entite] (Disc) at (13.8, 2.0) {
+  \textbf{Discipline}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{NumSectionCNU}\\
+  IntituleDiscipline
+};
+
+% Colonne centre-droite : Rapport, Reunion, Mandat, CSE
+\node[entite] (Rapp) at (26.5, 25.2) {
+  \textbf{Rapport}\\[-1pt]
+  \rule{3.3cm}{0.4pt}\\
+  \underline{IdRapport}\\
+  DateRedaction\\
+  Conclusion, EstAvisNegatif\\
+  Commentaire
+};
+
+\node[entite] (Reun) at (29.5, 16.0) {
+  \textbf{Reunion}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdReunion}\\
+  TypeReunion\\
+  DateReunion\\
+  AnneeSession, Lieu
+};
+
+\node[entite] (Mandat) at (23.5, 9.2) {
+  \textbf{Mandat}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdMandat}\\
+  DateDebutMandat\\
+  DateFinMandat
+};
+
+\node[entite] (CSE) at (23.5, 2.8) {
+  \textbf{CSE}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdCSE}\\
+  CodeCSE\\
+  DateCreation
+};
+
+% Colonne droite : Candidature, TourVote, Poste
+\node[entite, minimum width=3.9cm] (Cand) at (39.5, 24.5) {
+  \textbf{Candidature}\\[-1pt]
+  \rule{3.6cm}{0.4pt}\\
+  \underline{IdCandidature}\\
+  DateDepot, AdmisAudition\\
+  ResultatAudition\\
+  RangClassement\\
+  DecisionCandidat
+};
+
+\node[entite] (Vote) at (39.5, 15.8) {
+  \textbf{TourVote}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdTourVote}\\
+  RangVise\\
+  NumeroTour
+};
+
+\node[entite] (Poste) at (34.5, 8.8) {
+  \textbf{Poste}\\[-1pt]
+  \rule{3.2cm}{0.4pt}\\
+  \underline{IdPoste}\\
+  ReferencePoste\\
+  TypePoste\\
+  AnneeRecrutement\\
+  ProfilPoste
+};
+
+% ======================================================================
+% 2. ASSOCIATIONS (25 ovales)
+% ======================================================================
+
+% Liens CV & Profil -> Personne / Discipline
+\node[assoc] (AssEns) at (8.0, 23.0) {\textbf{AssureEnseignement}};
+\node[assoc] (AssChg) at (8.0, 19.2) {\textbf{AssumeCharge}};
+\node[assoc] (EstAut) at (8.0, 14.8) {\textbf{EstAuteur}\\{\scriptsize OrdreAuteur}};
+\node[assoc] (PosDip) at (8.0, 11.2) {\textbf{PossedeDiplome}};
+\node[assoc] (DipDis) at (6.0, 5.6) {\textbf{ConcerneDisciplineDip}};
+\node[assoc] (ObtQlf) at (9.6, 8.4) {\textbf{ObtientQualif}};
+\node[assoc] (QlfDis) at (8.0, 2.0) {\textbf{QualifieDans}};
+
+% Liens Personne / Universite / Discipline / CSE / Mandat
+\node[assoc] (Ratt) at (13.2, 10.9) {\textbf{EstRattacheA}};
+\node[assoc] (RelDe) at (18.8, 5.2) {\textbf{ReleveDe}};
+\node[assoc] (CouvD) at (18.8, 2.0) {\textbf{CouvreDiscipline}};
+\node[assoc] (DurM)  at (23.5, 6.0) {\textbf{ADureeMandat}};
+
+% Liens Personne <-> Mandat (Siege et Supplee)
+\node[assocmulti] (Siege) at (19.6, 13.0) {\textbf{Siege}\\{\scriptsize StatutMembre, College}\\{\scriptsize RoleBureau}};
+\node[assocmulti] (Suppl) at (19.4, 9.6) {\textbf{Supplee}};
+
+% Liens Personne <-> Reunion / Rapport / Candidature
+\node[assocmulti] (RedPar) at (19.0, 24.4) {\textbf{RedigePar}};
+\node[assocmulti] (PrePar) at (20.8, 21.4) {\textbf{PresentePar}};
+\node[assoc] (Depose) at (27.5, 20.5) {\textbf{Depose}};
+\node[assoc] (Evalue) at (33.0, 25.0) {\textbf{Evalue}};
+\node[assoc] (PartR)  at (22.0, 16.8) {\textbf{ParticipeReunion}\\{\scriptsize EstPresent, QualiteAudition}};
+
+% Liens Mandat / Reunion / Poste / TourVote / Candidature
+\node[assoc] (OrgR)   at (26.4, 12.6) {\textbf{OrganiseReunion}};
+\node[assoc] (ConcM)  at (28.8, 9.0) {\textbf{ConcerneMandat}};
+\node[assoc] (TrPost) at (32.2, 12.5) {\textbf{TraitePoste}};
+\node[assoc] (Deroul) at (34.6, 16.0) {\textbf{SeDerouleLorsDe}};
+\node[assoc] (PorteP) at (38.8, 11.8) {\textbf{PorteSurPoste}};
+\node[assoc] (ObtV)   at (39.5, 19.9) {\textbf{ObtientVoix}\\{\scriptsize NbVoix}};
+\node[assoc] (Postul) at (44.2, 15.8) {\textbf{PostuleSur}};
+
+% ======================================================================
+% 3. PATTES ET CARDINALITÉS (min,max)
+% ======================================================================
+
+% 1. AssureEnseignement
+\draw[lien] (Ens.east) -- node[card, pos=0.22, above] {1,1} (AssEns.west);
+\draw[lien] (AssEns.east) -- node[card, pos=0.78, above] {0,n} (Pers.north west);
+
+% 2. AssumeCharge
+\draw[lien] (Charge.east) -- node[card, pos=0.22, above] {1,1} (AssChg.west);
+\draw[lien] (AssChg.east) -- node[card, pos=0.75, above] {0,n} (Pers.155);
+
+% 3. EstAuteur
+\draw[lien] (Pub.east) -- node[card, pos=0.22, above] {1,n} (EstAut.west);
+\draw[lien] (EstAut.east) -- node[card, pos=0.78, above] {0,n} (Pers.west);
+
+% 4. PossedeDiplome
+\draw[lien] (Dip.east) -- node[card, pos=0.22, above] {1,1} (PosDip.west);
+\draw[lien] (PosDip.east) -- node[card, pos=0.78, below right] {0,n} (Pers.205);
+
+% 5. ConcerneDisciplineDip
+\draw[lien] (Dip.south east) -- node[card, pos=0.22, left] {1,1} (DipDis.north west);
+\draw[lien] (DipDis.south east) -- node[card, pos=0.78, below] {0,n} (Disc.north west);
+
+% 6. ObtientQualif
+\draw[lien] (Qualif.north east) to[bend right=14] node[card, pos=0.14, right] {1,1} (ObtQlf.south);
+\draw[lien] (ObtQlf.north east) -- node[card, pos=0.76, left] {0,n} (Pers.230);
+
+% 7. QualifieDans
+\draw[lien] (Qualif.east) -- node[card, pos=0.22, below] {1,1} (QlfDis.west);
+\draw[lien] (QlfDis.east) -- node[card, pos=0.78, below] {0,n} (Disc.west);
+
+% 8. EstRattacheA
+\draw[lien] (Pers.260) -- node[card, pos=0.25, left] {0,1} (Ratt.north);
+\draw[lien] (Ratt.south) -- node[card, pos=0.75, left] {0,n} (Univ.100);
+
+% 9. ReleveDe
+\draw[lien] (Univ.east) -- node[card, pos=0.22, above] {0,n} (RelDe.west);
+\draw[lien] (RelDe.east) -- node[card, pos=0.78, above] {1,1} (CSE.160);
+
+% 10. CouvreDiscipline
+\draw[lien] (Disc.east) -- node[card, pos=0.22, below] {0,n} (CouvD.west);
+\draw[lien] (CouvD.east) -- node[card, pos=0.78, below] {1,1} (CSE.200);
+
+% 11. ADureeMandat
+\draw[lien] (CSE.north) -- node[card, pos=0.22, right] {1,n} (DurM.south);
+\draw[lien] (DurM.north) -- node[card, pos=0.78, right] {1,1} (Mandat.south);
+
+% 12. Siege
+\draw[lien] (Pers.335) -- node[card, pos=0.22, above] {0,n} (Siege.west);
+\draw[lien] (Siege.south east) -- node[card, pos=0.75, right] {24,n} (Mandat.140);
+
+% 13. Supplee (ternaire avec 2 rôles sur Personne + Mandat)
+\draw[lien] (Pers.315) to[bend right=8] node[role, pos=0.52, above right] {Titulaire} node[card, pos=0.16, right] {0,n} (Suppl.125);
+\draw[lien] (Pers.295) to[bend right=14] node[role, pos=0.55, below left] {Suppleant} node[card, pos=0.16, left] {0,n} (Suppl.185);
+\draw[lien] (Suppl.east) -- node[card, pos=0.78, below] {0,n} (Mandat.west);
+
+% 14. RedigePar et 15. PresentePar
+\draw[lien] (Pers.north) -- node[card, pos=0.16, left] {0,n} (RedPar.west);
+\draw[lien] (RedPar.east) -- node[card, pos=0.78, above] {1,1} (Rapp.west);
+
+\draw[lien] (Pers.45) -- node[card, pos=0.20, below right] {0,n} (PrePar.south west);
+\draw[lien] (PrePar.north east) -- node[card, pos=0.78, below right] {0,1} (Rapp.215);
+
+% 16. Depose
+\draw[lien] (Pers.25) -- node[card, pos=0.16, above] {0,n} (Depose.west);
+\draw[lien] (Depose.east) -- node[card, pos=0.80, below] {1,1} (Cand.200);
+
+% 17. Evalue
+\draw[lien] (Rapp.east) -- node[card, pos=0.22, above] {1,1} (Evalue.west);
+\draw[lien] (Evalue.east) -- node[card, pos=0.78, above] {2,2} (Cand.170);
+
+% 18. ParticipeReunion
+\draw[lien] (Pers.east) -- node[card, pos=0.20, above] {0,n} (PartR.west);
+\draw[lien] (PartR.east) -- node[card, pos=0.78, above] {1,n} (Reun.170);
+
+% 19. OrganiseReunion
+\draw[lien] (Mandat.north east) -- node[card, pos=0.22, left] {0,n} (OrgR.south west);
+\draw[lien] (OrgR.north east) -- node[card, pos=0.78, left] {1,1} (Reun.220);
+
+% 20. ConcerneMandat
+\draw[lien] (Mandat.east) -- node[card, pos=0.22, below] {0,n} (ConcM.west);
+\draw[lien] (ConcM.east) -- node[card, pos=0.78, below] {1,1} (Poste.west);
+
+% 21. TraitePoste
+\draw[lien] (Reun.300) -- node[card, pos=0.22, right] {1,n} (TrPost.north);
+\draw[lien] (TrPost.south) -- node[card, pos=0.78, left] {1,3} (Poste.115);
+
+% 22. SeDerouleLorsDe
+\draw[lien] (Reun.east) -- node[card, pos=0.22, above] {0,n} (Deroul.west);
+\draw[lien] (Deroul.east) -- node[card, pos=0.78, above] {1,1} (Vote.west);
+
+% 23. PorteSurPoste
+\draw[lien] (Poste.north east) -- node[card, pos=0.20, below right] {0,n} (PorteP.south west);
+\draw[lien] (PorteP.north) -- node[card, pos=0.78, right] {1,1} (Vote.south);
+
+% 24. ObtientVoix
+\draw[lien] (Cand.south) -- node[card, pos=0.22, right] {0,n} (ObtV.north);
+\draw[lien] (ObtV.south) -- node[card, pos=0.78, right] {1,n} (Vote.north);
+
+% 25. PostuleSur (contournement propre par la droite)
+\draw[lien] (Cand.east) -| node[card, pos=0.18, above] {1,1} (Postul.north);
+\draw[lien] (Postul.south) |- node[card, pos=0.82, below] {0,n} (Poste.east);
+
+% Légende en bas à droite
+\node[draw=black!35, rounded corners=3pt, fill=gray!5, align=left, inner sep=6pt] at (39.5, 3.0) {
+  \textbf{Légende (notation \textit{Cours67-84.pdf})}\\[2pt]
+  \tikz\node[entite, minimum width=1.4cm, inner sep=2pt]{\scriptsize \underline{Entité}}; \; Type-entité (identifiant souligné)\\[2pt]
+  \tikz\node[assoc, minimum width=1.4cm, minimum height=0.4cm, inner sep=1pt]{\scriptsize Assoc.}; \; Type-association (attributs propres)\\[2pt]
+  \tikz\node[assocmulti, minimum width=1.4cm, minimum height=0.4cm, inner sep=1pt]{\scriptsize Multi.}; \; Associations multiples / rôles (\textit{slides 73, 81--84})\\[2pt]
+  \textbf{24,n} : 24 titulaires (12 PR/DR + 12 MC/CR) + suppléants\\
+  Formation restreinte PR : sous-ensemble des 12 PR/DR
+};
+
+\end{tikzpicture}
+\end{document}

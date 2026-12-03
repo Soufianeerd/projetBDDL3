@@ -1,0 +1,25 @@
+      table_name       | nb_lignes 
+-----------------------+-----------
+ candidature           |        18
+ charge_administrative |         3
+ cse                   |         3
+ diplome               |        15
+ discipline            |         2
+ enseignement          |         3
+ est_auteur            |         6
+ mandat                |         5
+ obtient_voix          |        14
+ participe_reunion     |        12
+ personne              |        59
+ poste                 |        10
+ publication           |         5
+ qualification         |        11
+ rapport               |        16
+ reunion               |        11
+ siege                 |       115
+ supplee               |         6
+ tour_vote             |         6
+ traite_poste          |        20
+ universite            |         5
+(21 rows)
+

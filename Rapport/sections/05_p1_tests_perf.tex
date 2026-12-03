@@ -1,0 +1,11 @@
+\chapter{Tests, Results and Performance Analysis}
+
+\section{Prepared Test Suites}
+Two automated \texttt{unittest} suites are ready to validate the personal implementation:
+\begin{itemize}
+  \item \texttt{Partie-1-B-Arbre/tests/test\_btree\_etape1.py}: empty tree, first insertion, non-full insertion, root split, exact reproduction of the course walkthrough (\textit{Cours1-39.pdf}, slides 18--24: insertions of \texttt{O}, \texttt{S}, and \texttt{W}), and duplicate keys.
+  \item \texttt{Partie-1-B-Arbre/tests/test\_btree\_complet.py}: cascading splits (height $\ge 3$), existing/missing lookups across all levels, full ingestion of all 39\,192 records, structural B-tree invariant verification, and data-integrity cross-checking against the CSV source.
+\end{itemize}
+
+\section{Execution Results and Benchmarks}
+\textit{[En attente d'exécution réelle -- Les sorties des tests unitaires, le tableau des performances mesurées par \texttt{Partie-1-B-Arbre/benchmark.py} (pour $n \in \{2, 4, 8, 16, 32\}$ et volumes de 1\,000 à 39\,192 enregistrements) et les captures d'écran authentiques seront ajoutés ici immédiatement après validation de \texttt{btree.py}.]}

@@ -1,0 +1,26 @@
+\chapter*{Conclusion}
+\addcontentsline{toc}{chapter}{Conclusion}
+
+\textit{[Part II (CSE database design, E/A schema, relational transformation, PostgreSQL 14 implementation, 12 constraint tests, and all 7 queries) is fully implemented and verified. Final conclusion will be completed once the personal B-tree implementation, full test suite, and benchmarks of Part I are executed.]}
+
+\chapter*{References}
+\addcontentsline{toc}{chapter}{References}
+
+\begin{itemize}
+  \item Pr K. Smaïli, \textit{Conception de bases de données -- Cours1-39.pdf (slides 1--39/215)}, L3 MIAGE, Université de Lorraine.
+  \item Pr K. Smaïli, \textit{Conception de bases de données -- Cours67-84.pdf (slides 67--84/215)}, L3 MIAGE, Université de Lorraine.
+  \item Pr K. Smaïli, \textit{Conception de bases de données -- Cours124-142.pdf (slides 124--142/215)}, L3 MIAGE, Université de Lorraine.
+  \item Pr K. Smaïli and A. Laggoun, \textit{Projet de Base de données -- L3 MIAGE 2026--2027}, Université de Lorraine.
+  \item La Poste, \textit{Base officielle des codes postaux (\texttt{laposte-hexasmal})}, \texttt{data.gouv.fr}, Licence Ouverte v2.0, downloaded December 2, 2026.
+  \item PostgreSQL Global Development Group, \textit{PostgreSQL 14 Documentation}.
+\end{itemize}
+
+\appendix
+\chapter{Appendices}
+\section*{Reproducible Artifacts}
+\begin{itemize}
+  \item \texttt{Partie-1-B-Arbre/}: \texttt{btree.py}, \texttt{loader.py}, \texttt{benchmark.py}, \texttt{tests/}, \texttt{data/codes\_postaux\_france.csv}.
+  \item \texttt{Partie-2-Conception/modeles/schema\_ea.tex} and \texttt{schema\_ea.pdf}: standalone TikZ Entity-Relationship schema in exact course notation.
+  \item \texttt{Partie-2-Conception/sql/}: \texttt{01\_creation.sql} through \texttt{05\_tests.sql}, \texttt{run\_all\_pg14.sh}, \texttt{resultats\_requetes.txt}, \texttt{resultats\_tests.txt}, \texttt{inventaire\_tables.txt}.
+  \item \texttt{Soutenance/PEDAGOGIE.md}: defense guide (Part I English Q\&A, Part II cardinalities, relational transformations, SQL walkthroughs, live modification exercises).
+\end{itemize}

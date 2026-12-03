@@ -1,0 +1,47 @@
+\chapter{Dataset Description}
+
+\section{Provenance and Licensing}
+To exceed the required minimum of 10\,000 real records, we collected the official French postal codes dataset (\textit{Base officielle des codes postaux}, identifier \texttt{laposte-hexasmal}), published by \textbf{La Poste} on \texttt{data.gouv.fr} under the \textit{Licence Ouverte / Open Licence v2.0} (\texttt{lov2}).
+
+\begin{table}[h!]
+  \centering
+  \caption{Provenance and verified characteristics of the collected dataset.}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Property} & \textbf{Verified Value} \\
+    \midrule
+    Dataset title & Base officielle des codes postaux (\texttt{laposte-hexasmal}) \\
+    Publisher & La Poste (via \texttt{data.gouv.fr}) \\
+    License & Licence Ouverte v2.0 (Etalab) \\
+    Source last modified & 2026-11-17T14:51:09+00:00 \\
+    Download date & 2026-12-02 \\
+    Local file & \texttt{Partie-1-B-Arbre/data/codes\_postaux\_france.csv} \\
+    File size & 1\,555\,485 bytes ($\approx 1.48$\,MB) \\
+    SHA-256 checksum & {\scriptsize\texttt{f921ac020ca3b9efebd8f0d01782555fb70d63d1ae36535109c67e4a74bd6e22}} \\
+    Encoding / Delimiter & \texttt{cp1252} / semicolon (\texttt{;}) \\
+    Exact record count & \textbf{39\,192 records} (requirement: $\ge 10\,000$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Schema and Data Quality Verification}
+Each row represents one postal delivery entry across five columns. Automated validation verified \textbf{0 malformed rows}, \textbf{0 empty INSEE codes}, and \textbf{0 empty postal codes}.
+
+\begin{table}[h!]
+  \centering
+  \caption{Column structure and cardinality of \texttt{codes\_postaux\_france.csv}.}
+  \begin{tabular}{lrrl}
+    \toprule
+    \textbf{Column} & \textbf{Non-empty} & \textbf{Distinct} & \textbf{Example} \\
+    \midrule
+    \texttt{\#Code\_commune\_INSEE} & 39\,192 & 35\,007 & \texttt{54395} \\
+    \texttt{Nom\_de\_la\_commune} & 39\,192 & 32\,715 & \texttt{NANCY} \\
+    \texttt{Code\_postal} & 39\,192 & 6\,328 & \texttt{54000} \\
+    \texttt{Libellé\_d\_acheminement} & 39\,192 & 32\,861 & \texttt{NANCY} \\
+    \texttt{Ligne\_5} & 4\,804 & 4\,548 & \textit{(optional locality)} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Choice of Indexing Key}
+We index records by \texttt{\#Code\_commune\_INSEE}, yielding \textbf{35\,007 distinct keys} across \textbf{39\,192 records}. In total, 2\,298 INSEE codes correspond to multiple rows (up to 22 rows for merged municipality \texttt{14371}; notably, Nancy \texttt{54395} maps to \texttt{54000} and \texttt{54100}, while Metz \texttt{57463} maps to \texttt{57000}, \texttt{57050}, and \texttt{57070}). This authentic property justifies storing a list of records per key (Decision D-03).

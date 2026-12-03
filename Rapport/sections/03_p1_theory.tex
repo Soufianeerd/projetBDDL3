@@ -1,0 +1,35 @@
+\chapter{B-Tree Theoretical Foundations}
+
+\section{Role of B-Trees in Relational DBMSs}
+As shown in \textit{Cours1-39.pdf} (slides 13--16), linear lookup over an unsorted file requires $O(N)$ accesses on average, whereas binary search on a sorted index achieves $O(\log_2 N)$ (about 20 accesses for $10^6$ records). For large volumes, a hierarchical index is required: the \textbf{B-tree} (Bayer and McCreight) guarantees logarithmic balanced access and never degenerates. Major DBMSs (PostgreSQL, MySQL/InnoDB, SQLite, Oracle, SQL Server) rely on B-tree or B$^+$-tree structures as their default index (slide~15).
+
+\section{Course Convention and Invariants}
+Following \textit{Cours1-39.pdf} (slides 16--24 and 31), a B-tree of \textbf{order $n$} (initially $n = 2$) satisfies:
+\begin{enumerate}
+  \item Each page holds at most $2n$ keys ($4$ for $n=2$) and at most $2n+1$ subtrees ($5$ for $n=2$).
+  \item Every page other than the root holds at least $n$ keys ($2$ for $n=2$); a non-empty root holds at least $1$ key.
+  \item Keys within a page are strictly ordered: $k_0 < k_1 < \dots < k_{x-1}$.
+  \item An internal page with $x$ keys has $x+1$ subtrees $p_0, \dots, p_x$ such that every key in $p_i$ is strictly less than $k_i$ and every key in $p_{i+1}$ is strictly greater than $k_i$ (slide~17).
+  \item All leaf pages lie at the exact same depth.
+\end{enumerate}
+
+\section{Post-Overflow Split Strategy}
+In line with slides 19--24, insertion descends to the target leaf, inserts in sorted order, and triggers a \textbf{bottom-up post-overflow split} whenever a page reaches $2n + 1$ keys:
+\begin{itemize}
+  \item The \textbf{median key} at index $n$ is promoted to the parent page.
+  \item The $n$ smaller keys remain in the left page; the $n$ larger keys move to a new right page.
+  \item If splitting propagates up to the root, a new root holding only the median key is created, increasing tree height by~$1$ while preserving uniform leaf depth (slides 23--24).
+\end{itemize}
+
+\section{Height Bounds and Complexity}
+For $K$ distinct keys and order $n$, the height $h$ satisfies:
+\[
+  \left\lceil \log_{2n+1}(K + 1) \right\rceil \;\le\; h \;\le\; 1 + \left\lfloor \log_{n+1}\!\left(\frac{K + 1}{2}\right) \right\rfloor.
+\]
+For $n = 2$ and $K = 35\,007$ distinct INSEE keys, the height is strictly bounded between $7$ and $9$, guaranteeing $O(\log_{n+1} K)$ search and insertion complexity.
+
+\section{Explicit Course Gaps and Design Decisions}
+\begin{itemize}
+  \item \textbf{Record payload (Decision D-01):} Slide~39 illustrates a C++ \texttt{Page} storing \texttt{pt0} and \texttt{tab\_cellules[i] = \{cle, pt\}} without record payload. In Python, each \texttt{Page} stores \texttt{cles}, \texttt{valeurs} (lists of CSV record dicts), and \texttt{enfants} (\texttt{enfants[0]} $\equiv$ \texttt{pt0}, \texttt{enfants[i+1]} $\equiv$ \texttt{tab\_cellules[i].pt}).
+  \item \textbf{Duplicate keys (Decision D-03):} Course slides only use distinct keys. To preserve strict ordering while retaining all 39\,192 records, duplicate keys append their record to \texttt{page.valeurs[i]} without duplicating the key in \texttt{page.cles}.
+\end{itemize}
