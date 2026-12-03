@@ -36,4 +36,18 @@ def charger_csv(
     #      - incrémenter `nb_lignes`
     #      - si `limite is not None and nb_lignes >= limite`: arrêter la boucle
     # 5. Retourner `(arbre, nb_lignes)`.
-    raise NotImplementedError("À implémenter : charger_csv")
+    arbre = BArbre(ordre=ordre)
+    nb_lignes = 0
+
+    with open(chemin, encoding="cp1252", newline="") as fichier:
+        lecteur = csv.DictReader(fichier, delimiter=";")
+
+        for enregistrement in lecteur:
+            if limite is not None and nb_lignes >= limite:
+                break
+
+            cle = enregistrement[colonne_cle].strip()
+            arbre.inserer(cle, enregistrement)
+            nb_lignes += 1
+
+    return arbre, nb_lignes
