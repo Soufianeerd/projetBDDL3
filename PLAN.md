@@ -16,37 +16,37 @@
 | ID | Exigence | Source | Critère de validation | Statut |
 |---|---|---|---|---|
 | P1-01 | Collecter un jeu de données public d'au moins 10 000 enregistrements | Énoncé p. 1 | `Partie-1-B-Arbre/data/codes_postaux_france.csv` (39 192 lignes, 35 007 clés INSEE, SHA-256 vérifié) | **Fait** |
-| P1-02 | Écrire personnellement le programme B-arbre (maîtrisé ligne par ligne) | Énoncé p. 1 | Implémentation personnelle dans `btree.py` et `loader.py` | **En cours (intervention perso)** |
-| P1-03 | Convention du cours : $n=2$, max $2n=4$ clés, max $2n+1=5$ enfants, min $n=2$ clés hors racine | Cours1-39 slides 16–17, 31 | Vérificateur d'invariants (`verifier_proprietes`) | En attente impl. perso |
-| P1-04 | Clés ordonnées et séparation `gauche < clé < droite` | Cours1-39 slide 17 | `parcours_ordonne()` strictement trié | En attente impl. perso |
-| P1-05 | Toutes les feuilles au même niveau (équilibrage) | Cours1-39 slides 16–24 | `verifier_proprietes()` | En attente impl. perso |
-| P1-06 | Insertion avec division après débordement ($2n+1$), remontée de la médiane, division racine | Cours1-39 slides 19–24 | `test_btree_etape1.py` (reproduction exacte slides 18–24) | En attente impl. perso |
-| P1-07 | Recherche existante/inexistante et gestion documentée des clés dupliquées | Énoncé p. 1 + D-03 | `test_btree_etape1.py` & `test_btree_complet.py` | En attente impl. perso |
-| P1-08 | Lecture CSV, affichage, parcours, hauteur, comptage pages, invariants, benchmarks | Consignes projet | `test_btree_complet.py` + `benchmark.py` exécutés | En attente impl. perso |
-| P1-09 | Rapport de la Partie I rédigé en anglais | Énoncé p. 1 | Sections 1–4 du rapport en anglais (`Rapport/sections/02..05`) | **En cours (structure & théorie rédigées)** |
-| P1-10 | Soutenance de la Partie I présentée en anglais | Énoncé p. 1 | `Soutenance/PEDAGOGIE.md` (Q&R anglais prêtes) | **En cours** |
-| P1-11 | *(Optionnel)* Suppression avec remplacement de séparateur et consolidation | Cours1-39 slides 25–38 | Bonus si planning libre après validation complète | Optionnel |
+| P1-02 | Implémenter le programme B-arbre en Python (9 méthodes `BArbre` + `charger_csv`) | Énoncé p. 1 | `Partie-1-B-Arbre/btree.py` & `loader.py` complets et vérifiés (10/10 tests) | **Fait** |
+| P1-03 | Convention du cours : $n=2$, max $2n=4$ clés, max $2n+1=5$ enfants, min $n=2$ clés hors racine | Cours1-39 slides 16–17, 31 | `verifier_proprietes()` : `True`, `0` erreur sur 39 192 lignes | **Fait** |
+| P1-04 | Clés ordonnées et séparation `gauche < clé < droite` | Cours1-39 slide 17 | `parcours_ordonne()` strictement trié sur 35 007 clés | **Fait** |
+| P1-05 | Toutes les feuilles au même niveau (équilibrage) | Cours1-39 slides 16–24 | `verifier_proprietes()` : profondeur uniforme ($h=9$ à $n=2$) | **Fait** |
+| P1-06 | Insertion avec division après débordement ($2n+1$), remontée de la médiane, division racine | Cours1-39 slides 19–24 | `test_btree_etape1.py` (6/6 OK, trace exacte `O`, `S`, `W`) | **Fait** |
+| P1-07 | Recherche existante/inexistante et gestion documentée des clés dupliquées | Énoncé p. 1 + D-03 | `test_btree_etape1.py` & `test_btree_complet.py` (10/10 OK, Nancy/Metz/`99999`) | **Fait** |
+| P1-08 | Lecture CSV, affichage, parcours, hauteur, comptage pages, invariants, benchmarks et graphiques | Consignes projet | `demo.py`, `benchmark.py`, `plot_benchmarks.py` exécutés (`results_*.txt`, `perf_*.pdf`) | **Fait** |
+| P1-09 | Rapport de la Partie I rédigé en anglais | Énoncé p. 1 | Sections 1–4 de `Rapport/main.pdf` 100 % en anglais (0 erreur, 0 warning) | **Fait** |
+| P1-10 | Soutenance de la Partie I présentée en anglais | Énoncé p. 1 | `Soutenance/presentation.pdf` (slides 1–8 en anglais), `ORAL_ANGLAIS_PARTIE1.md`, `PEDAGOGIE.md` | **Fait** |
+| P1-11 | *(Optionnel)* Suppression avec remplacement de séparateur et consolidation | Cours1-39 slides 25–38 | Expliquée à l'oral (`ORAL_ANGLAIS_PARTIE1.md` Q8) | Optionnel |
 
 ### Partie II — Base de données des CSE (Énoncé p. 1–4 + `Cours67-84.pdf` + `Cours124-142.pdf`)
 
 | ID | Exigence | Source | Critère de validation | Statut |
 |---|---|---|---|---|
 | P2-01 | Analyse complète (20 règles de gestion, contraintes, hypothèses) | Énoncé p. 1–3 | `Partie-2-Conception/01_analyse_regles_gestion.md` | **Fait** |
-| P2-02 | Modèle E/A graphique strictement conforme au cours (sans duplication d'identité) | Énoncé p. 3 §6.1 + Cours67-84 | `schema_ea.pdf` (15 entités, 25 associations, inspecté) | **Fait** |
-| P2-03 | Passage au modèle relationnel (`Cours124-142.pdf`, slides 132–142) | Énoncé p. 4 §6.2 | `03_modele_relationnel.md` (21 relations en 3FN/BCNF) | **Fait** |
-| P2-04 | Implémentation PostgreSQL 14 + contraintes, triggers, vues confidentialité | Énoncé p. 4 §6.3 | `01_creation.sql`, `02_contraintes.sql` exécutés sans erreur | **Fait** |
+| P2-02 | Modèle E/A graphique strictement conforme au cours (sans duplication d'identité) | Énoncé p. 3 §6.1 + Cours67-84 | `schema_ea.pdf` (16 entités, 26 associations, inspecté visuellement) | **Fait** |
+| P2-03 | Passage au modèle relationnel (`Cours124-142.pdf`, slides 132–142) | Énoncé p. 4 §6.2 | `03_modele_relationnel.md` (22 relations métier : 18 BCNF, 3 dérivées contrôlées, 1 en 3FN) | **Fait** |
+| P2-04 | Implémentation PostgreSQL 14 + contraintes, triggers, vues confidentialité anti-usurpation | Énoncé p. 4 §6.3 | `01_creation.sql`, `02_contraintes.sql` (23 tables physiques, `session_user`) | **Fait** |
 | P2-05 | Peuplement cohérent (Nancy, Grenoble, Paris, Georges Dupont 2018, 2022–2026) | Énoncé p. 4 §6.4 | `03_insertion.sql` exécuté sans erreur | **Fait** |
-| P2-06 | Exécution réelle des 7 requêtes SQL (`a`–`g`) et tests automatisés | Énoncé p. 4 §6.4 | `04_requetes.sql`, `05_tests.sql`, preuves dans `resultats_*.txt` | **Fait** |
-| P2-07 | Conservation 12 ans et confidentialité (classements, votes président, rapports, stats) | Énoncé p. 3 §5 | Triggers de rétention + 6 vues testés dans `05_tests.sql` | **Fait** |
+| P2-06 | Exécution réelle des 7 requêtes SQL (`a`–`g`) et tests automatisés | Énoncé p. 4 §6.4 | `04_requetes.sql`, `05_tests.sql` : **21 / 21 tests réussis**, `resultats_*.txt` | **Fait** |
+| P2-07 | Conservation 12 ans et confidentialité (classements, votes président, rapports, stats) | Énoncé p. 3 §5 | Triggers sur 8 tables + vues `SECURITY BARRIER` + 5 connexions `psql -U` | **Fait** |
 
 ---
 
-## 3. Planning sur 5 jours (15 heures)
+## 3. Planning sur 5 jours (15 heures) — **100 % RÉALISÉ**
 
 | Jour | Objectifs | État |
 |---|---|---|
-| **Jour 1** | Environnement, sources, dataset 39 192 lignes, squelettes/tests/benchmark Partie I | **Fait** (sauf implémentation perso `btree.py`) |
-| **Jour 2** | Implémentation perso B-arbre + tests + benchmarks + finalisation Partie I du rapport | **Prochaine étape prioritaire** |
-| **Jour 3** | Analyse métier + dictionnaire + schéma E/A graphique vectoriel (notation cours) | **Fait (anticipé)** |
-| **Jour 4** | Modèle relationnel + scripts PostgreSQL `01` à `03` + triggers et vues | **Fait (anticipé)** |
-| **Jour 5** | 7 requêtes SQL + tests BDD (fait), intégration finale Partie I au PDF, répétition soutenance | **Partie II faite ; reste finalisation Partie I + soutenance** |
+| **Jour 1** | Environnement, sources, dataset 39 192 lignes, squelettes/tests/benchmark Partie I | **Fait** |
+| **Jour 2** | Implémentation B-arbre (10 méthodes) + 10/10 tests + démo + benchmarks + graphiques | **Fait** |
+| **Jour 3** | Analyse métier + dictionnaire + schéma E/A graphique vectoriel (notation cours) | **Fait** |
+| **Jour 4** | Modèle relationnel + scripts PostgreSQL `01` à `03` + triggers + anti-usurpation | **Fait** |
+| **Jour 5** | 7 requêtes SQL + 21/21 tests BDD, rapport LaTeX 30 p., soutenance Beamer 14 slides | **Fait** |

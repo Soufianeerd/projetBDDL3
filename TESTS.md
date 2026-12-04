@@ -2,14 +2,20 @@
 
 > **Règle absolue** : aucun résultat n'est marqué « Réussi » tant qu'il n'a pas été réellement exécuté et vérifié.
 
-## Partie I — B-arbre (`Partie-1-B-Arbre/tests/`)
+## Partie I — B-arbre (`Partie-1-B-Arbre/tests/`) — **10 / 10 TESTS PYTHON RÉUSSIS**
+
+Preuves authentiques enregistrées le `2026-12-04` (Python 3.15.2, Darwin `arm64`, aucune assertion affaiblie ni supprimée) :
+- `Partie-1-B-Arbre/results_tests_etape1.txt` (`Ran 6 tests in 0.001s — OK`)
+- `Partie-1-B-Arbre/results_tests_complet.txt` (`Ran 4 tests in 0.358s — OK`)
+- `Partie-1-B-Arbre/results_demo.txt` (trace exacte `Cours1-39.pdf` slides 18–24 + chargement complet 39 192 lignes)
+- `Partie-1-B-Arbre/results_benchmark.txt` (montée en charge 1k→39 192, ordres $n \in \{2,4,8,16,32\}$, référence linéaire 1 668,57 µs)
 
 | ID | Scénario de test | Statut | Détails / Preuve |
 |---|---|---|---|
-| T-B01..T-B05 | Arbre vide, 1re insertion, page non pleine, débordement (`O`, `S`), division racine (`W`) | **Réussi** | `test_btree_etape1.py` : **6 / 6 tests OK** (`0.000 s`, exécuté le 04/12/2026) |
+| T-B01..T-B05 | Arbre vide, 1re insertion, page non pleine, débordement (`O`, `S`), division racine (`W`) | **Réussi** | `test_btree_etape1.py` (`test_01`..`test_05`) : **OK** (trace exacte slides 18–24 : racine `['R']`, 6 feuilles, $h=3$, 9 pages, 0 erreur) |
 | T-B09 (noyau) | Clés dupliquées (`54395` Nancy → 2 enregistrements) | **Réussi** | `test_06_cles_dupliquees` OK dans `test_btree_etape1.py` |
-| T-B06..T-B08 | Divisions en cascade ($\ge 3$), recherches existante/inexistante multi-niveaux | En attente Étape 2 | `test_btree_complet.py` (5 méthodes d'observation restantes) |
-| T-B10..T-B12 | Ingestion des 39 192 enregistrements (35 007 clés), équilibrage, intégrité CSV | En attente Étape 2 | Chargement + recherches Nancy/Metz vérifiés ; invariants complets en attente de l'Étape 2 |
+| T-B06..T-B08 | Observations arbre vide, divisions en cascade ($\ge 3$ niveaux sur 500 clés mélangées), doublons multi-niveaux | **Réussi** | `test_btree_complet.py` (`test_01`..`test_03`) : **OK** (`hauteur >= 3`, `parcours_ordonne` strictement trié, `verifier_proprietes() == (True, [])`) |
+| T-B10..T-B12 | Ingestion des 39 192 enregistrements (35 007 clés INSEE), équilibrage, invariants et contrôle croisé 500 lignes CSV | **Réussi** | `test_04_dataset_39192_enregistrements_equilibrage_et_integrite` : **OK** (`39 192` enreg., `35 007` clés, $h=9$, `17 500` pages, `0` erreur d'invariant, Nancy `['54000','54100']`, Metz `['57000','57050','57070']`, `99999 → None`) |
 
 ## Partie II — Base de données CSE (`Partie-2-Conception/sql/`) — **21 / 21 TESTS RÉUSSIS SOUS POSTGRESQL 14.17**
 

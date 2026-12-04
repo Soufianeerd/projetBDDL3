@@ -25,8 +25,10 @@
 > - `_inserer_recursif` appends on a duplicate key, inserts into a leaf or recurses into `enfants[i]`, and inserts any promoted median at index `i` with its right child at `i + 1`.
 > - Finally, `inserer` creates a new root only when a split reaches the top—which is why all leaves always stay at the same depth."
 
-### Slide 7 — Tests, Benchmarks & Live Demo (45 s)
-> "We test the implementation on two suites: first, unit tests reproducing the exact course walkthrough from slides 18 to 24 (inserting `O`, `S`, and `W`); second, full ingestion of all 39,192 records with an automated invariant checker and performance benchmarks across orders `n = 2, 4, 8, 16, 32` compared to a linear scan. I can now demonstrate the live execution."
+### Slide 7–8 — Tests, Real Benchmarks & Critical Analysis (60 s)
+> "All **10 automated unit tests** pass without weakening any assertion: 6 Stage-1 tests in `0.001 s` reproducing the exact course walkthrough from slides 18 to 24 (inserting `O`, `S`, and `W` yields root `['R']`, height 3, 9 pages, 0 errors), plus 4 full-suite tests in `0.358 s` validating all **39,192 records** and **35,007 distinct keys**.
+> At course order `n = 2`, loading the full dataset takes **0.237 s**, producing height **h = 9** (right at the theoretical upper bound `[7, 9]`), **17,500 pages**, and **0 invariant errors**. Average lookup takes **2.46 µs** versus **1,668.57 µs** for a linear scan—**about 678 times faster** (and **732 times faster** at `n = 4` with `2.28 µs`).
+> Two interesting insights came from our real data: first, fill factor stays around **50.01%** across all orders because La Poste delivers the CSV pre-sorted by INSEE code, so sequential insertions always split the rightmost leaf into half-full pages. Second, increasing `n` from 2 to 32 cuts tree height from 9 to 3 and reduces page count by **16×** (`17,500` to `1,093`), which is a huge win for disk I/O in a DBMS, whereas in pure Python RAM the linear scan inside larger pages slightly increases latency at `n = 32` (`4.10 µs`)."
 
 ---
 

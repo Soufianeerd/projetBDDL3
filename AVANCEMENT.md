@@ -60,6 +60,27 @@
 - Validation réelle : `python3 Partie-1-B-Arbre/tests/test_btree_etape1.py` → **6 / 6 tests réussis** (arbre vide, 1re insertion, page non pleine, division racine, reproduction exacte des slides 18–24 `O`, `S`, `W`, doublons `54395`).
 - Test d'ingestion réelle sur `codes_postaux_france.csv` : **39 192 enregistrements chargés** sans erreur, recherches `54395` (Nancy : `54000`, `54100`), `57463` (Metz : `57000`, `57050`, `57070`) et `99999` (`None`) vérifiées.
 
-### Prochaine étape immédiate (dernière étape de code — 5 méthodes d'observation)
-1. Compléter les 5 dernières méthodes de `Partie-1-B-Arbre/btree.py` (Étape 2) : `parcours_ordonne`, `hauteur`, `compter_pages`, `afficher`, `verifier_proprietes`.
-2. Exécuter automatiquement toute la chaîne finale : les 10 tests Python (`test_btree_etape1.py` + `test_btree_complet.py`), `demo.py`, `benchmark.py`, `plot_benchmarks.py`, mise à jour finale de `Rapport/main.pdf` et `Soutenance/presentation.pdf`, suivi, commit et push.
+## Séance 6 — Clôture complète du projet (Partie I + Rapport + Soutenance, 04/12/2026)
+- **Finalisation complète du B-arbre (`Partie-1-B-Arbre/btree.py`, 10/10 méthodes complètes)** :
+  - Intégration des 5 dernières méthodes d'observation et d'invariants (`parcours_ordonne`, `hauteur`, `compter_pages`, `afficher`, `verifier_proprietes`) et suppression des commentaires `TODO` devenus obsolètes dans `btree.py` et `loader.py`.
+  - **10 / 10 tests Python réussis** sans affaiblir aucune assertion :
+    - `test_btree_etape1.py` : **6 / 6 OK** (`0.001 s`, sauvegardé dans `results_tests_etape1.txt`).
+    - `test_btree_complet.py` : **4 / 4 OK** (`0.358 s`, sauvegardé dans `results_tests_complet.txt`).
+  - **Démonstration réelle exécutée (`demo.py` → `results_demo.txt`)** :
+    - Trace exacte du cours (`Cours1-39.pdf`, slides 18–24 : `O`, `S`, `W`) : racine `['R']`, niveau 1 `['G', 'M'] | ['U', 'X']`, 6 feuilles, $h = 3$, 9 pages, `0` erreur.
+    - Jeu de données complet ($n = 2$) : **39 192 enregistrements**, **35 007 clés INSEE distinctes**, chargement en **0.2370 s**, hauteur **$h = 9$**, **17 500 pages**, `0` erreur d'invariant ; recherches Nancy (`54395` → `['54000', '54100']`), Metz (`57463` → `['57000', '57050', '57070']`), `99999` → `None`.
+  - **Benchmarks reproductibles et graphiques vectoriels réels (`benchmark.py` → `results_benchmark.txt`, `plot_benchmarks.py`)** :
+    - Montée en charge ($n = 2$) : `1 000` (`0.0048 s`, $h=6$) → `39 192` (`0.2722 s`, $h=9$, `17 500` pages, remplissage `50.01%`).
+    - Impact de l'ordre $n \in \{2, 4, 8, 16, 32\}$ : hauteur $9 \to 3$, pages `17 500` $\to$ `1 093` ($16\times$ moins de pages), recherche `2.46 µs` ($n=2$) / `2.28 µs` ($n=4$) vs **`1 668.57 µs`** en recherche séquentielle linéaire (**$\approx 678\times$ plus rapide** à $n=2$, **$\approx 732\times$** à $n=4$).
+    - Génération et inspection visuelle de `Rapport/figures/perf_scaling.pdf` et `Rapport/figures/perf_orders.pdf`.
+- **Rapport LaTeX finalisé (`Rapport/main.pdf`, 30 pages)** :
+  - Chapitres 3 et 4 (Partie I en anglais) complétés avec extraits authentiques de `btree.py`/`loader.py`, logs des 10/10 tests, trace `demo.py`, tableaux et graphiques réels, et analyse critique (tri natif du CSV expliquant le taux de 50,01 % et la borne haute $h=9$, compromis RAM vs disque).
+  - Conclusion et annexes finalisées ; compilation `pdflatex` (3 passes) avec **0 erreur, 0 warning, 0 débordement (`Overfull`)** ; **inspection visuelle des 30 pages**.
+- **Présentation Beamer et guides de soutenance finalisés (`Soutenance/presentation.pdf`, 14 diapositives)** :
+  - Diapositives 7 et 8 (tests 10/10, démo réelle, graphiques vectoriels et analyse critique) et Conclusion actualisées ; compilation `pdflatex` avec **0 erreur, 0 warning, 0 débordement** ; **inspection visuelle des 14 diapositives**.
+  - `Soutenance/ORAL_ANGLAIS_PARTIE1.md` et `Soutenance/PEDAGOGIE.md` mis à jour avec les chiffres mesurés et les explications des 5 méthodes de l'Étape 2.
+- **Hygiène Git et suivi** :
+  - Fichiers temporaires LaTeX `.nav` et `.snm` retirés du suivi Git (`git rm --cached`) et exclus par `.gitignore`.
+  - `README.md`, `PLAN.md`, `TESTS.md` et `AVANCEMENT.md` synchronisés à **100 %**.
+
+**État global : PROJET CLÔTURÉ ET VÉRIFIÉ À 100 % (Partie I : 10/10 tests Python ; Partie II : 21/21 tests PostgreSQL 14 ; Rapport 30 p. et Soutenance 14 slides compilés et inspectés).**

@@ -39,9 +39,18 @@ Ce document regroupe les notions du cours mobilisées, les traces pas à pas, le
 - **Cas 3 (page interne)** : `promotion = self._inserer_recursif(page.enfants[i], cle, enregistrement)`. Si `promotion is not None`, décomposer `(cle_med, val_med, page_droite)` et insérer `cle_med` à `i`, `val_med` à `i`, et `page_droite` à **`i + 1`** (car `page_droite` contient les clés $> \text{cle\_med}$ !).
 - **Fin** : si `len(page.cles) > self.max_cles`, `return self._diviser_page(page)`, sinon `return None`.
 
-#### Méthode 4 : `inserer(self, cle, enregistrement=None)` (lignes 70–82)
+#### Méthode 4 : `inserer(self, cle, enregistrement=None)` (lignes 77–94)
 - Appelle `promotion = self._inserer_recursif(self.racine, cle, enregistrement)`.
-- Si `promotion is not None` : crée `nouvelle_racine = Page(est_feuille=False)`, place `[cle_med]`, `[val_med]`, `[self.racine, page_droite]`, et remplace `self.racine = nouvelle_racine`. C'est le **seul** endroit où la hauteur de l'arbre augmente (+1), garantissant que toutes les feuilles restent au même niveau.
+- Si `promotion is not None` : crée `nouvelle_racine = Page(est_feuille=False)`, place `[cle_med]`, `[val_med]`, `[self.racine, droite]`, et remplace `self.racine = nouvelle_racine`. C'est le **seul** endroit où la hauteur de l'arbre augmente (+1), garantissant que toutes les feuilles restent au même niveau.
+
+### 2 bis. Maîtrise des 5 méthodes d'observation et de vérification (Étape 2, lignes 162–283)
+- **`parcours_ordonne(self)`** : parcours infixe récursif (DFS) : pour chaque indice `i`, visite `page.enfants[i]`, ajoute `(page.cles[i], page.valeurs[i])`, puis visite enfin `page.enfants[-1]`. Garantit la sortie strictement triée de toutes les clés en $O(K)$.
+- **`hauteur(self)`** : retourne `0` si la racine est vide (`len(self.racine.cles) == 0`), sinon descend uniquement par `page.enfants[0]` en incrémentant `h` jusqu'à une feuille ($O(h)$, exact car toutes les feuilles sont à la même profondeur).
+- **`compter_pages(self)`** : récursion simple `1 + sum(_compter(enfant) for enfant in page.enfants)` comptant toutes les pages allouées ($O(P)$).
+- **`afficher(self)`** : parcours en largeur (BFS) niveau par niveau (`Niveau 0`, `Niveau 1`, ...) pour comparer visuellement avec les schémas du cours.
+- **`verifier_proprietes(self)`** : audit récursif complet vérifiant en un passage : (1) `len(cles) == len(valeurs)` et listes d'enregistrements non vides, (2) capacité $\le 2n$ partout et $\ge n$ hors racine, (3) ordre strict dans chaque page et respect des bornes `(borne_min, borne_max)` héritées des clés séparatrices parentes, (4) `0` enfant sur feuille et `nb_cles + 1` enfants sur page interne, (5) profondeur identique de toutes les feuilles (`len(profondeurs_feuilles) == 1`).
+
+> **Résultats réels mesurés (`results_demo.txt`, `results_benchmark.txt`)** : 10/10 tests réussis ; `39 192` enregistrements / `35 007` clés INSEE chargés en `0.237 s` ($n=2$) ; hauteur $h = 9$ (borne haute exacte) ; `17 500` pages ; remplissage `50.01%` (dû au tri croissant natif du CSV La Poste) ; recherche moyenne `2.46 µs` vs `1 668.57 µs` séquentiel ($\approx 678\times$ plus rapide).
 
 ### 3. Questions de soutenance Partie I et réponses en anglais simple
 
@@ -96,7 +105,7 @@ Ce document regroupe les notions du cours mobilisées, les traces pas à pas, le
 - **Q4 : Pourquoi la table `Poste` n'a-t-elle pas de clé étrangère `id_cse` ?**
   > *R : Parce que `id_poste → id_mandat` et `id_mandat → id_cse` ; stocker `id_cse` dans `poste` introduirait une dépendance transitive (violation de 3FN) et permettrait une anomalie où un poste pointerait vers une CSE différente de celle de son mandat.*
 - **Q5 : Comment assurez-vous la confidentialité des votes et des rapports ?**
-  > *R : Les classements sont exposés via `v_classements_publics` sans les voix ; `v_detail_votes_president` associe chaque tour au président de la CSE ; `v_rapports_candidat` et `v_rapports_membre_cse` cloisonnent l'accès aux rapports (et peuvent être couplées à des rôles PostgreSQL / Row-Level Security).*
+  > *R : Après `REVOKE ALL FROM PUBLIC`, une table technique protégée `compte_utilisateur(nom_compte_pg, id_personne)` (inaccessible aux comptes applicatifs) associe chaque compte PostgreSQL authentifié (`LOGIN NOSUPERUSER`) à sa personne. Les classements sont exposés via `v_classements_publics` sans les voix ; les vues `SECURITY BARRIER` (`v_mes_rapports_candidat`, `v_mes_rapports_membre_cse`, `v_mes_votes_president`) filtrent strictement sur `session_user` (non falsifiable par `SET ROLE` ou `SET SESSION AUTHORIZATION`), vérifié par 5 connexions `psql -U` distinctes (`T-DB19a..T-DB21b`).*
 
 ### 5. Exercices rapides pour vérifier ta maîtrise (Partie II)
 1. Réécrire la requête `b` sans `INTERSECT` (en utilisant `EXISTS` ou `GROUP BY ... HAVING`).

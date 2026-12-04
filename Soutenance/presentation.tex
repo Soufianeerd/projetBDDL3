@@ -13,9 +13,9 @@
 \usepackage{amsmath}
 
 \title[Database Project -- L3 MIAGE]{Database Project Defense}
-\subtitle{Part I: B-Tree Indexing (English) \;\textbar\; Partie II : Base de données CSE (Français)}
+\subtitle{Part I: B-Tree Indexing (English)\texorpdfstring{\;\textbar\;}{ | }Partie II : Base de données CSE (Français)}
 \author{Soufiane EL RHADI}
-\institute[Université de Lorraine]{Université de Lorraine -- L3 MIAGE 2026--2027\\Supervisors: Pr K. Smaïli \& A. Laggoun}
+\institute[Université de Lorraine]{Université de Lorraine -- L3 MIAGE 2026--2027\texorpdfstring{\\}{ - }Supervisors: Pr K. Smaïli \& A. Laggoun}
 \date{December 2026}
 
 \begin{document}
@@ -139,17 +139,58 @@
   \end{enumerate}
 \end{frame}
 
-\begin{frame}{Part I -- Verification, Benchmarks and Live Demo}
-  \begin{block}{Prepared Automated Verification}
+\begin{frame}{Part I -- Automated Tests \& Real Dataset Validation}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{10 / 10 Automated Unit Tests Passed}
+        \begin{itemize}
+          \item \texttt{test\_btree\_etape1.py}: \textbf{6 / 6 OK} (0.001\,s) -- empty tree, root split, exact course trace (\texttt{O}, \texttt{S}, \texttt{W}), duplicates.
+          \item \texttt{test\_btree\_complet.py}: \textbf{4 / 4 OK} (0.358\,s) -- cascading splits, 39\,192 rows, invariant checker, 500-row CSV cross-check.
+        \end{itemize}
+      \end{block}
+      \begin{block}{Course Trace (\textit{Cours1-39.pdf}, slides 18--24)}
+        \scriptsize
+        \texttt{Niveau 0: ['R']}\\
+        \texttt{Niveau 1: ['G','M'] | ['U','X']}\\
+        \texttt{Niveau 2: 6 leaves} $\Rightarrow$ $h=3$, 9 pages, \textbf{0 errors}.
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{exampleblock}{Full Dataset Demo ($n = 2$, \texttt{demo.py})}
+        \begin{itemize}
+          \item \textbf{39\,192 records} / \textbf{35\,007 INSEE keys}
+          \item Load time: \textbf{0.237\,s}
+          \item Height: \textbf{$h = 9$} (bounds: $[7, 9]$)
+          \item Pages: \textbf{17\,500} \;|\; Invariants: \textbf{0 errors}
+          \item \texttt{54395} (Nancy) $\to$ \texttt{['54000','54100']}
+          \item \texttt{57463} (Metz) $\to$ \texttt{['57000','57050','57070']}
+          \item \texttt{99999} $\to$ \texttt{None}
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Part I -- Benchmarks \& Performance Analysis}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=0.92\textwidth]{../Rapport/figures/perf_scaling.pdf}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=0.92\textwidth]{../Rapport/figures/perf_orders.pdf}
+    \end{column}
+  \end{columns}
+  \vspace{0.08cm}
+  \begin{block}{Key Experimental Takeaways (Python 3.15.2, Darwin \texttt{arm64})}
+    \scriptsize
     \begin{itemize}
-      \item \texttt{test\_btree\_etape1.py}: empty tree, root split, exact course trace (\textit{Cours1-39.pdf} slides 18--24: \texttt{O}, \texttt{S}, \texttt{W}), duplicate keys.
-      \item \texttt{test\_btree\_complet.py}: cascading splits, all 39\,192 records (35\,007 keys), full invariant checker, random 500-row CSV cross-check.
-      \item \texttt{benchmark.py}: scaling (1k $\to$ 39\,192 at $n=2$), orders $n \in \{2, 4, 8, 16, 32\}$, linear scan comparison.
+      \item \textbf{$\approx 678\times$ speedup vs.\ sequential scan:} \textbf{2.46\,$\mu$s} at $n=2$ (and \textbf{2.28\,$\mu$s}, $\approx 732\times$, at $n=4$) vs.\ \textbf{1\,668.57\,$\mu$s} linear scan.
+      \item \textbf{50.01\% fill factor \& upper-bound $h=9$:} CSV arrives pre-sorted by INSEE code $\Rightarrow$ rightmost-leaf splits converge to theoretical minimum occupancy ($n / 2n = 50\%$).
+      \item \textbf{RAM vs.\ disk trade-off ($n=2 \to 32$):} pages drop $16\times$ ($17\,500 \to 1\,093$, $h: 9 \to 3$, major disk I/O win), while in-page linear scan raises Python RAM lookup latency at $n=32$ (4.10\,$\mu$s).
     \end{itemize}
   \end{block}
-  \begin{alertblock}{Execution Results (Pending Personal Implementation)}
-    \textit{Authentic test outputs, real benchmark table, and terminal screenshots will be inserted here once \texttt{btree.py} and \texttt{loader.py} are completed and validated.}
-  \end{alertblock}
 \end{frame}
 
 % ======================================================================
@@ -244,8 +285,8 @@
 \selectlanguage{english}
 \begin{frame}{Conclusion \& Questions}
   \begin{itemize}
-    \item \textbf{Part I (B-Tree):} authentic 39\,192-record dataset ready, course-compliant design and automated test/benchmark suites prepared; personal Python implementation and final measurements in progress.
-    \item \textbf{Part II (CSE Database):} fully modeled (16 entities, 26 associations, 22 business relations + 1 security table), implemented in PostgreSQL~14.17, verified by 21/21 automated tests and all 7 queries.
+    \item \textbf{Part I (B-Tree, English):} all 9 \texttt{BArbre} methods and CSV loader completed and verified by \textbf{10/10 automated tests}; 39\,192 records (35\,007 keys) indexed in 0.237\,s ($h=9$, 17\,500 pages, 0 invariant errors, \textbf{2.46\,$\mu$s} lookup = \textbf{$\approx 678\times$ faster} than sequential scan).
+    \item \textbf{Part II (CSE Database, French):} fully modeled (16 entities, 26 associations, 22 business relations + 1 security table), deployed in PostgreSQL~14.17, verified by \textbf{21/21 automated tests} (real \texttt{session\_user} anti-spoofing) and all \textbf{7 SQL queries}.
   \end{itemize}
   \vfill
   \centering

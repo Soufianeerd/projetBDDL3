@@ -1,11 +1,118 @@
 \chapter{Tests, Results and Performance Analysis}
 
-\section{Prepared Test Suites}
-Two automated \texttt{unittest} suites are ready to validate the personal implementation:
+\section{Automated Unit Test Validation (10 / 10 Passed)}
+Both \texttt{unittest} suites were executed verbatim without weakening any assertion on Python~3.15.2 (macOS, Darwin \texttt{arm64}). All \textbf{10 automated tests} passed (\texttt{Partie-1-B-Arbre/results\_tests\_etape1.txt} and \texttt{results\_tests\_complet.txt}):
 \begin{itemize}
-  \item \texttt{Partie-1-B-Arbre/tests/test\_btree\_etape1.py}: empty tree, first insertion, non-full insertion, root split, exact reproduction of the course walkthrough (\textit{Cours1-39.pdf}, slides 18--24: insertions of \texttt{O}, \texttt{S}, and \texttt{W}), and duplicate keys.
-  \item \texttt{Partie-1-B-Arbre/tests/test\_btree\_complet.py}: cascading splits (height $\ge 3$), existing/missing lookups across all levels, full ingestion of all 39\,192 records, structural B-tree invariant verification, and data-integrity cross-checking against the CSV source.
+  \item \textbf{Stage 1 (\texttt{test\_btree\_etape1.py} -- 6/6 OK in 0.001\,s):} empty tree, single insertion/lookup, sorted non-full insertion, first root split, exact reproduction of the course walkthrough (\textit{Cours1-39.pdf}, slides 18--24: insertions of \texttt{O}, \texttt{S}, and \texttt{W}), and duplicate keys (Decision~D-03).
+  \item \textbf{Full Suite (\texttt{test\_btree\_complet.py} -- 4/4 OK in 0.358\,s):} empty-tree observation metrics, cascading splits on 500 shuffled keys (height $\ge 3$, 0 invariant errors), multi-level duplicate key retention, and full ingestion of all \textbf{39\,192 real CSV rows} (\textbf{35\,007 distinct keys}), verifying strict ordering, all B-tree invariants, Nancy (\texttt{54395}) / Metz (\texttt{57463}) lookups, and a 500-row random cross-check against the source CSV.
 \end{itemize}
 
-\section{Execution Results and Benchmarks}
-\textit{[Pending real execution -- Authentic unit test outputs, performance benchmark tables produced by \texttt{Partie-1-B-Arbre/benchmark.py} (for $n \in \{2, 4, 8, 16, 32\}$ and volumes from 1\,000 to 39\,192 records), and verified execution screenshots will be added here immediately after validating \texttt{btree.py}.]}
+\begin{lstlisting}[numbers=none,caption={Authentic execution log of both Python unit test suites.}]
+$ python3 Partie-1-B-Arbre/tests/test_btree_etape1.py
+test_01_arbre_vide ... ok
+test_02_premiere_insertion_et_recherche ... ok
+test_03_insertion_page_non_pleine_ordre_maintenu ... ok
+test_04_division_racine_premier_debordement ... ok
+test_05_exemple_exact_du_cours_slides_18_a_24 ... ok
+test_06_cles_dupliquees ... ok
+Ran 6 tests in 0.001s  --  OK
+
+$ python3 Partie-1-B-Arbre/tests/test_btree_complet.py
+test_01_arbre_vide_observations ... ok
+test_02_divisions_successives_et_invariants ... ok
+test_03_cles_dupliquees_dans_arbre_multi_niveaux ... ok
+test_04_dataset_39192_enregistrements_equilibrage_et_integrite ... ok
+Ran 4 tests in 0.358s  --  OK
+\end{lstlisting}
+
+\section{Course Walkthrough and Real Dataset Demonstration}
+Running \texttt{python3 Partie-1-B-Arbre/demo.py} reproduces the exact three-step course diagram (\textit{Cours1-39.pdf}, slides 18--24) and loads the entire 39\,192-record dataset (\texttt{Partie-1-B-Arbre/results\_demo.txt}):
+
+\begin{lstlisting}[numbers=none,caption={Authentic output of \texttt{Partie-1-B-Arbre/demo.py} (excerpts from \texttt{results\_demo.txt}).}]
+=== 1. Trace exacte du cours (Cours1-39.pdf, slides 18-24, n = 2) ===
+-- Apres ajout de 'O' (slide 19 : feuille non pleine) --
+Niveau 0 : ['G', 'M', 'U']
+Niveau 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
+-- Apres ajout de 'S' (slides 20-22 : division feuille, mediane R remonte) --
+Niveau 0 : ['G', 'M', 'R', 'U']
+Niveau 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'X', 'Y', 'Z']
+-- Apres ajout de 'W' (slides 23-24 : division racine, nouvelle racine [R]) --
+Niveau 0 : ['R']
+Niveau 1 : ['G', 'M'] | ['U', 'X']
+Niveau 2 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'W'] | ['Y', 'Z']
+Proprietes valides : True (erreurs=0) | Hauteur=3 | Pages=9
+
+=== 2. Chargement complet du dataset public (codes_postaux_france.csv, n = 2) ===
+Enregistrements inseres  : 39192
+Cles INSEE distinctes    : 35007
+Enregistrements verifies : 39192 (parcours ordonne strictement trie)
+Temps de chargement      : 0.2370 s
+Hauteur du B-arbre       : 9
+Nombre total de pages    : 17500
+Invariants B-arbre       : True (erreurs=0)
+
+=== 3. Recherches de demonstration ===
+  rechercher('54395') [Nancy] -> 2 enregistrement(s) : NANCY, CP=['54000', '54100']
+  rechercher('57463') [Metz]  -> 3 enregistrement(s) : METZ, CP=['57000', '57050', '57070']
+  rechercher('99999') [Cle inexistante] -> None (introuvable)
+\end{lstlisting}
+
+\section{Experimental Benchmarks}
+Reproducible measurements were collected via \texttt{python3 Partie-1-B-Arbre/benchmark.py} (\texttt{results\_benchmark.txt}, Python~3.15.2, Darwin \texttt{arm64}) and plotted directly into vector figures via \texttt{plot\_benchmarks.py}.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Scaling benchmark at course order $n = 2$ (max $2n = 4$ keys/page).}
+  \begin{tabular}{rrrrrrc}
+    \toprule
+    \textbf{Records} & \textbf{Distinct Keys} & \textbf{Height $h$} & \textbf{Pages} & \textbf{Fill (\%)} & \textbf{Insert Time (s)} & \textbf{Valid} \\
+    \midrule
+    1\,000 & 911 & 6 & 453 & 50.28\% & 0.0048 & \texttt{True} \\
+    5\,000 & 4\,513 & 8 & 2\,254 & 50.06\% & 0.0279 & \texttt{True} \\
+    10\,000 & 8\,921 & 8 & 4\,458 & 50.03\% & 0.0556 & \texttt{True} \\
+    20\,000 & 17\,822 & 9 & 8\,909 & 50.01\% & 0.1146 & \texttt{True} \\
+    \textbf{39\,192} & \textbf{35\,007} & \textbf{9} & \textbf{17\,500} & \textbf{50.01\%} & \textbf{0.2722} & \texttt{True} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/perf_scaling.pdf}
+  \caption{Measured insertion time and tree height versus dataset size ($n = 2$).}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Impact of B-tree order $n$ on the full dataset (39\,192 records, 35\,007 distinct keys; lookup averaged over 2\,000 existing and 2\,000 missing keys $\times$ 5 repetitions).}
+  \begin{tabular}{rrrrrrrr}
+    \toprule
+    \textbf{$n$} & \textbf{$2n$} & \textbf{Height $h$} & \textbf{Pages} & \textbf{Fill (\%)} & \textbf{Insert (s)} & \textbf{Hit ($\mu$s)} & \textbf{Miss ($\mu$s)} \\
+    \midrule
+    2 & 4 & 9 & 17\,500 & 50.01\% & 0.2370 & 2.46 & 2.68 \\
+    4 & 8 & 7 & 8\,751 & 50.00\% & 0.2844 & 2.28 & 2.84 \\
+    8 & 16 & 5 & 4\,375 & 50.01\% & 0.2518 & 2.33 & 3.76 \\
+    16 & 32 & 4 & 2\,188 & 50.00\% & 0.3005 & 2.82 & 4.74 \\
+    32 & 64 & 3 & 1\,093 & 50.04\% & 0.4350 & 4.10 & 8.96 \\
+    \midrule
+    \multicolumn{6}{l}{\textbf{Baseline: linear sequential scan (200 keys)}} & \multicolumn{2}{r}{\textbf{1\,668.57\,$\mu$s}} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/perf_orders.pdf}
+  \caption{Measured lookup latency ($\mu$s), tree height, and page count by B-tree order $n$.}
+\end{figure}
+
+\section{Critical Performance Analysis}
+Four key lessons emerge from the real measurements:
+\begin{enumerate}
+  \item \textbf{Exact match with theoretical height bounds:} At $n = 2$ and $K = 35\,007$, the measured height is $h = 9$, matching the theoretical upper bound $1 + \lfloor \log_3(35\,008 / 2) \rfloor = 9$ derived in Chapter~2. Going from 1\,000 to 39\,192 records ($39\times$ more data) increases height by only 3 levels ($6 \to 9$), confirming logarithmic scaling.
+  \item \textbf{Why fill factor converges to 50.01\% across all orders:} Inspection of \texttt{codes\_postaux\_france.csv} reveals that La Poste delivers the file pre-sorted in ascending INSEE order (\texttt{01001} $\to$ \texttt{98833}). Under sequential sorted insertions, every split occurs on the rightmost leaf, leaving the left page permanently at the exact minimum of $n$ keys ($50\%$ occupancy) while new keys continue filling the right page. This textbook worst-case fill behavior explains both the $50.01\%$ average fill factor and why $h$ reaches its upper bound~9 (whereas random insertion order yields $\approx 69\%$ occupancy and lower height).
+  \item \textbf{Massive speedup over sequential scan:} Average lookup latency at $n = 2$ is \textbf{2.46\,$\mu$s} versus \textbf{1\,668.57\,$\mu$s} for linear scan---\textbf{roughly $678\times$ faster} (and up to \textbf{$732\times$ faster} at $n = 4$ with 2.28\,$\mu$s).
+  \item \textbf{In-memory vs.\ disk-based trade-off when varying $n$:} Increasing $n$ from 2 to 32 shrinks tree height from $9$ to $3$ and page count by $16\times$ ($17\,500 \to 1\,093$), which dramatically cuts disk I/O in a real DBMS. In our pure-Python in-memory implementation, however, each page is scanned linearly (\texttt{while cle > page.cles[i]}), so larger pages raise per-node CPU comparisons: latency hits its RAM optimum at $n = 4$ (2.28\,$\mu$s) and increases to 4.10\,$\mu$s (hit) / 8.96\,$\mu$s (miss) at $n = 32$. Replacing in-page linear scan with binary search (\texttt{bisect}) or paging nodes on disk shifts the optimum toward large orders ($n \ge 100$), matching PostgreSQL's 8\,KB B-tree pages.
+\end{enumerate}

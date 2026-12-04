@@ -1,19 +1,125 @@
 \chapter{Algorithm Design and Implementation}
 
-\section{Data Structures}
-The implementation uses standard Python~3 without external frameworks in \texttt{Partie-1-B-Arbre/btree.py} and \texttt{Partie-1-B-Arbre/loader.py}:
+\section{Architecture and Data Structures}
+The implementation uses standard Python~3 (zero external dependencies) across two modules:
 \begin{itemize}
-  \item \texttt{Page(est\_feuille)}: attributes \texttt{est\_feuille}, \texttt{cles}, \texttt{valeurs}, \texttt{enfants}.
-  \item \texttt{BArbre(ordre=2)}: attributes \texttt{ordre} ($n$), \texttt{max\_cles} ($2n$), \texttt{racine}.
+  \item \texttt{Partie-1-B-Arbre/btree.py}: classes \texttt{Page} and \texttt{BArbre} implementing all nine required operations (search, insertion, recursive descent, post-overflow split, ordered traversal, height, page count, level-by-level display, and full structural invariant verification).
+  \item \texttt{Partie-1-B-Arbre/loader.py}: function \texttt{charger\_csv} reading \texttt{codes\_postaux\_france.csv} (\texttt{cp1252}, delimiter \texttt{;}) and indexing all 39\,192 rows by \texttt{\#Code\_commune\_INSEE}.
 \end{itemize}
 
-\section{Core Algorithms}
-\begin{enumerate}
-  \item \texttt{rechercher(cle)}: descends iteratively from \texttt{self.racine}, scanning \texttt{page.cles} in order, returning \texttt{page.valeurs[i]} on match, \texttt{None} on a leaf miss, or following \texttt{page.enfants[i]}.
-  \item \texttt{\_diviser\_page(page)}: splits a page of $2n+1$ keys at \texttt{milieu = self.ordre}, retaining \texttt{[:milieu]} on the left and moving \texttt{[milieu+1:]} to a new right page (and splitting \texttt{enfants} at \texttt{milieu + 1} for internal pages).
-  \item \texttt{\_inserer\_recursif(page, cle, enregistrement)}: appends to \texttt{page.valeurs[i]} on duplicate key; otherwise inserts into a leaf or recurses into \texttt{page.enfants[i]}, inserts any promoted median at \texttt{i} (with its right child at \texttt{i+1}), and calls \texttt{\_diviser\_page(page)} if \texttt{len(page.cles) > self.max\_cles}.
-  \item \texttt{inserer(cle, enregistrement)}: invokes \texttt{\_inserer\_recursif} on \texttt{self.racine} and allocates a new root if a split propagates to the top.
-\end{enumerate}
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Direct correspondence between the course C++ structure (\textit{Cours1-39.pdf}, slide~39) and \texttt{Page} in Python.}
+  \begin{tabular}{llp{5.6cm}}
+    \toprule
+    \textbf{Course C++ field (slide~39)} & \textbf{Python attribute (\texttt{Page})} & \textbf{Role} \\
+    \midrule
+    \texttt{pt0} & \texttt{enfants[0]} & Leftmost child pointer ($< k_0$) \\
+    \texttt{tab\_cellules[i].cle} & \texttt{cles[i]} & Strictly ascending keys ($k_0 < \dots < k_{x-1}$) \\
+    \texttt{tab\_cellules[i].pt} & \texttt{enfants[i + 1]} & Subtree with keys strictly greater than $k_i$ \\
+    \textit{(Decision D-01 / D-03)} & \texttt{valeurs[i]} & List of CSV record dicts attached to \texttt{cles[i]} \\
+    \textit{(Leaf flag)} & \texttt{est\_feuille} & Distinguishes leaf pages (\texttt{enfants == []}) from internal pages \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-\section{Personal Implementation Status}
-\textit{[Personal implementation in progress -- In accordance with the specification requiring line-by-line personal authorship of the B-tree program, verified code excerpts from \texttt{btree.py} and \texttt{loader.py} will be inserted here once implemented and validated by the test suites.]}
+\section{Core Algorithms (Search, Insertion, and Post-Overflow Split)}
+All four core methods directly implement the bottom-up post-overflow convention taught in \textit{Cours1-39.pdf} (slides 16--24) with order $n$ (\texttt{self.ordre}) and maximum capacity $2n$ (\texttt{self.max\_cles}).
+
+\subsection{Iterative Search (\texttt{rechercher})}
+Starting from \texttt{self.racine}, \texttt{rechercher} locates the first index \texttt{i} with \texttt{cle <= page.cles[i]}. If \texttt{page.cles[i] == cle}, it returns the full list of records \texttt{page.valeurs[i]}; if \texttt{page} is a leaf, the key is absent (\texttt{None}); otherwise descent continues in \texttt{page.enfants[i]}. Complexity is $O(h \cdot n) = O(\log_{n+1} K)$ page accesses.
+
+\begin{lstlisting}[language=Python,caption={Iterative search in \texttt{Partie-1-B-Arbre/btree.py}.}]
+def rechercher(self, cle: Any) -> list[Any] | None:
+    page = self.racine
+    while True:
+        i = 0
+        while i < len(page.cles) and cle > page.cles[i]:
+            i += 1
+        if i < len(page.cles) and page.cles[i] == cle:
+            return page.valeurs[i]
+        if page.est_feuille:
+            return None
+        page = page.enfants[i]
+\end{lstlisting}
+
+\subsection{Bottom-Up Insertion and Post-Overflow Split (\texttt{inserer}, \texttt{\_inserer\_recursif}, \texttt{\_diviser\_page})}
+Insertion descends recursively to the target leaf. Under Decision~D-03, an already-present key appends its record to \texttt{page.valeurs[i]} without creating duplicate keys. Whenever a page reaches $2n + 1$ keys (\texttt{len(page.cles) > self.max\_cles}), \texttt{\_diviser\_page} promotes the median key at index \texttt{milieu = self.ordre} ($n$) and splits both keys/values and child pointers symmetrically. Tree height increases by $+1$ exclusively when a split propagates all the way to \texttt{self.racine}.
+
+\begin{lstlisting}[language=Python,caption={Bottom-up insertion and post-overflow split in \texttt{Partie-1-B-Arbre/btree.py}.}]
+def inserer(self, cle: Any, enregistrement: Any = None) -> None:
+    promotion = self._inserer_recursif(self.racine, cle, enregistrement)
+    if promotion is not None:
+        cle_med, val_med, droite = promotion
+        nouvelle_racine = Page(est_feuille=False)
+        nouvelle_racine.cles = [cle_med]
+        nouvelle_racine.valeurs = [val_med]
+        nouvelle_racine.enfants = [self.racine, droite]
+        self.racine = nouvelle_racine
+
+def _inserer_recursif(self, page: Page, cle: Any, enregistrement: Any):
+    i = 0
+    while i < len(page.cles) and cle > page.cles[i]:
+        i += 1
+    if i < len(page.cles) and page.cles[i] == cle:
+        page.valeurs[i].append(enregistrement)
+        return None
+    if page.est_feuille:
+        page.cles.insert(i, cle)
+        page.valeurs.insert(i, [enregistrement])
+    else:
+        promotion = self._inserer_recursif(page.enfants[i], cle, enregistrement)
+        if promotion is not None:
+            cle_med, val_med, droite = promotion
+            page.cles.insert(i, cle_med)
+            page.valeurs.insert(i, val_med)
+            page.enfants.insert(i + 1, droite)
+    if len(page.cles) > self.max_cles:
+        return self._diviser_page(page)
+    return None
+
+def _diviser_page(self, page: Page) -> tuple[Any, list[Any], Page]:
+    milieu = self.ordre
+    cle_mediane = page.cles[milieu]
+    valeurs_mediane = page.valeurs[milieu]
+    droite = Page(est_feuille=page.est_feuille)
+    droite.cles = page.cles[milieu + 1:]
+    droite.valeurs = page.valeurs[milieu + 1:]
+    page.cles = page.cles[:milieu]
+    page.valeurs = page.valeurs[:milieu]
+    if not page.est_feuille:
+        droite.enfants = page.enfants[milieu + 1:]
+        page.enfants = page.enfants[:milieu + 1]
+    return cle_mediane, valeurs_mediane, droite
+\end{lstlisting}
+
+\section{Observation, Verification, and CSV Ingestion}
+Five complementary methods complete \texttt{BArbre} and enable automated invariant auditing:
+\begin{itemize}
+  \item \texttt{parcours\_ordonne()}: in-order DFS visiting \texttt{enfants[i]}, \texttt{(cles[i], valeurs[i])}, and finally \texttt{enfants[-1]} ($O(K)$ time), producing all distinct keys in strictly ascending order.
+  \item \texttt{hauteur()}: returns \texttt{0} for an empty root; otherwise descends along \texttt{enfants[0]} in $O(h)$ time (valid because all leaves share the exact same depth).
+  \item \texttt{compter\_pages()}: recursively counts all allocated \texttt{Page} objects ($O(P)$).
+  \item \texttt{afficher()}: level-by-level breadth-first printout (\texttt{Niveau 0}, \texttt{Niveau 1}, \dots) directly matching the course trace diagrams.
+  \item \texttt{verifier\_proprietes()}: recursively checks every structural invariant simultaneously---capacity ($\le 2n$, $\ge n$ outside root), strict key ordering inside pages, interval bounds $(\text{borne\_min}, \text{borne\_max})$ across subtrees, exact child count ($x+1$ for internal pages, $0$ for leaves), non-empty record lists, and uniform leaf depth (\texttt{len(profondeurs\_feuilles) == 1}).
+\end{itemize}
+
+\begin{lstlisting}[language=Python,caption={CSV ingestion in \texttt{Partie-1-B-Arbre/loader.py}.}]
+def charger_csv(
+    chemin: str | Path = CHEMIN_CSV_DEFAUT,
+    colonne_cle: str = "#Code_commune_INSEE",
+    ordre: int = 2,
+    limite: int | None = None,
+) -> tuple[BArbre, int]:
+    arbre = BArbre(ordre=ordre)
+    nb_lignes = 0
+    with open(chemin, encoding="cp1252", newline="") as fichier:
+        lecteur = csv.DictReader(fichier, delimiter=";")
+        for enregistrement in lecteur:
+            if limite is not None and nb_lignes >= limite:
+                break
+            cle = enregistrement[colonne_cle].strip()
+            arbre.inserer(cle, enregistrement)
+            nb_lignes += 1
+    return arbre, nb_lignes
+\end{lstlisting}
