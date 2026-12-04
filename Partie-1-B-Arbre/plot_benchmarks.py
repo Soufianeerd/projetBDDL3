@@ -137,10 +137,10 @@ def build_scaling_tex(scaling: list[dict]) -> str:
 \begin{{document}}
 \centering
 \begin{{tikzpicture}}[x=1cm,y=1cm,font=\sffamily\footnotesize]
-  \node[font=\sffamily\bfseries] at (6.0,6.65) {{Insertion Time and Tree Height vs. Dataset Size ($n = 2$, max 4 keys/page)}};
+  \node[font=\sffamily\bfseries] at (6.0,6.65) {{Temps d'insertion et hauteur selon le volume ($n = 2$, max 4 cl\'es/page)}};
 {"".join(grid_lines)}{"".join(xticks)}  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0 + x_span + 0.45:.2f},{y0:.2f});
-  \node[font=\sffamily\footnotesize] at (6.0,0.35) {{Dataset size (number of records)}};
-  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{Time (s)}};
+  \node[font=\sffamily\footnotesize] at (6.0,0.35) {{Taille du jeu de donn\'ees (nombre d'enregistrements)}};
+  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{Temps (s)}};
   \draw[blue!75!black,very thick] {poly};
 {"".join(points)}\end{{tikzpicture}}
 \end{{document}}
@@ -178,7 +178,7 @@ def build_orders_tex(orders: list[dict], linear_us: float) -> str:
     lin_fmt = f"{linear_us:,.2f}".replace(",", "\\,")
     baseline_note = (
         f"  \\node[right,font=\\scriptsize,text=gray!45!black] at (1.65,4.45) "
-        f"{{Baseline sequential scan: {lin_fmt}\\,$\\mu$s ($\\approx {speedup}\\times$ slower at $n=2$)}};\n"
+        f"{{Balayage s\\'equentiel lin\\'eaire : {lin_fmt}\\,$\\mu$s ($\\approx {speedup}\\times$ plus lent \\`a $n=2$)}};\n"
         if linear_us > 0
         else ""
     )
@@ -192,13 +192,13 @@ def build_orders_tex(orders: list[dict], linear_us: float) -> str:
 \begin{{document}}
 \centering
 \begin{{tikzpicture}}[x=1cm,y=1cm,font=\sffamily\footnotesize]
-  \node[font=\sffamily\bfseries] at (6.45,6.85) {{Average Lookup Time ($\mu$s), Height, and Pages by Order $n$ (39\,192 records)}};
+  \node[font=\sffamily\bfseries] at (6.45,6.85) {{Temps moyen de recherche ($\mu$s), hauteur et pages selon l'ordre $n$ (39\,192 lignes)}};
 {"".join(grid_lines)}  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- (11.95,{y0:.2f});
-  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{$\mu$s / lookup}};
+  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{$\mu$s / recherche}};
 {"".join(bars)}  \fill[teal!70!black] (1.65,5.25) rectangle (2.00,5.50);
-  \node[right,font=\scriptsize] at (2.08,5.375) {{Existing key (avg 2\,000 keys)}};
+  \node[right,font=\scriptsize] at (2.08,5.375) {{Cl\'e existante (moyenne sur 2\,000 cl\'es)}};
   \fill[orange!85!black] (1.65,4.82) rectangle (2.00,5.07);
-  \node[right,font=\scriptsize] at (2.08,4.945) {{Missing key (avg 2\,000 keys)}};
+  \node[right,font=\scriptsize] at (2.08,4.945) {{Cl\'e absente (moyenne sur 2\,000 cl\'es)}};
 {baseline_note}\end{{tikzpicture}}
 \end{{document}}
 """

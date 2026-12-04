@@ -1,46 +1,49 @@
 \chapter{Analyse des besoins et règles de gestion}
 
 \section{Contexte du système d'information}
-Une commission de spécialistes (CSE) est l'instance universitaire chargée du recrutement des enseignants-chercheurs pour trois types de postes : attaché temporaire d'enseignement et de recherche (\textbf{ATER}), maître de conférences (\textbf{MC}) et professeur des universités (\textbf{PR}). Le système d'information doit assurer le suivi complet de tous les recrutements de France, toutes disciplines confondues (sections CNU), depuis la candidature jusqu'au classement final, avec une conservation des données intermédiaires et finales sur \textbf{12 ans}.
+Une commission de spécialistes (CSE) est l'instance universitaire chargée du recrutement des enseignants-chercheurs pour trois catégories de postes : attaché temporaire d'enseignement et de recherche (\textbf{ATER}), maître de conférences (\textbf{MC}) et professeur des universités (\textbf{PR}).
 
-\section{Règles de gestion identifiées}
-L'analyse exhaustive de l'énoncé (pages 1 à 4) a permis d'établir vingt règles de gestion regroupées en cinq domaines :
+L'objectif de cette seconde partie est de concevoir et d'implémenter une base de données permettant de suivre l'ensemble des recrutements menés en France, toutes disciplines confondues (sections CNU), depuis le dépôt d'une candidature jusqu'au classement final et à l'affectation sur le poste, tout en conservant l'historique complet pendant \textbf{12 ans}.
 
-\begin{longtable}{p{1.6cm}p{13.4cm}}
-\toprule
-\textbf{Code} & \textbf{Règle de gestion} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Code} & \textbf{Règle de gestion (suite)} \\
-\midrule
-\endhead
-RG-01 & Une personne physique (candidat, membre de CSE, auteur) est modélisée une seule fois sans duplication d'identité. \\
-RG-02 & Un MC ou un CR peut cumuler la qualité de membre de CSE et celle de candidat sur un poste de PR (\S 2.1). \\
-RG-03 & Une même personne peut siéger simultanément dans plusieurs CSE (\S 3.3, requête \texttt{e}). \\
-RG-04 & Le rattachement d'une personne à son établissement d'origine permet d'identifier les membres extérieurs à l'université de la CSE (\S 3.1). \\
-RG-05 & Chaque discipline est identifiée par son numéro de section CNU (\S 2.2). \\
-RG-06 & La qualification CNU est valable \textbf{4 ans} dans une section CNU et permet de candidater devant toute CSE de cette discipline en France (\S 2.2). \\
-RG-07 & Conditions de diplôme (\S 2.1) : doctorat en cours pour \texttt{ATER}, doctorat obtenu dans la discipline pour \texttt{MC}, HDR obtenue dans la discipline pour \texttt{PR}. \\
-RG-08 & Le dossier (CV) référence les publications internationales (revues/congrès), les enseignements et les charges administratives du candidat (\S 2.3). \\
-RG-09 & Une CSE relève d'une université et d'une section CNU ; elle est élue pour un mandat de \textbf{4 ans} (\S 3.1). \\
-RG-10 & Une CSE ordinaire compte \textbf{24 membres titulaires} : 12 \texttt{PR}/\texttt{DR} et 12 \texttt{MC}/\texttt{CR}, ne pouvant être uniquement des \texttt{DR}/\texttt{CR}, et incluant des extérieurs (\S 3.1). \\
-RG-11 & \textbf{Formation restreinte PR} : pour les postes de \texttt{PR}, seuls les 12 \texttt{PR}/\texttt{DR} recrutent (rapports, auditions, votes plafonnés à 12 voix) (\S 3.1). \\
-RG-12 & Le bureau comporte un Président (\texttt{PR}), un Vice-président (\texttt{PR}) et un Assesseur (\texttt{MC}), tous titulaires (\S 3.2). \\
-RG-13 & Chaque titulaire peut avoir un suppléant de \textbf{même collège} (\texttt{PR}/\texttt{DR} ou \texttt{MC}/\texttt{CR}) ; le suppléant assiste aux réunions et présente les rapports du titulaire en son absence (\S 3.3). \\
-RG-14 & Lors d'une campagne, une CSE traite plusieurs postes en trois réunions : \texttt{Preselection}, \texttt{Audition}, \texttt{SelectionClassement} (\S 4). \\
-RG-15 & Les présences, absences et la qualité en audition (\texttt{MembreAudition} ou \texttt{AuditeurLibre}) sont enregistrées (\S 3.3, \S 4.2). \\
-RG-16 & Présélection : exactement \textbf{2 rapporteurs} par dossier ; un double avis négatif exclut définitivement le candidat de l'audition (\S 4.1). \\
-RG-17 & Audition : exposé de 20 minutes suivi de questions ; avis d'audition enregistré (\S 4.2). \\
-RG-18 & Sélection et classement : conservation du nombre de voix de chaque candidat à chaque tour de vote ; au plus \textbf{5 candidats classés} par poste (affectation en cascade en cas de refus) (\S 4.3). \\
-RG-19 & Conservation obligatoire des résultats intermédiaires et finaux pendant \textbf{12 ans} (\S 5). \\
-RG-20 & Confidentialité (\S 5) : classements publics ; détail des votes réservé au président de CSE ; rapports consultables par le candidat concerné et par les membres de la CSE ; statistiques globales. \\
-\bottomrule
-\end{longtable}
+\section{Règles de gestion principales}
+L'étude du cahier des charges a permis de dégager vingt règles de gestion réparties en quatre grands thèmes.
 
-\section{Hypothèses techniques explicites}
-Deux points non tranchés dans l'énoncé ont fait l'objet d'hypothèses documentées :
+\subsection*{Personnes, grades et candidatures}
 \begin{itemize}
-  \item \textbf{Qualification CNU pour les ATER :} conformément à la réglementation universitaire, l'éligibilité \texttt{ATER} exige un doctorat en cours (\texttt{StatutDiplome = 'EnCours'}) sans bloquer sur une qualification CNU (obligatoire pour \texttt{MC} et \texttt{PR}).
-  \item \textbf{Sens des requêtes \texttt{a} et \texttt{b} :} conformément au \S 2.1, « les maîtres de conférences qui se présentent à Nancy [et à Paris] » désigne les personnes de corps actuel \texttt{MC} qui déposent une candidature à Nancy (resp. Nancy et Paris), par exemple sur un poste de \texttt{PR}.
+  \item Chaque personne physique (candidat, membre de CSE ou auteur de publication) est enregistrée une seule fois afin d'éviter toute duplication d'identité, et son évolution de grade (\texttt{MC}, \texttt{PR}, \texttt{DR}, \texttt{CR}, doctorant) est historisée dans le temps.
+  \item Un maître de conférences ou un chargé de recherche peut siéger dans une CSE tout en étant candidat à un poste de professeur des universités ; une même personne peut également appartenir simultanément à plusieurs CSE.
+  \item Le rattachement d'une personne à son université d'origine permet de distinguer automatiquement les membres internes et extérieurs d'une commission.
+  \item Chaque discipline est identifiée par son numéro de section CNU. La qualification CNU est valable \textbf{4 ans} dans une section donnée et autorise à candidater devant toute CSE de cette discipline en France.
+  \item Les conditions de diplôme dépendent du poste visé : doctorat en cours avec date prévisionnelle de soutenance pour un poste d'\texttt{ATER}, doctorat obtenu dans la discipline pour un poste de \texttt{MC}, et habilitation à diriger des recherches (HDR) dans la discipline pour un poste de \texttt{PR}.
+  \item Le dossier de candidature (CV) recense les publications scientifiques internationales (revues et congrès), les enseignements assurés et les charges administratives exercées.
+\end{itemize}
+
+\subsection*{Composition des commissions de spécialistes}
+\begin{itemize}
+  \item Une CSE dépend d'une université et d'une section CNU ; elle est élue pour un mandat de \textbf{4 ans}.
+  \item En formation ordinaire, une CSE compte \textbf{24 membres titulaires} répartis à parité : 12 \texttt{PR}/\texttt{DR} et 12 \texttt{MC}/\texttt{CR}. Elle ne peut pas être composée uniquement de chercheurs (\texttt{DR}/\texttt{CR}) et doit comprendre des membres extérieurs à l'université.
+  \item Pour le recrutement sur un poste de professeur (\texttt{PR}), la commission siège en \textbf{formation restreinte} : seuls les \textbf{12 \texttt{PR}/\texttt{DR}} rédigent les rapports, auditionnent et votent (avec un plafond de 12 voix par tour).
+  \item Le bureau de la commission est composé d'un Président (\texttt{PR}), d'un Vice-président (\texttt{PR}) et d'un Assesseur (\texttt{MC}), tous membres titulaires.
+  \item Chaque titulaire peut disposer d'un suppléant appartenant au même collège (\texttt{PR}/\texttt{DR} ou \texttt{MC}/\texttt{CR}), qui assiste aux réunions et présente les rapports du titulaire en cas d'absence.
+\end{itemize}
+
+\subsection*{Déroulement d'une campagne de recrutement}
+\begin{itemize}
+  \item Pour chaque campagne, une CSE examine plusieurs postes au cours de \textbf{trois réunions chronologiques} : présélection, audition, puis sélection et classement. Les présences, absences et rôles lors des auditions (membre de la commission d'audition ou auditeur libre) sont enregistrés.
+  \item Lors de la \textbf{présélection}, chaque dossier est évalué par exactement \textbf{deux rapporteurs} distincts. Deux avis négatifs éliminent définitivement le candidat de l'audition ; à l'inverse, l'absence de double avis négatif n'entraîne pas une admission automatique, la décision revenant à la commission.
+  \item Lors de l'\textbf{audition}, le candidat présente ses travaux pendant 20 minutes suivies de questions, puis un avis d'audition est enregistré.
+  \item Lors de la \textbf{sélection et du classement}, le nombre de voix obtenu par chaque candidat à chaque tour de vote est conservé. Au plus \textbf{5 candidats} sont classés par poste ; si le premier classé refuse le poste, celui-ci est proposé au deuxième, et ainsi de suite.
+\end{itemize}
+
+\subsection*{Conservation et confidentialité}
+\begin{itemize}
+  \item Tous les résultats intermédiaires et finaux doivent être conservés pendant au moins \textbf{12 ans}.
+  \item Les classements finaux sont publics, tandis que le détail des votes est réservé au président de la CSE concernée. Chaque candidat ne peut consulter que les rapports qui le concernent, et chaque membre d'une CSE peut consulter l'ensemble des rapports rédigés au sein de sa commission. Des statistiques globales sur les recrutements doivent également pouvoir être produites.
+\end{itemize}
+
+\section{Précisions d'interprétation retenues}
+Deux points laissés implicites dans le sujet ont été clarifiés dès la phase d'analyse :
+\begin{itemize}
+  \item \textbf{Éligibilité des candidats ATER :} conformément à la pratique universitaire, la candidature à un poste d'ATER impose un doctorat en cours avec une date prévisionnelle de soutenance, sans exiger de qualification CNU (qui reste obligatoire pour les postes de \texttt{MC} et de \texttt{PR}).
+  \item \textbf{Maîtres de conférences candidats :} dans les requêtes portant sur « les maîtres de conférences qui se présentent à Nancy [et à Paris] », on sélectionne les personnes qui occupent le grade de \texttt{MC} à la date du dépôt de leur candidature (par exemple lorsqu'elles postulent sur un poste de \texttt{PR}).
 \end{itemize}

@@ -1,12 +1,14 @@
-\chapter*{General Introduction}
-\addcontentsline{toc}{chapter}{General Introduction}
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
 
-This report presents the work carried out for the L3 MIAGE Database course at Université de Lorraine (2026--2027), under the supervision of Pr K. Smaïli and A. Laggoun. Although originally scoped for groups of five students, this project is completed individually under a disciplined five-day schedule.
+Ce rapport présente le travail réalisé dans le cadre du projet de Bases de Données de Licence~3 MIAGE à l'IDMC (Université de Lorraine), encadré par le Pr K.~Smaïli et A.~Laggoun. Bien que ce projet soit habituellement prévu pour un groupe de cinq étudiants, je l'ai mené individuellement de bout en bout.
 
-The project combines physical storage indexing and conceptual-to-physical relational database design:
+Les principes théoriques mobilisés dans ce projet s'appuient sur le cours de base de données de L3 MIAGE. L'objectif est d'articuler deux dimensions complémentaires d'un système de gestion de bases de données (SGBD) : l'organisation physique des index d'une part, et la conception complète d'une base de données relationnelle d'autre part.
+
+Le rapport s'organise ainsi en deux grandes parties :
 \begin{enumerate}
-  \item \textbf{Part I (English, as mandated by the specification):} a personal Python implementation of a \textbf{B-tree} strictly adhering to the course conventions (\textit{Cours1-39.pdf}, slides 15--39) to index an authentic public dataset of 39\,192 French postal-code records (35\,007 distinct INSEE municipality keys).
-  \item \textbf{Part II (written in French, preserving the official regulatory terminology of the specification):} full conceptual design and PostgreSQL~14 implementation of a database managing academic recruitment by French \textit{commissions de spécialistes} (CSE), strictly applying the course methodology (\textit{Cours67-84.pdf} and \textit{Cours124-142.pdf}).
+  \item \textbf{Première partie — Implémentation d'un B-arbre en Python :} à partir d'un jeu de données public réel de \textbf{39\,192 enregistrements} (les codes postaux officiels de France publiés par La Poste), j'ai programmé un B-arbre complet en Python, validé par des tests automatisés et évalué par des mesures de performances.
+  \item \textbf{Deuxième partie — Conception et implémentation d'une base de données de gestion des CSE :} à partir du cahier des charges relatif au recrutement des enseignants-chercheurs par les commissions de spécialistes (CSE), j'ai conçu le modèle entité-association, effectué le passage au modèle relationnel normalisé, puis implémenté la base sous \textbf{PostgreSQL~14} avec ses contraintes, ses déclencheurs, ses règles de confidentialité et les sept requêtes demandées.
 \end{enumerate}
 
-Course conventions and definitions systematically take priority. Whenever a technical aspect is left unspecified in the course slides, the corresponding hypothesis is explicitly stated and justified.
+Pour garantir un travail reproductible, l'ensemble des programmes Python, des scripts SQL, des tests et des mesures présentés dans ce document ont été exécutés localement et les résultats affichés proviennent directement de ces exécutions.

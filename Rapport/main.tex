@@ -3,8 +3,8 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[french,english]{babel}
-\usepackage[margin=2.4cm]{geometry}
+\usepackage[french]{babel}
+\usepackage[margin=2.5cm]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
@@ -19,9 +19,12 @@
   colorlinks=true,
   linkcolor=blue!60!black,
   urlcolor=blue!60!black,
-  citecolor=blue!60!black
+  citecolor=blue!60!black,
+  pdftitle={Projet de Base de Données -- L3 MIAGE},
+  pdfauthor={Soufiane EL RHADI}
 }
 
+\renewcommand{\lstlistingname}{Code}
 \lstset{
   basicstyle=\ttfamily\scriptsize,
   keywordstyle=\color{blue!70!black}\bfseries,
@@ -34,81 +37,115 @@
   breaklines=true,
   showstringspaces=false,
   tabsize=4,
-  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ù}{{\`u}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {œ}{{\oe}}1 {É}{{\'E}}1
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ù}{{\`u}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {œ}{{\oe}}1 {É}{{\'E}}1 {À}{{\`A}}1
 }
 \sloppy
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small L3 MIAGE 2026--2027 -- Database Project}
-\fancyhead[R]{\small Université de Lorraine}
+\fancyhead[L]{\small L3 MIAGE 2026--2027 -- Projet de Base de Données}
+\fancyhead[R]{\small Université de Lorraine -- IDMC}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
+
+% Macro d'insertion sûre d'un logo (PNG/JPG/PDF) avec repli propre si absent
+\newcommand{\insererlogo}[3]{%
+  \IfFileExists{figures/#1.png}{%
+    \includegraphics[height=1.9cm,keepaspectratio]{figures/#1.png}%
+  }{%
+    \IfFileExists{figures/#1.jpg}{%
+      \includegraphics[height=1.9cm,keepaspectratio]{figures/#1.jpg}%
+    }{%
+      \IfFileExists{figures/#1.pdf}{%
+        \includegraphics[height=1.9cm,keepaspectratio]{figures/#1.pdf}%
+      }{%
+        \fbox{\parbox[c][1.5cm][c]{5.2cm}{\centering\small\textbf{#2}\\\scriptsize #3}}%
+      }%
+    }%
+  }%
+}
 
 \begin{document}
 
 % ======================================================================
-% COVER PAGE
+% PAGE DE GARDE
 % ======================================================================
 \begin{titlepage}
   \centering
-  \vspace*{1.5cm}
-  {\Large \textsc{Université de Lorraine}\par}
-  {\large Licence 3 MIAGE -- Année universitaire 2026--2027\par}
-  \vspace{2.5cm}
-  \rule{\linewidth}{0.6pt}\\[0.5cm]
-  {\huge \bfseries Database Project Report\par}
-  \vspace{0.35cm}
-  {\Large Part I: B-Tree Indexing on Real Public Data (English)\\
-  Partie II : Conception et implémentation d'une base de données de gestion des CSE (Français)\par}
-  \rule{\linewidth}{0.6pt}
-  \vspace{2.5cm}
 
-  \begin{tabular}{rl}
-    \textbf{Student:} & Soufiane EL RHADI \\
-    \textbf{Supervisors:} & Pr K. Smaïli, A. Laggoun \\
-    \textbf{Course:} & Conception de bases de données (L3 MIAGE) \\
-    \textbf{Submission:} & December 2026 \\
-  \end{tabular}
+  \begin{minipage}{0.45\textwidth}
+    \raggedright
+    \insererlogo{logo_idmc}{IDMC}{Institut des Sciences du Digital,\\Management et Cognition}
+  \end{minipage}
+  \hfill
+  \begin{minipage}{0.45\textwidth}
+    \raggedleft
+    \insererlogo{logo_ul}{UNIVERSITÉ DE LORRAINE}{Nancy -- Metz}
+  \end{minipage}
+
+  \vspace{2.2cm}
+
+  {\Large \textsc{Université de Lorraine} \par}
+  \vspace{0.3cm}
+  {\large IDMC -- Licence 3 MIAGE \par}
+
+  \vspace{2.0cm}
+
+  \rule{\linewidth}{0.6pt}\\[0.55cm]
+  {\Huge \textbf{Projet de Base de Données} \par}
+  \vspace{0.45cm}
+  {\Large B-arbre sur données réelles et conception d'une base de données de gestion des CSE \par}
+  \vspace{0.25cm}
+  \rule{\linewidth}{0.6pt}
+
+  \vspace{2.2cm}
+
+  \begin{flushleft}
+    \large
+    \begin{tabular}{@{}ll}
+      \textbf{Étudiant :} & Soufiane EL RHADI \\[4pt]
+      \textbf{Formation :} & Licence 3 MIAGE \\[4pt]
+      \textbf{Année universitaire :} & 2026--2027 \\[4pt]
+      \textbf{Enseignants :} & Pr K. Smaïli et A. Laggoun \\
+    \end{tabular}
+  \end{flushleft}
 
   \vfill
-  {\small Compiled directly with \texttt{pdflatex} (TeX Live 2025). Every SQL output, test result, and schema included in this document is authentic and reproducible.}
+
+  {\large Décembre 2026\par}
 \end{titlepage}
 
 % ======================================================================
-% TABLE OF CONTENTS
+% TABLE DES MATIÈRES
 % ======================================================================
-\selectlanguage{english}
 \tableofcontents
 \clearpage
 
 % ======================================================================
-% GENERAL INTRODUCTION
+% INTRODUCTION GÉNÉRALE
 % ======================================================================
 \input{sections/01_intro}
 
 % ======================================================================
-% PART I : B-TREE (ENGLISH, AS REQUIRED BY THE SPECIFICATION)
+% PREMIÈRE PARTIE : B-ARBRE
 % ======================================================================
-\part{B-Tree Implementation and Analysis}
+\part{Implémentation et étude d'un B-arbre en Python}
 \input{sections/02_p1_dataset}
 \input{sections/03_p1_theory}
 \input{sections/04_p1_design_impl}
 \input{sections/05_p1_tests_perf}
 
 % ======================================================================
-% PART II : DATABASE DESIGN FOR CSE RECRUITMENT (FRENCH)
+% DEUXIÈME PARTIE : BASE DE DONNÉES DES CSE
 % ======================================================================
-\selectlanguage{french}
-\part{Conception et implémentation de la base de données des CSE}
+\part{Conception et implémentation d'une base de données pour les CSE}
 \input{sections/06_p2_analyse}
 \input{sections/07_p2_ea_relationnel}
 \input{sections/08_p2_sql_contraintes}
 
 % ======================================================================
-% CONCLUSION, REFERENCES & APPENDICES
+% CONCLUSION, BIBLIOGRAPHIE ET ANNEXES
 % ======================================================================
-\selectlanguage{english}
 \input{sections/09_conclusion_biblio}
 
 \end{document}

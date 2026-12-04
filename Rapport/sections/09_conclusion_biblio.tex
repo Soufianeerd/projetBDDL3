@@ -1,34 +1,30 @@
-\chapter*{Conclusion}
-\addcontentsline{toc}{chapter}{Conclusion}
+\chapter*{Conclusion générale}
+\addcontentsline{toc}{chapter}{Conclusion générale}
 
-Both parts of this L3 MIAGE Database Project have been fully designed, implemented, and verified against authentic data and executable tests:
+Ce projet m'a permis d'aborder concrètement les deux grands volets d'un système de gestion de bases de données : le fonctionnement interne d'une structure d'indexation et la conception complète d'une base relationnelle.
+
+Dans la première partie, l'implémentation en Python d'un B-arbre d'ordre $n$ sur les \textbf{39\,192 codes postaux français} (35\,007 clés INSEE distinctes) a montré l'efficacité réelle de cette structure : l'ensemble du fichier est indexé en \textbf{0,237\,s} à l'ordre $n = 2$ avec une hauteur de seulement \textbf{9 niveaux} et aucune violation d'invariant sur les 10 tests exécutés. La recherche d'une commune prend en moyenne \textbf{2,46\,$\mu$s}, soit près de \textbf{678 fois plus vite} qu'un parcours linéaire du fichier. Les essais comparatifs sur différents ordres ($n$ de 2 à 32) ont également illustré de manière concrète l'effet de données déjà triées sur le taux de remplissage (autour de 50\,\%) et la différence entre l'optimisation en mémoire vive et l'optimisation des accès disque dans un SGBD.
+
+Dans la deuxième partie, l'étude du fonctionnement des commissions de spécialistes a abouti à un schéma entité-association de \textbf{16 entités et 26 associations}, traduit en \textbf{22 relations} normalisées puis déployé sous \textbf{PostgreSQL~14}. L'ajout de contraintes déclaratives, de déclencheurs PL/pgSQL et de vues filtrées par compte connecté permet de garantir directement dans le SGBD des règles complexes telles que la parité 12/12, la formation restreinte à 12 membres pour les postes de professeurs, les trois réunions chronologiques, la conservation sur 12 ans et la confidentialité des rapports et des votes. L'ensemble des 21 tests et des 7 requêtes SQL a pu être exécuté et vérifié.
+
+Ce travail constitue ainsi une mise en pratique complète des notions de base de données étudiées en Licence~3 MIAGE, de la structure physique des index jusqu'à l'exploitation SQL sécurisée.
+
+\chapter*{Bibliographie}
+\addcontentsline{toc}{chapter}{Bibliographie}
 
 \begin{itemize}
-  \item \textbf{Part I (B-Tree Indexing in Python):} Strictly following Pr~K.~Smaïli's course convention (\textit{Cours1-39.pdf}, slides 16--24 and 39: order $n$, max $2n$ keys, bottom-up post-overflow split), all nine \texttt{BArbre} methods and the CSV loader were implemented and validated by \textbf{10 / 10 automated unit tests} with zero weakened assertions. On the official La Poste dataset (\textbf{39\,192 records}, \textbf{35\,007 distinct INSEE keys}, 0 malformed rows), the B-tree at $n = 2$ indexes the entire file in \textbf{0.237\,s} with height \textbf{$h = 9$}, \textbf{17\,500 pages}, \textbf{0 invariant errors}, and an average lookup latency of \textbf{2.46\,$\mu$s}---\textbf{$\approx 678\times$ faster} than sequential scan (\textbf{1\,668.57\,$\mu$s}). Varying $n \in \{2, 4, 8, 16, 32\}$ further highlighted the real-world impact of pre-sorted CSV input ($50.01\%$ fill factor) and the classic RAM vs.\ disk I/O trade-off.
-  \item \textbf{Part II (CSE Academic Recruitment Database in PostgreSQL~14):} From the regulatory specification, we built a complete Entity-Relationship schema in exact course notation (\textit{Cours67-84.pdf}: 16 entities, 26 associations), derived \textbf{22 business relations} (18 strict BCNF, 3 with CHECK/trigger-guarded derived temporal attributes, \texttt{TourVote} in justified 3FN) plus 1 technical security table (\textbf{23 physical tables}), and deployed five reproducible PostgreSQL~14.17 scripts. All business rules---24-member parity (12 PR/DR + 12 MC/CR), restricted 12-member PR panels, 2 mandatory distinct rapporteurs without automatic preselection, 3 chronological meetings, successive post-refusal offers, 12-year retention across 8 historical tables, and \texttt{session\_user}-enforced anti-spoofing confidentiality views---were verified by \textbf{21 / 21 automated tests} (with 5 distinct authenticated \texttt{psql -U} connections) and all \textbf{7 mandatory SQL queries}.
-\end{itemize}
-
-Taken together, the two parts bridge physical storage indexing and conceptual-to-physical relational engineering, demonstrating how theoretical invariants (B-tree balancing, normal forms, relational constraints, and privilege isolation) directly govern real-world performance and data integrity.
-
-\chapter*{References}
-\addcontentsline{toc}{chapter}{References}
-
-\begin{itemize}
-  \item Pr K. Smaïli, \textit{Conception de bases de données -- Cours1-39.pdf (slides 1--39/215)}, L3 MIAGE, Université de Lorraine.
-  \item Pr K. Smaïli, \textit{Conception de bases de données -- Cours67-84.pdf (slides 67--84/215)}, L3 MIAGE, Université de Lorraine.
-  \item Pr K. Smaïli, \textit{Conception de bases de données -- Cours124-142.pdf (slides 124--142/215)}, L3 MIAGE, Université de Lorraine.
-  \item Pr K. Smaïli and A. Laggoun, \textit{Projet de Base de données -- L3 MIAGE 2026--2027}, Université de Lorraine.
-  \item La Poste, \textit{Base officielle des codes postaux (\texttt{laposte-hexasmal})}, \texttt{data.gouv.fr}, Licence Ouverte v2.0, downloaded December 2, 2026.
-  \item PostgreSQL Global Development Group, \textit{PostgreSQL 14 Documentation}.
+  \item Pr K.~Smaïli, \textit{Cours de conception de bases de données}, Licence 3 MIAGE, IDMC -- Université de Lorraine.
+  \item Pr K.~Smaïli et A.~Laggoun, \textit{Énoncé du projet de Base de données}, Licence 3 MIAGE 2026--2027, Université de Lorraine.
+  \item La Poste, \textit{Base officielle des codes postaux (\texttt{laposte-hexasmal})}, portail \texttt{data.gouv.fr}, Licence Ouverte v2.0.
+  \item PostgreSQL Global Development Group, \textit{Documentation officielle de PostgreSQL 14}.
 \end{itemize}
 
 \appendix
-\chapter{Appendices}
-\section*{Reproducible Artifacts}
+\chapter{Organisation des fichiers du projet}
+L'ensemble des programmes, scripts et sorties d'exécution utilisés dans ce rapport est organisé dans le dépôt du projet :
 \begin{itemize}
-  \item \texttt{Partie-1-B-Arbre/}: \texttt{btree.py}, \texttt{loader.py}, \texttt{demo.py}, \texttt{benchmark.py}, \texttt{plot\_benchmarks.py}, \texttt{tests/test\_btree\_etape1.py}, \texttt{tests/test\_btree\_complet.py}, \texttt{data/codes\_postaux\_france.csv}, and authentic logs (\texttt{results\_tests\_etape1.txt}, \texttt{results\_tests\_complet.txt}, \texttt{results\_demo.txt}, \texttt{results\_benchmark.txt}).
-  \item \texttt{Rapport/figures/}: vector PDF charts generated from measured benchmarks (\texttt{perf\_scaling.pdf}, \texttt{perf\_orders.pdf}) and standalone E/A schema (\texttt{schema\_ea.pdf}).
-  \item \texttt{Partie-2-Conception/modeles/schema\_ea.tex} and \texttt{schema\_ea.pdf}: standalone TikZ Entity-Relationship schema in exact course notation.
-  \item \texttt{Partie-2-Conception/sql/}: \texttt{01\_creation.sql} through \texttt{05\_tests.sql}, \texttt{run\_all\_pg14.sh}, \texttt{resultats\_requetes.txt}, \texttt{resultats\_tests.txt}, \texttt{inventaire\_tables.txt}.
-  \item \texttt{Soutenance/}: Beamer defense deck (\texttt{presentation.tex} / \texttt{presentation.pdf}), English Part~I oral guide (\texttt{ORAL\_ANGLAIS\_PARTIE1.md}), and full pedagogy/Q\&A guide (\texttt{PEDAGOGIE.md}).
+  \item \texttt{Partie-1-B-Arbre/} : implémentation du B-arbre (\texttt{btree.py}, \texttt{loader.py}), démonstration (\texttt{demo.py}), banc de mesures (\texttt{benchmark.py}, \texttt{plot\_benchmarks.py}), jeu de données (\texttt{data/codes\_postaux\_france.csv}), suites de tests (\texttt{tests/}) et fichiers de résultats (\texttt{results\_*.txt}).
+  \item \texttt{Partie-2-Conception/} : analyse des règles de gestion, modèle entité-association (\texttt{modeles/schema\_ea.pdf}), modèle relationnel (\texttt{03\_modele\_relationnel.md}), scripts PostgreSQL (\texttt{sql/01\_creation.sql} à \texttt{05\_tests.sql}, \texttt{run\_all\_pg14.sh}) et sorties d'exécution (\texttt{resultats\_requetes.txt}, \texttt{resultats\_tests.txt}).
+  \item \texttt{Rapport/} : sources LaTeX du rapport (\texttt{main.tex}, \texttt{sections/}), figures vectorielles (\texttt{figures/}) et document final compilé (\texttt{main.pdf}).
+  \item \texttt{Soutenance/} : diaporama de présentation (\texttt{presentation.tex}, \texttt{presentation.pdf}) et supports de préparation orale.
 \end{itemize}

@@ -1,35 +1,32 @@
-\chapter{B-Tree Theoretical Foundations}
+\chapter{Principes théoriques du B-arbre}
 
-\section{Role of B-Trees in Relational DBMSs}
-As shown in \textit{Cours1-39.pdf} (slides 13--16), linear lookup over an unsorted file requires $O(N)$ accesses on average, whereas binary search on a sorted index achieves $O(\log_2 N)$ (about 20 accesses for $10^6$ records). For large volumes, a hierarchical index is required: the \textbf{B-tree} (Bayer and McCreight) guarantees logarithmic balanced access and never degenerates. Major DBMSs (PostgreSQL, MySQL/InnoDB, SQLite, Oracle, SQL Server) rely on B-tree or B$^+$-tree structures as their default index (slide~15).
+\section{Qu'est-ce qu'un B-arbre et pourquoi ce choix est pertinent ?}
+Dans un fichier non indexé de $N$ enregistrements, la recherche d'une valeur donnée impose un balayage séquentiel de coût moyen $O(N)$. Lorsque le volume atteint plusieurs dizaines de milliers ou millions de lignes, ce parcours devient trop lent. Une recherche dichotomique sur un tableau trié descend bien à $O(\log_2 N)$, mais les insertions fréquentes y sont coûteuses car elles exigent de décaler des blocs entiers de données.
 
-\section{Course Convention and Invariants}
-Following \textit{Cours1-39.pdf} (slides 16--24 and 31), a B-tree of \textbf{order $n$} (initially $n = 2$) satisfies:
+Le \textbf{B-arbre}, introduit par Bayer et McCreight, résout ce double problème. C'est un arbre de recherche multi-voies \textbf{toujours équilibré} : chaque nœud (appelé \textit{page}) regroupe plusieurs clés triées et pointe vers plusieurs sous-arbres. Cette organisation limite drastiquement la hauteur de l'arbre, évite toute dégénérescence (contrairement à un arbre binaire de recherche simple sur données triées) et garantit des recherches et des insertions en temps logarithmique. C'est pour cette raison que les principaux SGBD relationnels (comme PostgreSQL, MySQL ou Oracle) utilisent des variantes de B-arbres pour leurs index par défaut.
+
+\section{Convention retenue et propriétés structurelles}
+Selon le cours de base de données de L3 MIAGE, un B-arbre d'\textbf{ordre $n$} (fixé par défaut à $n = 2$ dans ce projet) respecte cinq règles fondamentales :
 \begin{enumerate}
-  \item Each page holds at most $2n$ keys ($4$ for $n=2$) and at most $2n+1$ subtrees ($5$ for $n=2$).
-  \item Every page other than the root holds at least $n$ keys ($2$ for $n=2$); a non-empty root holds at least $1$ key.
-  \item Keys within a page are strictly ordered: $k_0 < k_1 < \dots < k_{x-1}$.
-  \item An internal page with $x$ keys has $x+1$ subtrees $p_0, \dots, p_x$ such that every key in $p_i$ is strictly less than $k_i$ and every key in $p_{i+1}$ is strictly greater than $k_i$ (slide~17).
-  \item All leaf pages lie at the exact same depth.
+  \item \textbf{Capacité maximale :} chaque page contient au maximum $2n$ clés (soit $4$ clés pour $n = 2$) et au maximum $2n + 1$ pointeurs vers ses enfants (soit $5$ enfants).
+  \item \textbf{Remplissage minimal :} toute page autre que la racine contient au moins $n$ clés ($2$ pour $n = 2$). La racine peut contenir une seule clé lorsqu'elle n'est pas vide.
+  \item \textbf{Ordre interne :} les clés d'une même page sont toujours rangées par ordre strictement croissant ($k_0 < k_1 < \dots < k_{x-1}$).
+  \item \textbf{Séparation des sous-arbres :} une page interne possédant $x$ clés possède exactement $x + 1$ enfants $p_0, \dots, p_x$ tels que toutes les clés situées dans $p_i$ sont strictement inférieures à $k_i$ et toutes celles situées dans $p_{i+1}$ sont strictement supérieures à $k_i$.
+  \item \textbf{Équilibrage parfait :} toutes les feuilles se trouvent exactement à la même profondeur.
 \end{enumerate}
 
-\section{Post-Overflow Split Strategy}
-In line with slides 19--24, insertion descends to the target leaf, inserts in sorted order, and triggers a \textbf{bottom-up post-overflow split} whenever a page reaches $2n + 1$ keys:
+\section{Principe d'insertion et gestion du débordement}
+L'insertion dans le B-arbre repose sur une descente récursive jusqu'à la feuille cible, suivie d'une division en cas de débordement :
 \begin{itemize}
-  \item The \textbf{median key} at index $n$ is promoted to the parent page.
-  \item The $n$ smaller keys remain in the left page; the $n$ larger keys move to a new right page.
-  \item If splitting propagates up to the root, a new root holding only the median key is created, increasing tree height by~$1$ while preserving uniform leaf depth (slides 23--24).
+  \item On descend depuis la racine en choisissant le bon sous-arbre jusqu'à atteindre la feuille où la nouvelle clé doit prendre place.
+  \item Si la feuille ne dépasse pas $2n$ clés après insertion, l'opération se termine immédiatement.
+  \item Si la page atteint $2n + 1$ clés ($5$ clés pour $n = 2$), elle est \textbf{divisée en deux pages} de $n$ clés chacune, et la \textbf{clé médiane} (d'indice $n$) remonte dans la page parente.
+  \item Ce mécanisme peut se propager de proche en proche vers le haut. Si la racine elle-même déborde, une nouvelle racine contenant uniquement la clé médiane est créée : c'est le seul cas où la hauteur de l'arbre augmente d'une unité, ce qui garantit que toutes les feuilles restent au même niveau.
 \end{itemize}
 
-\section{Height Bounds and Complexity}
-For $K$ distinct keys and order $n$, the height $h$ satisfies:
+\section{Encadrement de la hauteur}
+Pour un B-arbre d'ordre $n$ contenant $K$ clés distinctes, la hauteur $h$ est toujours encadrée par :
 \[
   \left\lceil \log_{2n+1}(K + 1) \right\rceil \;\le\; h \;\le\; 1 + \left\lfloor \log_{n+1}\!\left(\frac{K + 1}{2}\right) \right\rfloor.
 \]
-For $n = 2$ and $K = 35\,007$ distinct INSEE keys, the height is strictly bounded between $7$ and $9$, guaranteeing $O(\log_{n+1} K)$ search and insertion complexity.
-
-\section{Explicit Course Gaps and Design Decisions}
-\begin{itemize}
-  \item \textbf{Record payload (Decision D-01):} Slide~39 illustrates a C++ \texttt{Page} storing \texttt{pt0} and \texttt{tab\_cellules[i] = \{cle, pt\}} without record payload. In Python, each \texttt{Page} stores \texttt{cles}, \texttt{valeurs} (lists of CSV record dicts), and \texttt{enfants} (\texttt{enfants[0]} $\equiv$ \texttt{pt0}, \texttt{enfants[i+1]} $\equiv$ \texttt{tab\_cellules[i].pt}).
-  \item \textbf{Duplicate keys (Decision D-03):} Course slides only use distinct keys. To preserve strict ordering while retaining all 39\,192 records, duplicate keys append their record to \texttt{page.valeurs[i]} without duplicating the key in \texttt{page.cles}.
-\end{itemize}
+Pour notre jeu de données ($K = 35\,007$ clés INSEE distinctes et $n = 2$), cette formule garantit une hauteur comprise entre \textbf{7 et 9 niveaux}, même avec près de 40\,000 enregistrements.
