@@ -84,9 +84,14 @@ class BArbre:
         3. Si la racine elle-même déborde, création d'une nouvelle racine
            contenant uniquement la clé médiane et ayant 2 enfants.
         """
-        # TODO (Étape 1.2) : appeler `_inserer_recursif(self.racine, cle, enregistrement)`.
-        # Si un débordement remonte jusqu'ici, créer une nouvelle racine.
-        raise NotImplementedError("À implémenter : inserer")
+        promotion = self._inserer_recursif(self.racine, cle, enregistrement)
+        if promotion is not None:
+            cle_med, val_med, droite = promotion
+            nouvelle_racine = Page(est_feuille=False)
+            nouvelle_racine.cles = [cle_med]
+            nouvelle_racine.valeurs = [val_med]
+            nouvelle_racine.enfants = [self.racine, droite]
+            self.racine = nouvelle_racine
 
     def _inserer_recursif(
         self, page: Page, cle: Any, enregistrement: Any
@@ -98,23 +103,28 @@ class BArbre:
         - (cle_mediane, valeurs_mediane, nouvelle_page_droite) si `page`
           a débordé (len(page.cles) > self.max_cles) et a été divisée.
         """
-        # TODO (Étape 1.3) :
-        # 1. Trouver l'indice `i` de la première clé >= `cle` dans `page.cles`.
-        # 2. Si `i < len(page.cles)` et `page.cles[i] == cle` :
-        #       clé déjà présente -> ajouter `enregistrement` à `page.valeurs[i]` et retourner None.
-        # 3. Si `page.est_feuille` :
-        #       insérer `cle` à l'indice `i` dans `page.cles`
-        #       et `[enregistrement]` à l'indice `i` dans `page.valeurs`.
-        #    Sinon :
-        #       appeler récursivement sur `page.enfants[i]`.
-        #       Si une promotion `(cle_med, val_med, page_droite)` remonte :
-        #           insérer `cle_med` à l'indice `i` de `page.cles`,
-        #           `val_med` à l'indice `i` de `page.valeurs`,
-        #           `page_droite` à l'indice `i + 1` de `page.enfants`.
-        # 4. Si `len(page.cles) > self.max_cles` :
-        #       retourner `self._diviser_page(page)`.
-        # 5. Sinon retourner None.
-        raise NotImplementedError("À implémenter : _inserer_recursif")
+        i = 0
+        while i < len(page.cles) and cle > page.cles[i]:
+            i += 1
+
+        if i < len(page.cles) and page.cles[i] == cle:
+            page.valeurs[i].append(enregistrement)
+            return None
+
+        if page.est_feuille:
+            page.cles.insert(i, cle)
+            page.valeurs.insert(i, [enregistrement])
+        else:
+            promotion = self._inserer_recursif(page.enfants[i], cle, enregistrement)
+            if promotion is not None:
+                cle_med, val_med, droite = promotion
+                page.cles.insert(i, cle_med)
+                page.valeurs.insert(i, val_med)
+                page.enfants.insert(i + 1, droite)
+
+        if len(page.cles) > self.max_cles:
+            return self._diviser_page(page)
+        return None
 
     def _diviser_page(self, page: Page) -> tuple[Any, list[Any], Page]:
         """Divise une page en débordement (contenant exactement 2*n + 1 clés).
@@ -126,10 +136,24 @@ class BArbre:
         - Si `page` n'est pas une feuille, ses 2n + 2 enfants sont répartis :
           indices 0 .. n restent dans `page`,
           indices n+1 .. 2n+1 vont dans la nouvelle page droite.
-        - Retourne `(cle_mediane, valeurs_mediane, page_droite)`.
+        - Retourne `(cle_mediane, valeurs_mediane, droite)`.
         """
-        # TODO (Étape 1.4) : implémenter la division exacte décrite ci-dessus.
-        raise NotImplementedError("À implémenter : _diviser_page")
+        milieu = self.ordre
+        cle_mediane = page.cles[milieu]
+        valeurs_mediane = page.valeurs[milieu]
+
+        droite = Page(est_feuille=page.est_feuille)
+        droite.cles = page.cles[milieu + 1:]
+        droite.valeurs = page.valeurs[milieu + 1:]
+
+        page.cles = page.cles[:milieu]
+        page.valeurs = page.valeurs[:milieu]
+
+        if not page.est_feuille:
+            droite.enfants = page.enfants[milieu + 1:]
+            page.enfants = page.enfants[:milieu + 1]
+
+        return cle_mediane, valeurs_mediane, droite
 
     # ------------------------------------------------------------------
     # ÉTAPE 2 — Méthodes d'observation et de vérification (à implémenter)

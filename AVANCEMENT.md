@@ -55,7 +55,11 @@
   - Support Beamer compilé : `Soutenance/presentation.tex` → `Soutenance/presentation.pdf` (Partie I en anglais, Partie II en français avec `schema_ea.pdf`, résultats B-arbre marqués en attente d'exécution).
   - Script oral anglais + 8 questions pièges de soutenance Partie I : `Soutenance/ORAL_ANGLAIS_PARTIE1.md`.
 
-### Priorité absolue : implémentation personnelle du B-arbre (Chantier 1)
-1. **Intervention personnelle 1** : implémenter `rechercher`, `inserer`, `_inserer_recursif`, `_diviser_page` dans `Partie-1-B-Arbre/btree.py` (L59–124) → validation par `python3 Partie-1-B-Arbre/tests/test_btree_etape1.py`.
-2. **Intervention personnelle 2** : implémenter `parcours_ordonne`, `hauteur`, `compter_pages`, `afficher`, `verifier_proprietes` (`btree.py` L130–148) et `charger_csv` (`loader.py` L19–40) → validation par `test_btree_complet.py` (39 192 enregistrements) et `benchmark.py`.
-3. Intégrer les extraits de code réels, sorties de tests et benchmarks de la Partie I dans le rapport LaTeX, compiler le PDF final et pousser sur GitHub.
+## Séance 5 — Noyau B-arbre Étape 1 validé (04/12/2026)
+- Intégration dans `Partie-1-B-Arbre/btree.py` des 3 méthodes d'insertion : `inserer`, `_inserer_recursif` et `_diviser_page` (sans modifier `rechercher` ni `loader.py`).
+- Validation réelle : `python3 Partie-1-B-Arbre/tests/test_btree_etape1.py` → **6 / 6 tests réussis** (arbre vide, 1re insertion, page non pleine, division racine, reproduction exacte des slides 18–24 `O`, `S`, `W`, doublons `54395`).
+- Test d'ingestion réelle sur `codes_postaux_france.csv` : **39 192 enregistrements chargés** sans erreur, recherches `54395` (Nancy : `54000`, `54100`), `57463` (Metz : `57000`, `57050`, `57070`) et `99999` (`None`) vérifiées.
+
+### Prochaine étape immédiate (dernière étape de code — 5 méthodes d'observation)
+1. Compléter les 5 dernières méthodes de `Partie-1-B-Arbre/btree.py` (Étape 2) : `parcours_ordonne`, `hauteur`, `compter_pages`, `afficher`, `verifier_proprietes`.
+2. Exécuter automatiquement toute la chaîne finale : les 10 tests Python (`test_btree_etape1.py` + `test_btree_complet.py`), `demo.py`, `benchmark.py`, `plot_benchmarks.py`, mise à jour finale de `Rapport/main.pdf` et `Soutenance/presentation.pdf`, suivi, commit et push.

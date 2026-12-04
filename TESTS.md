@@ -6,9 +6,10 @@
 
 | ID | Scénario de test | Statut | Détails / Preuve |
 |---|---|---|---|
-| T-B01..T-B05 | Arbre vide, 1re insertion, page non pleine, débordement (`O`, `S`), division racine (`W`) | En attente impl. perso | `test_btree_etape1.py` prêt |
-| T-B06..T-B09 | Divisions en cascade ($\ge 3$), recherches existante/inexistante, clés dupliquées (D-03) | En attente impl. perso | `test_btree_complet.py` prêt |
-| T-B10..T-B12 | Ingestion des 39 192 enregistrements (35 007 clés), équilibrage, intégrité CSV | En attente impl. perso | `test_btree_complet.py` & `benchmark.py` prêts |
+| T-B01..T-B05 | Arbre vide, 1re insertion, page non pleine, débordement (`O`, `S`), division racine (`W`) | **Réussi** | `test_btree_etape1.py` : **6 / 6 tests OK** (`0.000 s`, exécuté le 04/12/2026) |
+| T-B09 (noyau) | Clés dupliquées (`54395` Nancy → 2 enregistrements) | **Réussi** | `test_06_cles_dupliquees` OK dans `test_btree_etape1.py` |
+| T-B06..T-B08 | Divisions en cascade ($\ge 3$), recherches existante/inexistante multi-niveaux | En attente Étape 2 | `test_btree_complet.py` (5 méthodes d'observation restantes) |
+| T-B10..T-B12 | Ingestion des 39 192 enregistrements (35 007 clés), équilibrage, intégrité CSV | En attente Étape 2 | Chargement + recherches Nancy/Metz vérifiés ; invariants complets en attente de l'Étape 2 |
 
 ## Partie II — Base de données CSE (`Partie-2-Conception/sql/`) — **21 / 21 TESTS RÉUSSIS SOUS POSTGRESQL 14.17**
 
