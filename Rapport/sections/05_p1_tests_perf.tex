@@ -7,23 +7,30 @@ Pour m'assurer du bon fonctionnement du programme avant de passer aux mesures de
   \item \textbf{Tests complets (\texttt{test\_btree\_complet.py} — 4/4 réussis en 0,358\,s) :} métriques sur arbre vide, divisions en cascade sur 500 clés insérées dans un ordre mélangé (hauteur $\ge 3$ et 0 erreur d'invariant), doublons répartis sur plusieurs niveaux, et chargement intégral des \textbf{39\,192 enregistrements} du fichier CSV avec vérification des propriétés du B-arbre, recherches sur Nancy (\texttt{54395}) et Metz (\texttt{57463}), et contrôle croisé sur 500 lignes tirées au hasard dans le fichier source.
 \end{itemize}
 
-\begin{lstlisting}[numbers=none,caption={Sortie d'exécution des deux suites de tests Python.}]
-$ python3 Partie-1-B-Arbre/tests/test_btree_etape1.py
-test_01_arbre_vide ... ok
-test_02_premiere_insertion_et_recherche ... ok
-test_03_insertion_page_non_pleine_ordre_maintenu ... ok
-test_04_division_racine_premier_debordement ... ok
-test_05_exemple_exact_du_cours_slides_18_a_24 ... ok
-test_06_cles_dupliquees ... ok
-Ran 6 tests in 0.001s  --  OK
-
-$ python3 Partie-1-B-Arbre/tests/test_btree_complet.py
-test_01_arbre_vide_observations ... ok
-test_02_divisions_successives_et_invariants ... ok
-test_03_cles_dupliquees_dans_arbre_multi_niveaux ... ok
-test_04_dataset_39192_enregistrements_equilibrage_et_integrite ... ok
-Ran 4 tests in 0.358s  --  OK
-\end{lstlisting}
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Synthèse des 10 tests unitaires exécutés sous Python~3.15.2 (\texttt{unittest}).}
+  \begin{tabular}{llp{8.6cm}c}
+    \toprule
+    \textbf{Suite} & \textbf{Test} & \textbf{Scénario vérifié} & \textbf{Résultat} \\
+    \midrule
+    Noyau & Test 01 & Arbre vide : recherche sur clé absente (\texttt{None}) & OK \\
+    Noyau & Test 02 & Première insertion et recherche immédiate & OK \\
+    Noyau & Test 03 & Insertions dans une page non pleine (ordre maintenu) & OK \\
+    Noyau & Test 04 & Premier débordement et division de la racine & OK \\
+    Noyau & Test 05 & Insertions successives (\texttt{O}, \texttt{S}, \texttt{W}) : division feuille puis racine & OK \\
+    Noyau & Test 06 & Clé dupliquée (\texttt{54395}) : cumul des enregistrements & OK \\
+    \midrule
+    Complet & Test 01 & Hauteur, comptage des pages et affichage sur arbre vide & OK \\
+    Complet & Test 02 & 500 clés mélangées : divisions en cascade ($h \ge 3$), invariants & OK \\
+    Complet & Test 03 & Clés dupliquées réparties sur un arbre multi-niveaux & OK \\
+    Complet & Test 04 & Chargement des 39\,192 lignes CSV, invariants, contrôle sur 500 lignes & OK \\
+    \midrule
+    \multicolumn{3}{p{12.2cm}}{\textbf{Bilan : 10 / 10 tests réussis} (\texttt{test\_btree\_etape1.py} : 0,001\,s ; \texttt{test\_btree\_complet.py} : 0,358\,s)} & \textbf{OK} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \section{Démonstration sur exemple réduit et sur le jeu de données complet}
 Le script \texttt{Partie-1-B-Arbre/demo.py} illustre d'abord pas à pas le comportement des divisions sur un petit arbre de lettres (insertions successives de \texttt{O}, \texttt{S} et \texttt{W} à l'ordre $n = 2$), puis charge l'ensemble des 39\,192 codes postaux et effectue des recherches réelles.

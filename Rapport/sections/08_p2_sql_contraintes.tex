@@ -5,12 +5,12 @@ La base de données a été déployée et testée sous \textbf{PostgreSQL~14.17}
 \begin{itemize}
   \item \texttt{01\_creation.sql} : création des tables, clés primaires, clés étrangères et contraintes de domaine ;
   \item \texttt{02\_contraintes.sql} : fonctions PL/pgSQL, déclencheurs métier, vues et droits d'accès ;
-  \item \texttt{03\_insertion.sql} : jeu de données cohérent couvrant les CSE de Nancy, Grenoble et Paris de 2018 à 2026 ;
+  \item \texttt{03\_insertion.sql} : \textbf{jeu de données fictif de test} (personnes, commissions, postes, publications, rapports et votes simulés) conçu pour couvrir les CSE de Nancy, Grenoble et Paris de 2018 à 2026 et exercer l'ensemble des règles métier et des requêtes demandées ;
   \item \texttt{04\_requetes.sql} : les sept requêtes SQL demandées dans le sujet ;
   \item \texttt{05\_tests.sql} : scénarios de test vérifiant les contraintes, les déclencheurs et les droits d'accès.
 \end{itemize}
 
-Un script shell (\texttt{run\_all\_pg14.sh}) permet de rejouer l'intégralité du déploiement sur une instance PostgreSQL isolée et temporaire. Au total, \textbf{23 tables} sont créées (les 22 relations métier du modèle relationnel, plus la table technique \texttt{compte\_utilisateur} reliant un compte PostgreSQL à une personne) et peuplées avec 59 personnes, 61 périodes de grades, 134 sièges (dont 5 mandats complets de 24 titulaires avec bureau), 10 postes, 19 candidatures, 19 réunions, 33 rapports, 6 tours de vote et 14 résultats de vote.
+Un script shell (\texttt{run\_all\_pg14.sh}) permet de rejouer l'intégralité du déploiement sur une instance PostgreSQL isolée et temporaire. Au total, \textbf{23 tables} sont créées (les 22 relations métier du modèle relationnel, plus la table technique \texttt{compte\_utilisateur} reliant un compte PostgreSQL à une personne) et peuplées avec un jeu de données fictif cohérent : 59 personnes fictives, 61 périodes de grades, 134 sièges (dont 5 mandats complets de 24 titulaires avec bureau), 10 postes, 19 candidatures, 19 réunions, 33 rapports, 6 tours de vote et 14 résultats de vote.
 
 \section{Contraintes d'intégrité, déclencheurs et gestion de la confidentialité}
 Pour faire respecter l'ensemble des règles métier au plus près des données, trois niveaux de contrôle ont été combinés :
@@ -30,8 +30,8 @@ Pour faire respecter l'ensemble des règles métier au plus près des données, 
 \section{Tests de validation de la base}
 L'exécution de \texttt{run\_all\_pg14.sh} sous PostgreSQL~14.17 a validé \textbf{21 scénarios de test}, couvrant à la fois les règles métier et le cloisonnement des accès sur cinq comptes PostgreSQL distincts (\texttt{u\_cand\_dupont}, \texttt{u\_cand\_laurent}, \texttt{u\_membre\_dubois}, \texttt{u\_pres\_nancy} et \texttt{u\_pres\_grenoble}). Les tentatives d'insertion ou de suppression contraires aux règles (mandat incomplet, rapporteur \texttt{MC} sur un poste \texttt{PR}, plus de 12 voix sur un poste \texttt{PR}, suppression avant 12 ans, accès croisé aux rapports d'un autre candidat ou aux votes d'une autre CSE) sont toutes rejetées par PostgreSQL.
 
-\section{Les sept requêtes SQL et leurs résultats}
-Les sept requêtes ci-dessous ont été exécutées directement sur la base PostgreSQL~14.17 (\texttt{04\_requetes.sql}). Les résultats présentés proviennent du fichier de sortie \texttt{Partie-2-Conception/sql/resultats\_requetes.txt}.
+\section{Les sept requêtes SQL et leurs résultats sur le jeu de données fictif}
+Les sept requêtes ci-dessous ont été exécutées directement sur la base PostgreSQL~14.17 (\texttt{04\_requetes.sql}) peuplée avec le jeu de données fictif de test (\texttt{03\_insertion.sql}). Les résultats présentés proviennent du fichier de sortie \texttt{Partie-2-Conception/sql/resultats\_requetes.txt}.
 
 \subsection*{a) Maîtres de conférences qui se présentent à Nancy}
 On sélectionne sans doublon les personnes qui possèdent le grade \texttt{MC} à la date du dépôt de leur candidature et qui postulent devant une CSE de Nancy :

@@ -4,34 +4,97 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[french]{babel}
-\usepackage[margin=2.5cm]{geometry}
+\usepackage[margin=2.5cm,headheight=15pt]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{longtable}
 \usepackage{amsmath,amssymb}
-\usepackage{hyperref}
 \usepackage{xcolor}
+\usepackage{hyperref}
 \usepackage{listings}
 \usepackage{fancyhdr}
 
+% Palette harmonisée sur le bleu pétrole officiel de l'IDMC (#005C64), fond blanc pur
+\definecolor{idmcpetrol}{HTML}{005C64}
+\definecolor{idmcgris}{HTML}{4A5A5C}
+\definecolor{idmcstring}{HTML}{1B6B50}
+
 \hypersetup{
   colorlinks=true,
-  linkcolor=blue!60!black,
-  urlcolor=blue!60!black,
-  citecolor=blue!60!black,
+  linkcolor=idmcpetrol,
+  urlcolor=idmcpetrol,
+  citecolor=idmcpetrol,
   pdftitle={Projet de Base de Données -- L3 MIAGE},
   pdfauthor={Soufiane EL RHADI}
 }
 
+% Harmonisation discrète des titres (chapitres, parties, sections) en bleu pétrole IDMC
+\makeatletter
+\def\@makechapterhead#1{%
+  \vspace*{36\p@}%
+  {\parindent \z@ \raggedright \normalfont
+    \ifnum \c@secnumdepth >\m@ne
+      {\large\bfseries\color{idmcpetrol} \@chapapp\space \thechapter}%
+      \par\nobreak
+      \vskip 10\p@
+    \fi
+    \interlinepenalty\@M
+    {\Huge\bfseries\color{idmcpetrol} #1\par\nobreak}%
+    \vskip 8\p@
+    {\color{idmcpetrol}\hrule height 0.9pt}%
+    \vskip 24\p@
+  }}
+\def\@makeschapterhead#1{%
+  \vspace*{36\p@}%
+  {\parindent \z@ \raggedright \normalfont
+    \interlinepenalty\@M
+    {\Huge\bfseries\color{idmcpetrol} #1\par\nobreak}%
+    \vskip 8\p@
+    {\color{idmcpetrol}\hrule height 0.9pt}%
+    \vskip 24\p@
+  }}
+\renewcommand\section{\@startsection {section}{1}{\z@}%
+  {-3.2ex \@plus -1ex \@minus -.2ex}%
+  {1.8ex \@plus .2ex}%
+  {\normalfont\Large\bfseries\color{idmcpetrol}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-2.6ex \@plus -1ex \@minus -.2ex}%
+  {1.2ex \@plus .2ex}%
+  {\normalfont\large\bfseries\color{idmcpetrol}}}
+\def\@part[#1]#2{%
+  \ifnum \c@secnumdepth >-2\relax
+    \refstepcounter{part}%
+    \addcontentsline{toc}{part}{\thepart\hspace{1em}#1}%
+  \else
+    \addcontentsline{toc}{part}{#1}%
+  \fi
+  \markboth{}{}%
+  {\centering
+   \interlinepenalty \@M
+   \normalfont
+   \ifnum \c@secnumdepth >-2\relax
+     {\huge\bfseries\color{idmcpetrol} \partname\nobreakspace\thepart}%
+     \par
+     \vskip 16\p@
+     {\color{idmcpetrol}\rule{0.35\linewidth}{1.2pt}}%
+     \par
+     \vskip 20\p@
+   \fi
+   {\Huge\bfseries\color{idmcpetrol} #2\par}}%
+  \@endpart}
+\makeatother
+
 \renewcommand{\lstlistingname}{Code}
 \lstset{
   basicstyle=\ttfamily\scriptsize,
-  keywordstyle=\color{blue!70!black}\bfseries,
-  commentstyle=\color{gray!70!black}\itshape,
-  stringstyle=\color{green!45!black},
+  keywordstyle=\color{idmcpetrol}\bfseries,
+  commentstyle=\color{idmcgris}\itshape,
+  stringstyle=\color{idmcstring},
+  rulecolor=\color{idmcpetrol!55},
+  backgroundcolor=\color{white},
   numbers=left,
-  numberstyle=\tiny\color{gray},
+  numberstyle=\tiny\color{idmcgris},
   stepnumber=1,
   frame=single,
   breaklines=true,
@@ -43,76 +106,62 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small L3 MIAGE 2026--2027 -- Projet de Base de Données}
-\fancyhead[R]{\small Université de Lorraine -- IDMC}
-\fancyfoot[C]{\thepage}
-\renewcommand{\headrulewidth}{0.4pt}
-
-% Macro d'insertion sûre d'un logo (PNG/JPG/PDF) avec repli propre si absent
-\newcommand{\insererlogo}[3]{%
-  \IfFileExists{figures/#1.png}{%
-    \includegraphics[height=1.9cm,keepaspectratio]{figures/#1.png}%
-  }{%
-    \IfFileExists{figures/#1.jpg}{%
-      \includegraphics[height=1.9cm,keepaspectratio]{figures/#1.jpg}%
-    }{%
-      \IfFileExists{figures/#1.pdf}{%
-        \includegraphics[height=1.9cm,keepaspectratio]{figures/#1.pdf}%
-      }{%
-        \fbox{\parbox[c][1.5cm][c]{5.2cm}{\centering\small\textbf{#2}\\\scriptsize #3}}%
-      }%
-    }%
-  }%
-}
+\fancyhead[L]{\small\textcolor{idmcgris}{L3 MIAGE 2026--2027 -- Projet de Base de Données}}
+\fancyhead[R]{\small\textcolor{idmcpetrol}{Université de Lorraine -- IDMC}}
+\fancyfoot[C]{\textcolor{idmcgris}{\thepage}}
+\renewcommand{\headrulewidth}{0.6pt}
+\makeatletter
+\renewcommand{\headrule}{{\color{idmcpetrol}\hrule\@height\headrulewidth\@width\headwidth\vskip-\headrulewidth}}
+\makeatother
 
 \begin{document}
 
 % ======================================================================
-% PAGE DE GARDE
+% PAGE DE GARDE (FOND BLANC, LOGOS ORIGINAUX IDMC ET UNIVERSITÉ DE LORRAINE)
 % ======================================================================
 \begin{titlepage}
   \centering
 
-  \begin{minipage}{0.45\textwidth}
+  \begin{minipage}[c]{0.48\textwidth}
     \raggedright
-    \insererlogo{logo_idmc}{IDMC}{Institut des Sciences du Digital,\\Management et Cognition}
+    \includegraphics[height=1.55cm,keepaspectratio]{figures/logo_idmc.png}
   \end{minipage}
   \hfill
-  \begin{minipage}{0.45\textwidth}
+  \begin{minipage}[c]{0.44\textwidth}
     \raggedleft
-    \insererlogo{logo_ul}{UNIVERSITÉ DE LORRAINE}{Nancy -- Metz}
+    \includegraphics[height=1.55cm,keepaspectratio]{figures/logo_ul.png}
   \end{minipage}
 
-  \vspace{2.2cm}
+  \vspace{2.6cm}
 
-  {\Large \textsc{Université de Lorraine} \par}
+  {\Large \textsc{\color{idmcgris}Université de Lorraine} \par}
   \vspace{0.3cm}
-  {\large IDMC -- Licence 3 MIAGE \par}
+  {\large \textbf{\color{idmcpetrol}IDMC -- Licence 3 MIAGE} \par}
 
-  \vspace{2.0cm}
+  \vspace{2.1cm}
 
-  \rule{\linewidth}{0.6pt}\\[0.55cm]
-  {\Huge \textbf{Projet de Base de Données} \par}
+  {\color{idmcpetrol}\rule{\linewidth}{1.4pt}}\\[0.65cm]
+  {\Huge \textbf{\color{idmcpetrol}Projet de Base de Données} \par}
   \vspace{0.45cm}
   {\Large B-arbre sur données réelles et conception d'une base de données de gestion des CSE \par}
-  \vspace{0.25cm}
-  \rule{\linewidth}{0.6pt}
+  \vspace{0.35cm}
+  {\color{idmcpetrol}\rule{\linewidth}{1.4pt}}
 
-  \vspace{2.2cm}
+  \vspace{2.4cm}
 
   \begin{flushleft}
     \large
     \begin{tabular}{@{}ll}
-      \textbf{Étudiant :} & Soufiane EL RHADI \\[4pt]
-      \textbf{Formation :} & Licence 3 MIAGE \\[4pt]
-      \textbf{Année universitaire :} & 2026--2027 \\[4pt]
-      \textbf{Enseignants :} & Pr K. Smaïli et A. Laggoun \\
+      {\color{idmcpetrol}\textbf{Étudiant :}} & Soufiane EL RHADI \\[5pt]
+      {\color{idmcpetrol}\textbf{Formation :}} & Licence 3 MIAGE \\[5pt]
+      {\color{idmcpetrol}\textbf{Année universitaire :}} & 2026--2027 \\[5pt]
+      {\color{idmcpetrol}\textbf{Enseignants :}} & Pr K. Smaïli et A. Laggoun \\
     \end{tabular}
   \end{flushleft}
 
   \vfill
 
-  {\large Décembre 2026\par}
+  {\large \color{idmcgris}Décembre 2026\par}
 \end{titlepage}
 
 % ======================================================================

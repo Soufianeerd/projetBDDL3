@@ -103,7 +103,7 @@ def build_scaling_tex(scaling: list[dict]) -> str:
         cx, cy, anchor = callouts[idx] if idx < len(callouts) else (x, y + 0.35, "above")
         points.append(
             f"  \\draw[gray!65,thin] ({x:.2f},{y:.2f}) -- ({cx:.2f},{cy:.2f});\n"
-            f"  \\fill[blue!75!black] ({x:.2f},{y:.2f}) circle (2.3pt);\n"
+            f"  \\fill[idmcpetrol] ({x:.2f},{y:.2f}) circle (2.3pt);\n"
             f"  \\node[{anchor},font=\\scriptsize,fill=white,inner sep=1.2pt] at ({cx:.2f},{cy:.2f}) {{{lbl}}};\n"
         )
 
@@ -132,16 +132,18 @@ def build_scaling_tex(scaling: list[dict]) -> str:
 \usepackage[utf8]{{inputenc}}
 \usepackage[T1]{{fontenc}}
 \usepackage{{lmodern}}
+\usepackage{{xcolor}}
 \usepackage{{tikz}}
+\definecolor{{idmcpetrol}}{{HTML}}{{005C64}}
 \pagestyle{{empty}}
 \begin{{document}}
 \centering
 \begin{{tikzpicture}}[x=1cm,y=1cm,font=\sffamily\footnotesize]
-  \node[font=\sffamily\bfseries] at (6.0,6.65) {{Temps d'insertion et hauteur selon le volume ($n = 2$, max 4 cl\'es/page)}};
+  \node[font=\sffamily\bfseries,text=idmcpetrol] at (6.0,6.65) {{Temps d'insertion et hauteur selon le volume ($n = 2$, max 4 cl\'es/page)}};
 {"".join(grid_lines)}{"".join(xticks)}  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0 + x_span + 0.45:.2f},{y0:.2f});
   \node[font=\sffamily\footnotesize] at (6.0,0.35) {{Taille du jeu de donn\'ees (nombre d'enregistrements)}};
   \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{Temps (s)}};
-  \draw[blue!75!black,very thick] {poly};
+  \draw[idmcpetrol,very thick] {poly};
 {"".join(points)}\end{{tikzpicture}}
 \end{{document}}
 """
@@ -168,8 +170,8 @@ def build_orders_tex(orders: list[dict], linear_us: float) -> str:
         h_ko = y_span * (d["rech_ko"] / max_us)
         pages_fmt = f"{d['pages']:,}".replace(",", "\\,")
         bars.append(
-            f"  \\fill[teal!70!black] ({xc - 0.44:.2f},{y0:.2f}) rectangle ({xc - 0.04:.2f},{y0 + h_ok:.2f});\n"
-            f"  \\fill[orange!85!black] ({xc + 0.04:.2f},{y0:.2f}) rectangle ({xc + 0.44:.2f},{y0 + h_ko:.2f});\n"
+            f"  \\fill[idmcpetrol] ({xc - 0.44:.2f},{y0:.2f}) rectangle ({xc - 0.04:.2f},{y0 + h_ok:.2f});\n"
+            f"  \\fill[orange!80!black] ({xc + 0.04:.2f},{y0:.2f}) rectangle ({xc + 0.44:.2f},{y0 + h_ko:.2f});\n"
             f"  \\node[above,font=\\tiny,xshift=-2pt] at ({xc - 0.24:.2f},{y0 + h_ok + 0.02:.2f}) {{{d['rech_ok']:.2f}}};\n"
             f"  \\node[above,font=\\tiny,xshift=2pt] at ({xc + 0.24:.2f},{y0 + h_ko + 0.02:.2f}) {{{d['rech_ko']:.2f}}};\n"
             f"  \\node[below,font=\\scriptsize,align=center] at ({xc:.2f},{y0 - 0.08:.2f}) {{$n={d['n']}$\\\\$h={d['hauteur']}$ ({pages_fmt}\\,p.)}};\n"
@@ -187,17 +189,19 @@ def build_orders_tex(orders: list[dict], linear_us: float) -> str:
 \usepackage[utf8]{{inputenc}}
 \usepackage[T1]{{fontenc}}
 \usepackage{{lmodern}}
+\usepackage{{xcolor}}
 \usepackage{{tikz}}
+\definecolor{{idmcpetrol}}{{HTML}}{{005C64}}
 \pagestyle{{empty}}
 \begin{{document}}
 \centering
 \begin{{tikzpicture}}[x=1cm,y=1cm,font=\sffamily\footnotesize]
-  \node[font=\sffamily\bfseries] at (6.45,6.85) {{Temps moyen de recherche ($\mu$s), hauteur et pages selon l'ordre $n$ (39\,192 lignes)}};
+  \node[font=\sffamily\bfseries,text=idmcpetrol] at (6.45,6.85) {{Temps moyen de recherche ($\mu$s), hauteur et pages selon l'ordre $n$ (39\,192 lignes)}};
 {"".join(grid_lines)}  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- (11.95,{y0:.2f});
   \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{$\mu$s / recherche}};
-{"".join(bars)}  \fill[teal!70!black] (1.65,5.25) rectangle (2.00,5.50);
+{"".join(bars)}  \fill[idmcpetrol] (1.65,5.25) rectangle (2.00,5.50);
   \node[right,font=\scriptsize] at (2.08,5.375) {{Cl\'e existante (moyenne sur 2\,000 cl\'es)}};
-  \fill[orange!85!black] (1.65,4.82) rectangle (2.00,5.07);
+  \fill[orange!80!black] (1.65,4.82) rectangle (2.00,5.07);
   \node[right,font=\scriptsize] at (2.08,4.945) {{Cl\'e absente (moyenne sur 2\,000 cl\'es)}};
 {baseline_note}\end{{tikzpicture}}
 \end{{document}}
