@@ -26,16 +26,6 @@ def charger_csv(
 
     Retourne : (arbre, nb_enregistrements_inseres)
     """
-    # TODO (Étape 3 — Lecture du CSV) :
-    # 1. Créer `arbre = BArbre(ordre=ordre)` et `nb_lignes = 0`.
-    # 2. Ouvrir `chemin` avec `encoding="cp1252"` et `newline=""`.
-    # 3. Parcourir `csv.DictReader(f, delimiter=";")`.
-    # 4. Pour chaque ligne `enregistrement` :
-    #      - récupérer `cle = enregistrement[colonne_cle].strip()`
-    #      - appeler `arbre.inserer(cle, enregistrement)`
-    #      - incrémenter `nb_lignes`
-    #      - si `limite is not None and nb_lignes >= limite`: arrêter la boucle
-    # 5. Retourner `(arbre, nb_lignes)`.
     arbre = BArbre(ordre=ordre)
     nb_lignes = 0
 

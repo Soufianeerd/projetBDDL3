@@ -6,6 +6,8 @@ __pycache__/
 *.log
 *.toc
 *.out
+*.nav
+*.snm
 *.synctex.gz
 .gitignore.backup-*
 .icloud_dataless_backup/

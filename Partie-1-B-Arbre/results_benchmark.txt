@@ -1,0 +1,23 @@
+=== BENCHMARK B-ARBRE (mesures réelles reproductibles) ===
+Date        : 2026-12-04T19:19:29
+Python      : 3.15.2
+Machine     : Darwin arm64
+Dataset     : codes_postaux_france.csv (39192 enregistrements, 35007 clés INSEE)
+
+--- 1. Montée en charge (ordre n = 2, max 4 clés/page) ---
+  Enreg. |    Clés | Hauteur |   Pages | Rempl.% | Insert (s) | Valide
+    1000 |     911 |       6 |     453 |  50.28% |     0.0048 |   True
+    5000 |    4513 |       8 |    2254 |  50.06% |     0.0279 |   True
+   10000 |    8921 |       8 |    4458 |  50.03% |     0.0556 |   True
+   20000 |   17822 |       9 |    8909 |  50.01% |     0.1146 |   True
+   39192 |   35007 |       9 |   17500 |  50.01% |     0.2722 |   True
+
+--- 2. Impact de l'ordre n sur l'ensemble complet (39 192 enregistrements) ---
+   n |   2n | Hauteur |   Pages | Rempl.% | Insert (s) | Rech.OK(µs) | Rech.KO(µs)
+   2 |    4 |       9 |   17500 |  50.01% |     0.2370 |        2.46 |        2.68
+   4 |    8 |       7 |    8751 |  50.00% |     0.2844 |        2.28 |        2.84
+   8 |   16 |       5 |    4375 |  50.01% |     0.2518 |        2.33 |        3.76
+  16 |   32 |       4 |    2188 |  50.00% |     0.3005 |        2.82 |        4.74
+  32 |   64 |       3 |    1093 |  50.04% |     0.4350 |        4.10 |        8.96
+
+Référence — recherche séquentielle linéaire moyenne (200 clés) : 1668.57 µs

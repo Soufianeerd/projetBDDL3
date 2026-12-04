@@ -1,0 +1,11 @@
+test_01_arbre_vide_observations (__main__.TestBArbreComplet.test_01_arbre_vide_observations) ... ok
+test_02_divisions_successives_et_invariants (__main__.TestBArbreComplet.test_02_divisions_successives_et_invariants)
+Insère 500 clés mélangées et vérifie hauteur >= 3, ordre et invariants. ... ok
+test_03_cles_dupliquees_dans_arbre_multi_niveaux (__main__.TestBArbreComplet.test_03_cles_dupliquees_dans_arbre_multi_niveaux) ... ok
+test_04_dataset_39192_enregistrements_equilibrage_et_integrite (__main__.TestBArbreComplet.test_04_dataset_39192_enregistrements_equilibrage_et_integrite)
+T-B10, T-B11, T-B12 : 39 192 enregistrements réels (codes_postaux_france.csv). ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.358s
+
+OK

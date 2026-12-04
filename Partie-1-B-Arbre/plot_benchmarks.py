@@ -18,9 +18,10 @@ RESULTS_FILE = BASE_DIR / "results_benchmark.txt"
 FIG_DIR = BASE_DIR.parent / "Rapport" / "figures"
 
 
-def parse_results(text: str) -> tuple[list[dict], list[dict]]:
+def parse_results(text: str) -> tuple[list[dict], list[dict], float]:
     scaling: list[dict] = []
     orders: list[dict] = []
+    linear_us = 0.0
     section = 0
     for line in text.splitlines():
         if "Montée en charge" in line:
@@ -31,6 +32,9 @@ def parse_results(text: str) -> tuple[list[dict], list[dict]]:
             continue
         if "Référence" in line:
             section = 0
+            m = re.search(r":\s*([0-9]+(?:\.[0-9]+)?)", line)
+            if m:
+                linear_us = float(m.group(1))
             continue
         if "|" not in line or "Enreg." in line or "Rech.OK" in line:
             continue
@@ -55,7 +59,7 @@ def parse_results(text: str) -> tuple[list[dict], list[dict]]:
                 "rech_ok": float(parts[6]),
                 "rech_ko": float(parts[7]),
             })
-    return scaling, orders
+    return scaling, orders, linear_us
 
 
 def compile_tikz(tex_code: str, out_pdf: Path) -> None:
@@ -75,22 +79,56 @@ def compile_tikz(tex_code: str, out_pdf: Path) -> None:
 
 
 def build_scaling_tex(scaling: list[dict]) -> str:
-    max_t = max(d["insert_s"] for d in scaling) * 1.15
-    max_e = max(d["enreg"] for d in scaling)
+    max_t = 0.30
+    max_e = 40000.0
+    x0, x_span = 1.2, 9.6
+    y0, y_span = 1.0, 4.5
+
     coords = []
-    labels = []
+    points = []
+    # Positions de labels sans chevauchement pour l'axe linéaire 0..40 000
+    callouts = [
+        (3.45, 1.22, "right"),
+        (2.45, 2.15, "above"),
+        (4.10, 2.95, "above"),
+        (6.00, 3.85, "above"),
+        (10.15, 5.08, "left"),
+    ]
     for idx, d in enumerate(scaling):
-        x = 1.0 + 9.0 * (d["enreg"] / max_e)
-        y = 0.8 + 4.8 * (d["insert_s"] / max_t)
+        x = x0 + x_span * (d["enreg"] / max_e)
+        y = y0 + y_span * (d["insert_s"] / max_t)
         coords.append(f"({x:.2f},{y:.2f})")
-        labels.append(
-            f"\\fill[blue!70!black] ({x:.2f},{y:.2f}) circle (2.2pt);"
-            f"\\node[above,font=\\scriptsize] at ({x:.2f},{y + 0.12:.2f}) {{{d['insert_s']:.3f}s (h={d['hauteur']})}};"
-            f"\\node[below,font=\\scriptsize] at ({x:.2f},0.72) {{{d['enreg']:,}}};".replace(",", "\\,")
+        enreg_lbl = f"{d['enreg']:,}".replace(",", "\\,")
+        lbl = f"{enreg_lbl}: {d['insert_s']:.3f}\\,s ($h={d['hauteur']}$)"
+        cx, cy, anchor = callouts[idx] if idx < len(callouts) else (x, y + 0.35, "above")
+        points.append(
+            f"  \\draw[gray!65,thin] ({x:.2f},{y:.2f}) -- ({cx:.2f},{cy:.2f});\n"
+            f"  \\fill[blue!75!black] ({x:.2f},{y:.2f}) circle (2.3pt);\n"
+            f"  \\node[{anchor},font=\\scriptsize,fill=white,inner sep=1.2pt] at ({cx:.2f},{cy:.2f}) {{{lbl}}};\n"
         )
+
+    grid_lines = []
+    for t_val in [0.00, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30]:
+        yg = y0 + y_span * (t_val / max_t)
+        if t_val > 0:
+            grid_lines.append(f"  \\draw[gray!25,dashed] ({x0:.2f},{yg:.2f}) -- ({x0 + x_span:.2f},{yg:.2f});\n")
+        grid_lines.append(
+            f"  \\draw ({x0 - 0.08:.2f},{yg:.2f}) -- ({x0:.2f},{yg:.2f});\n"
+            f"  \\node[left,font=\\scriptsize] at ({x0 - 0.10:.2f},{yg:.2f}) {{{t_val:.2f}}};\n"
+        )
+
+    xticks = []
+    for e_val in [0, 10000, 20000, 30000, 40000]:
+        xg = x0 + x_span * (e_val / max_e)
+        e_fmt = f"{e_val:,}".replace(",", "\\,")
+        xticks.append(
+            f"  \\draw ({xg:.2f},{y0 - 0.08:.2f}) -- ({xg:.2f},{y0:.2f});\n"
+            f"  \\node[below,font=\\scriptsize] at ({xg:.2f},{y0 - 0.10:.2f}) {{{e_fmt}}};\n"
+        )
+
     poly = " -- ".join(coords)
     return rf"""\documentclass[10pt]{{article}}
-\usepackage[paperwidth=13.5cm,paperheight=7.5cm,margin=0.4cm]{{geometry}}
+\usepackage[paperwidth=14.0cm,paperheight=7.8cm,margin=0.25cm]{{geometry}}
 \usepackage[utf8]{{inputenc}}
 \usepackage[T1]{{fontenc}}
 \usepackage{{lmodern}}
@@ -99,32 +137,53 @@ def build_scaling_tex(scaling: list[dict]) -> str:
 \begin{{document}}
 \centering
 \begin{{tikzpicture}}[x=1cm,y=1cm,font=\sffamily\footnotesize]
-  \node[font=\sffamily\bfseries] at (6.0,6.3) {{Insertion Time and Tree Height vs. Dataset Size ($n = 2$)}};
-  \draw[->,thick] (0.8,0.8) -- (11.2,0.8) node[right] {{Records}};
-  \draw[->,thick] (0.8,0.8) -- (0.8,5.9) node[above] {{Time (s)}};
-  \draw[blue!70!black,very thick] {poly};
-  {"".join(labels)}
-\end{{tikzpicture}}
+  \node[font=\sffamily\bfseries] at (6.0,6.65) {{Insertion Time and Tree Height vs. Dataset Size ($n = 2$, max 4 keys/page)}};
+{"".join(grid_lines)}{"".join(xticks)}  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0 + x_span + 0.45:.2f},{y0:.2f});
+  \node[font=\sffamily\footnotesize] at (6.0,0.35) {{Dataset size (number of records)}};
+  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{Time (s)}};
+  \draw[blue!75!black,very thick] {poly};
+{"".join(points)}\end{{tikzpicture}}
 \end{{document}}
 """
 
 
-def build_orders_tex(orders: list[dict]) -> str:
-    max_us = max(max(d["rech_ok"], d["rech_ko"]) for d in orders) * 1.2
+def build_orders_tex(orders: list[dict], linear_us: float) -> str:
+    max_us = 10.0
+    x0 = 1.15
+    y0, y_span = 1.15, 4.5
+    grid_lines = []
+    for u_val in [0, 2, 4, 6, 8, 10]:
+        yg = y0 + y_span * (u_val / max_us)
+        if u_val > 0:
+            grid_lines.append(f"  \\draw[gray!25,dashed] ({x0:.2f},{yg:.2f}) -- (11.75,{yg:.2f});\n")
+        grid_lines.append(
+            f"  \\draw ({x0 - 0.08:.2f},{yg:.2f}) -- ({x0:.2f},{yg:.2f});\n"
+            f"  \\node[left,font=\\scriptsize] at ({x0 - 0.10:.2f},{yg:.2f}) {{{u_val}}};\n"
+        )
+
     bars = []
     for idx, d in enumerate(orders):
-        xc = 1.8 + idx * 2.0
-        h_ok = 4.6 * (d["rech_ok"] / max_us)
-        h_ko = 4.6 * (d["rech_ko"] / max_us)
+        xc = 2.25 + idx * 2.15
+        h_ok = y_span * (d["rech_ok"] / max_us)
+        h_ko = y_span * (d["rech_ko"] / max_us)
+        pages_fmt = f"{d['pages']:,}".replace(",", "\\,")
         bars.append(
-            f"\\fill[teal!70!black] ({xc - 0.35:.2f},0.8) rectangle ({xc - 0.02:.2f},{0.8 + h_ok:.2f});"
-            f"\\fill[orange!80!black] ({xc + 0.02:.2f},0.8) rectangle ({xc + 0.35:.2f},{0.8 + h_ko:.2f});"
-            f"\\node[above,font=\\tiny] at ({xc - 0.18:.2f},{0.8 + h_ok:.2f}) {{{d['rech_ok']:.1f}}};"
-            f"\\node[above,font=\\tiny] at ({xc + 0.18:.2f},{0.8 + h_ko:.2f}) {{{d['rech_ko']:.1f}}};"
-            f"\\node[below,font=\\scriptsize,align=center] at ({xc:.2f},0.72) {{$n={d['n']}$\\\\(h={d['hauteur']})}};"
+            f"  \\fill[teal!70!black] ({xc - 0.44:.2f},{y0:.2f}) rectangle ({xc - 0.04:.2f},{y0 + h_ok:.2f});\n"
+            f"  \\fill[orange!85!black] ({xc + 0.04:.2f},{y0:.2f}) rectangle ({xc + 0.44:.2f},{y0 + h_ko:.2f});\n"
+            f"  \\node[above,font=\\tiny,xshift=-2pt] at ({xc - 0.24:.2f},{y0 + h_ok + 0.02:.2f}) {{{d['rech_ok']:.2f}}};\n"
+            f"  \\node[above,font=\\tiny,xshift=2pt] at ({xc + 0.24:.2f},{y0 + h_ko + 0.02:.2f}) {{{d['rech_ko']:.2f}}};\n"
+            f"  \\node[below,font=\\scriptsize,align=center] at ({xc:.2f},{y0 - 0.08:.2f}) {{$n={d['n']}$\\\\$h={d['hauteur']}$ ({pages_fmt}\\,p.)}};\n"
         )
+    speedup = int(round(linear_us / orders[0]["rech_ok"])) if (linear_us > 0 and orders) else 0
+    lin_fmt = f"{linear_us:,.2f}".replace(",", "\\,")
+    baseline_note = (
+        f"  \\node[right,font=\\scriptsize,text=gray!45!black] at (1.65,4.45) "
+        f"{{Baseline sequential scan: {lin_fmt}\\,$\\mu$s ($\\approx {speedup}\\times$ slower at $n=2$)}};\n"
+        if linear_us > 0
+        else ""
+    )
     return rf"""\documentclass[10pt]{{article}}
-\usepackage[paperwidth=13.5cm,paperheight=7.8cm,margin=0.4cm]{{geometry}}
+\usepackage[paperwidth=14.0cm,paperheight=8.0cm,margin=0.25cm]{{geometry}}
 \usepackage[utf8]{{inputenc}}
 \usepackage[T1]{{fontenc}}
 \usepackage{{lmodern}}
@@ -133,15 +192,14 @@ def build_orders_tex(orders: list[dict]) -> str:
 \begin{{document}}
 \centering
 \begin{{tikzpicture}}[x=1cm,y=1cm,font=\sffamily\footnotesize]
-  \node[font=\sffamily\bfseries] at (6.0,6.6) {{Average Lookup Time ($\mu$s) and Height by B-Tree Order (39\,192 records)}};
-  \draw[->,thick] (0.8,0.8) -- (11.5,0.8);
-  \draw[->,thick] (0.8,0.8) -- (0.8,6.0) node[above] {{$\mu$s / lookup}};
-  {"".join(bars)}
-  \fill[teal!70!black] (7.6,5.8) rectangle (7.95,6.05);
-  \node[right,font=\scriptsize] at (8.0,5.92) {{Existing key}};
-  \fill[orange!80!black] (9.8,5.8) rectangle (10.15,6.05);
-  \node[right,font=\scriptsize] at (10.2,5.92) {{Missing key}};
-\end{{tikzpicture}}
+  \node[font=\sffamily\bfseries] at (6.45,6.85) {{Average Lookup Time ($\mu$s), Height, and Pages by Order $n$ (39\,192 records)}};
+{"".join(grid_lines)}  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- (11.95,{y0:.2f});
+  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{$\mu$s / lookup}};
+{"".join(bars)}  \fill[teal!70!black] (1.65,5.25) rectangle (2.00,5.50);
+  \node[right,font=\scriptsize] at (2.08,5.375) {{Existing key (avg 2\,000 keys)}};
+  \fill[orange!85!black] (1.65,4.82) rectangle (2.00,5.07);
+  \node[right,font=\scriptsize] at (2.08,4.945) {{Missing key (avg 2\,000 keys)}};
+{baseline_note}\end{{tikzpicture}}
 \end{{document}}
 """
 
@@ -151,11 +209,11 @@ def main() -> None:
         raise FileNotFoundError(
             f"{RESULTS_FILE} introuvable : exécutez d'abord `python3 Partie-1-B-Arbre/benchmark.py`."
         )
-    scaling, orders = parse_results(RESULTS_FILE.read_text(encoding="utf-8"))
+    scaling, orders, linear_us = parse_results(RESULTS_FILE.read_text(encoding="utf-8"))
     if not scaling or not orders:
         raise ValueError("Impossible d'extraire les tableaux de results_benchmark.txt.")
     compile_tikz(build_scaling_tex(scaling), FIG_DIR / "perf_scaling.pdf")
-    compile_tikz(build_orders_tex(orders), FIG_DIR / "perf_orders.pdf")
+    compile_tikz(build_orders_tex(orders, linear_us), FIG_DIR / "perf_orders.pdf")
 
 
 if __name__ == "__main__":
