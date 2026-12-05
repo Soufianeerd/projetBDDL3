@@ -1,24 +1,41 @@
-\documentclass[11pt,a4paper]{report}
+\documentclass[11pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[french]{babel}
-\usepackage[margin=2.5cm,headheight=15pt]{geometry}
+\usepackage[margin=2.2cm,headheight=15pt,headsep=14pt,footskip=24pt]{geometry}
+\usepackage[protrusion=true,expansion=true]{microtype}
+\usepackage[skip=5.5pt plus 1.5pt minus 1pt,indent=0pt]{parskip}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{tabularx}
 \usepackage{longtable}
 \usepackage{amsmath,amssymb}
 \usepackage{xcolor}
-\usepackage{hyperref}
+\usepackage{upquote}
 \usepackage{listings}
+\usepackage[font=small,labelfont={bf,up,color=idmcpetrol},textfont=normalfont,skip=5pt,hypcap=false]{caption}
+\AtBeginDocument{%
+  \renewcommand{\tablename}{Tableau}%
+  \renewcommand{\figurename}{Figure}%
+  \DeclareFontShape{T1}{lmr}{bx}{sc}{<->ssub*lmr/bx/n}{}%
+}
 \usepackage{fancyhdr}
+\PassOptionsToPackage{obeyspaces}{url}
+\usepackage{hyperref}
 
-% Palette harmonisée sur le bleu pétrole officiel de l'IDMC (#005C64), fond blanc pur
+% ======================================================================
+% PALETTE IDMC (BLEU PÉTROLE OFFICIEL #005C64 SUR FOND BLANC PUR)
+% ======================================================================
 \definecolor{idmcpetrol}{HTML}{005C64}
+\definecolor{idmcpetrolfonce}{HTML}{004248}
+\definecolor{idmcbg}{HTML}{F3F8F8}
+\definecolor{idmcbanner}{HTML}{EBF4F5}
 \definecolor{idmcgris}{HTML}{4A5A5C}
-\definecolor{idmcstring}{HTML}{1B6B50}
+\definecolor{idmcstring}{HTML}{1D6B4B}
+\definecolor{idmccomment}{HTML}{5C6F72}
 
 \hypersetup{
   colorlinks=true,
@@ -29,96 +46,175 @@
   pdfauthor={Soufiane EL RHADI}
 }
 
-% Harmonisation discrète des titres (chapitres, parties, sections) en bleu pétrole IDMC
+% ======================================================================
+% RÈGLES TYPOGRAPHIQUES STRICTES (SANS \sloppy)
+% ======================================================================
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=1000
+\tolerance=800
+\emergencystretch=1.2em
+
+% Coupure propre des chemins et identifiants longs (sans étirer les espaces)
 \makeatletter
-\def\@makechapterhead#1{%
-  \vspace*{36\p@}%
-  {\parindent \z@ \raggedright \normalfont
-    \ifnum \c@secnumdepth >\m@ne
-      {\large\bfseries\color{idmcpetrol} \@chapapp\space \thechapter}%
-      \par\nobreak
-      \vskip 10\p@
-    \fi
-    \interlinepenalty\@M
-    {\Huge\bfseries\color{idmcpetrol} #1\par\nobreak}%
-    \vskip 8\p@
-    {\color{idmcpetrol}\hrule height 0.9pt}%
-    \vskip 24\p@
-  }}
-\def\@makeschapterhead#1{%
-  \vspace*{36\p@}%
-  {\parindent \z@ \raggedright \normalfont
-    \interlinepenalty\@M
-    {\Huge\bfseries\color{idmcpetrol} #1\par\nobreak}%
-    \vskip 8\p@
-    {\color{idmcpetrol}\hrule height 0.9pt}%
-    \vskip 24\p@
-  }}
-\renewcommand\section{\@startsection {section}{1}{\z@}%
-  {-3.2ex \@plus -1ex \@minus -.2ex}%
-  {1.8ex \@plus .2ex}%
-  {\normalfont\Large\bfseries\color{idmcpetrol}}}
-\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
-  {-2.6ex \@plus -1ex \@minus -.2ex}%
-  {1.2ex \@plus .2ex}%
-  {\normalfont\large\bfseries\color{idmcpetrol}}}
-\def\@part[#1]#2{%
-  \ifnum \c@secnumdepth >-2\relax
-    \refstepcounter{part}%
-    \addcontentsline{toc}{part}{\thepart\hspace{1em}#1}%
-  \else
-    \addcontentsline{toc}{part}{#1}%
-  \fi
-  \markboth{}{}%
-  {\centering
-   \interlinepenalty \@M
-   \normalfont
-   \ifnum \c@secnumdepth >-2\relax
-     {\huge\bfseries\color{idmcpetrol} \partname\nobreakspace\thepart}%
-     \par
-     \vskip 16\p@
-     {\color{idmcpetrol}\rule{0.35\linewidth}{1.2pt}}%
-     \par
-     \vskip 20\p@
-   \fi
-   {\Huge\bfseries\color{idmcpetrol} #2\par}}%
-  \@endpart}
+\g@addto@macro{\UrlBreaks}{\do\/\do\_\do\-\do\.}
+\makeatother
+\Urlmuskip=0mu plus 1mu
+\newcommand{\code}[1]{{\ttfamily\small\nolinkurl{#1}}}
+
+% Équivalents natifs de needspace et FloatBarrier (compatibles TeX Live Basic)
+\makeatletter
+\newcommand{\needspace}[1]{%
+  \par\penalty-100\begingroup
+  \setlength{\dimen@}{#1}%
+  \advance\dimen@-\pagegoal
+  \advance\dimen@\pagetotal
+  \ifdim\dimen@>\z@\break\fi
+  \endgroup
+}
+\newcommand{\FloatBarrier}{%
+  \par\ifx\@deferlist\@empty\else\clearpage\fi
+}
 \makeatother
 
-\renewcommand{\lstlistingname}{Code}
+% Espacements compacts et propres pour les listes
+\makeatletter
+\def\@listi{%
+  \leftmargin\leftmargini
+  \parsep 1\p@ \@plus 1\p@ \@minus 0.5\p@
+  \topsep 3\p@ \@plus 1\p@ \@minus 1\p@
+  \itemsep 2\p@ \@plus 1\p@ \@minus 0.5\p@
+}
+\let\@listI\@listi
+\@listi
+\def\@listii{%
+  \leftmargin\leftmarginii
+  \labelwidth\leftmarginii
+  \advance\labelwidth-\labelsep
+  \topsep 2\p@ \@plus 1\p@ \@minus 0.5\p@
+  \parsep 0.5\p@ \@plus 0.5\p@
+  \itemsep 1.5\p@ \@plus 0.5\p@
+}
+\makeatother
+
+% ======================================================================
+% HIÉRARCHIE DES TITRES ET BANDEAUX DE PARTIES (SOBRE ET COMPACT)
+% ======================================================================
+\newcommand{\partiebanner}[2]{%
+  \FloatBarrier
+  \needspace{11\baselineskip}%
+  \vspace{8pt}%
+  \noindent\colorbox{idmcbanner}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{5pt}%
+      \hspace{4pt}{\footnotesize\bfseries\color{idmcpetrol}\MakeUppercase{#1}}\\[2pt]%
+      \hspace{4pt}{\Large\bfseries\color{idmcpetrolfonce}#2}%
+      \vspace{5pt}%
+    }%
+  }%
+  \par\nointerlineskip
+  {\color{idmcpetrol}\hrule height 1.4pt}%
+  \addcontentsline{toc}{part}{#1 -- #2}%
+  \markboth{#1}{#2}%
+  \vspace{8pt}%
+}
+
+\makeatletter
+\renewcommand\section{%
+  \@startsection{section}{1}{\z@}%
+  {-2.2ex \@plus -0.6ex \@minus -.2ex}%
+  {0.9ex \@plus .2ex}%
+  {\normalfont\Large\bfseries\color{idmcpetrol}}%
+}
+\renewcommand\subsection{%
+  \@startsection{subsection}{2}{\z@}%
+  {-1.7ex \@plus -0.4ex \@minus -.2ex}%
+  {0.6ex \@plus .15ex}%
+  {\normalfont\large\bfseries\color{idmcpetrolfonce}}%
+}
+\renewcommand\subsubsection{%
+  \@startsection{subsubsection}{3}{\z@}%
+  {-1.3ex \@plus -0.3ex \@minus -.1ex}%
+  {0.35ex \@plus .1ex}%
+  {\normalfont\normalsize\bfseries\color{idmcpetrol}}%
+}
+\makeatother
+\AddToHook{cmd/section/before}{\needspace{6\baselineskip}}
+\AddToHook{cmd/subsection/before}{\needspace{5\baselineskip}}
+\AddToHook{cmd/subsubsection/before}{\needspace{4\baselineskip}}
+
+% ======================================================================
+% LISTINGS PYTHON / SQL / SORTIES (SOBRE, LISIBLE, FOND TEINTÉ, SANS COUPURE)
+% ======================================================================
+\renewcommand{\lstlistingname}{Extrait}
 \lstset{
-  basicstyle=\ttfamily\scriptsize,
+  basicstyle=\ttfamily\footnotesize,
   keywordstyle=\color{idmcpetrol}\bfseries,
-  commentstyle=\color{idmcgris}\itshape,
+  commentstyle=\color{idmccomment}\itshape,
   stringstyle=\color{idmcstring},
-  rulecolor=\color{idmcpetrol!55},
-  backgroundcolor=\color{white},
+  backgroundcolor=\color{idmcbg},
+  frame=leftline,
+  framerule=2.2pt,
+  rulecolor=\color{idmcpetrol},
+  framesep=6pt,
+  framexleftmargin=3pt,
+  xleftmargin=24pt,
+  xrightmargin=3pt,
   numbers=left,
   numberstyle=\tiny\color{idmcgris},
+  numbersep=15pt,
   stepnumber=1,
-  frame=single,
+  columns=fullflexible,
+  keepspaces=true,
   breaklines=true,
+  breakatwhitespace=true,
   showstringspaces=false,
   tabsize=4,
+  aboveskip=5pt,
+  belowskip=5pt,
+  upquote=true,
   literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ù}{{\`u}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {œ}{{\oe}}1 {É}{{\'E}}1 {À}{{\`A}}1
 }
-\sloppy
 
+\lstdefinestyle{sqlstyle}{
+  language=SQL,
+  basicstyle=\ttfamily\scriptsize,
+  morekeywords={STRING_AGG,INTERSECT,EXTRACT,CURRENT_DATE,INT,BETWEEN}
+}
+
+\lstdefinestyle{outputstyle}{
+  basicstyle=\ttfamily\scriptsize,
+  numbers=none,
+  xleftmargin=6pt,
+  frame=single,
+  framerule=0.5pt,
+  rulecolor=\color{idmcpetrol!45},
+  backgroundcolor=\color{idmcbg}
+}
+
+% ======================================================================
+% EN-TÊTES ET PIEDS DE PAGE
+% ======================================================================
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\textcolor{idmcgris}{L3 MIAGE 2026--2027 -- Projet de Base de Données}}
 \fancyhead[R]{\small\textcolor{idmcpetrol}{Université de Lorraine -- IDMC}}
-\fancyfoot[C]{\textcolor{idmcgris}{\thepage}}
+\fancyfoot[C]{\small\textcolor{idmcgris}{\thepage}}
 \renewcommand{\headrulewidth}{0.6pt}
 \makeatletter
 \renewcommand{\headrule}{{\color{idmcpetrol}\hrule\@height\headrulewidth\@width\headwidth\vskip-\headrulewidth}}
 \makeatother
+
+\setcounter{tocdepth}{2}
 
 \begin{document}
 
 % ======================================================================
 % PAGE DE GARDE (FOND BLANC, LOGOS ORIGINAUX IDMC ET UNIVERSITÉ DE LORRAINE)
 % ======================================================================
+\hypersetup{pageanchor=false}
 \begin{titlepage}
   \centering
 
@@ -163,11 +259,14 @@
 
   {\large \color{idmcgris}Décembre 2026\par}
 \end{titlepage}
+\hypersetup{pageanchor=true}
 
 % ======================================================================
-% TABLE DES MATIÈRES
+% TABLE DES MATIÈRES (COMPACTE SUR UNE PAGE)
 % ======================================================================
-\tableofcontents
+\pagenumbering{arabic}
+\setcounter{page}{1}
+{\small\tableofcontents}
 \clearpage
 
 % ======================================================================
@@ -176,9 +275,9 @@
 \input{sections/01_intro}
 
 % ======================================================================
-% PREMIÈRE PARTIE : B-ARBRE
+% PREMIÈRE PARTIE : B-ARBRE EN PYTHON
 % ======================================================================
-\part{Implémentation et étude d'un B-arbre en Python}
+\partiebanner{Première partie}{Implémentation et étude d'un B-arbre en Python}
 \input{sections/02_p1_dataset}
 \input{sections/03_p1_theory}
 \input{sections/04_p1_design_impl}
@@ -187,13 +286,13 @@
 % ======================================================================
 % DEUXIÈME PARTIE : BASE DE DONNÉES DES CSE
 % ======================================================================
-\part{Conception et implémentation d'une base de données pour les CSE}
+\partiebanner{Deuxième partie}{Conception et implémentation d'une base de données pour les CSE}
 \input{sections/06_p2_analyse}
 \input{sections/07_p2_ea_relationnel}
 \input{sections/08_p2_sql_contraintes}
 
 % ======================================================================
-% CONCLUSION, BIBLIOGRAPHIE ET ANNEXES
+% CONCLUSION, BIBLIOGRAPHIE ET ANNEXE
 % ======================================================================
 \input{sections/09_conclusion_biblio}
 

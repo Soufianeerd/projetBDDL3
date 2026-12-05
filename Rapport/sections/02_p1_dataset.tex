@@ -1,48 +1,47 @@
-\chapter{Présentation du jeu de données}
+\section{Présentation du jeu de données}
 
-\section{Choix et provenance des données}
-Pour dépasser largement le seuil minimal de 10\,000 enregistrements demandé, j'ai choisi la \textit{Base officielle des codes postaux} (\texttt{laposte-hexasmal}), publiée par \textbf{La Poste} sur le portail national \texttt{data.gouv.fr} sous Licence Ouverte v2.0. Ce fichier présente l'avantage d'être volumineux, authentique, directement exploitable en CSV et ancré sur des données géographiques concrètes.
+\subsection{Choix et provenance des données}
+Pour dépasser largement le seuil minimal de 10\,000 enregistrements demandé, j'ai choisi la \textit{Base officielle des codes postaux} (\code{laposte-hexasmal}), publiée par \textbf{La Poste} sur le portail national \code{data.gouv.fr} sous Licence Ouverte v2.0. Ce fichier présente l'avantage d'être volumineux, authentique, directement exploitable en CSV et ancré sur des données géographiques concrètes.
 
-\begin{table}[htbp]
+\begin{center}
+\begin{minipage}{\linewidth}
   \centering
   \small
-  \caption{Caractéristiques générales du fichier de données collecté.}
-  \begin{tabular}{ll}
+  \captionof{table}{Caractéristiques générales du fichier de données public collecté.}
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
     \toprule
     \textbf{Caractéristique} & \textbf{Valeur} \\
     \midrule
-    Nom du jeu de données & Base officielle des codes postaux (\texttt{laposte-hexasmal}) \\
-    Producteur & La Poste (portail \texttt{data.gouv.fr}) \\
-    Licence & Licence Ouverte v2.0 (Etalab) \\
-    Fichier local & \texttt{Partie-1-B-Arbre/data/codes\_postaux\_france.csv} \\
-    Taille du fichier & 1\,555\,485 octets ($\approx 1{,}48$\,Mo) \\
-    Encodage et séparateur & \texttt{cp1252}, séparateur point-virgule (\texttt{;}) \\
-    Nombre exact d'enregistrements & \textbf{39\,192 lignes} (pour un minimum exigé de 10\,000) \\
+    Nom du jeu de données & Base officielle des codes postaux (\code{laposte-hexasmal}) \\
+    Producteur & La Poste (portail \code{data.gouv.fr}) — Licence Ouverte v2.0 (Etalab) \\
+    Fichier local & \code{Partie-1-B-Arbre/data/codes_postaux_france.csv} \\
+    Taille et format & 1\,555\,485 octets ($\approx 1{,}48$\,Mo), encodage \code{cp1252}, séparateur point-virgule (\code{;}) \\
+    Volume exact & \textbf{39\,192 enregistrements} (minimum exigé : 10\,000), 0 ligne mal formée \\
     \bottomrule
-  \end{tabular}
-\end{table}
+  \end{tabularx}
+\end{minipage}
+\end{center}
 
-\section{Structure des colonnes et qualité du fichier}
+\subsection{Structure des colonnes et choix de la clé d'indexation}
 Chaque ligne du fichier décrit une entrée postale répartie sur cinq colonnes. Une vérification automatique préalable a confirmé l'absence de ligne mal formée ainsi que l'absence de code INSEE ou de code postal vide.
 
-\begin{table}[htbp]
+\begin{center}
+\begin{minipage}{\linewidth}
   \centering
   \small
-  \caption{Structure et cardinalité des colonnes de \texttt{codes\_postaux\_france.csv}.}
-  \begin{tabular}{lrrl}
+  \captionof{table}{Structure et cardinalité des colonnes de \code{codes_postaux_france.csv}.}
+  \begin{tabular}{@{}lrrl@{}}
     \toprule
     \textbf{Colonne} & \textbf{Lignes renseignées} & \textbf{Valeurs distinctes} & \textbf{Exemple} \\
     \midrule
-    \texttt{\#Code\_commune\_INSEE} & 39\,192 & 35\,007 & \texttt{54395} \\
-    \texttt{Nom\_de\_la\_commune} & 39\,192 & 32\,715 & \texttt{NANCY} \\
-    \texttt{Code\_postal} & 39\,192 & 6\,328 & \texttt{54000} \\
-    \texttt{Libellé\_d\_acheminement} & 39\,192 & 32\,861 & \texttt{NANCY} \\
-    \texttt{Ligne\_5} & 4\,804 & 4\,548 & \textit{(lieu-dit éventuel)} \\
+    \texttt{\#Code\_commune\_INSEE} & 39\,192 & 35\,007 & \code{54395} \\
+    \code{Nom_de_la_commune} & 39\,192 & 32\,715 & \code{NANCY} \\
+    \code{Code_postal} & 39\,192 & 6\,328 & \code{54000} \\
+    \code{Libelle_d_acheminement} & 39\,192 & 32\,861 & \code{NANCY} \\
+    \code{Ligne_5} & 4\,804 & 4\,548 & \textit{(lieu-dit éventuel)} \\
     \bottomrule
   \end{tabular}
-\end{table}
+\end{minipage}
+\end{center}
 
-\section{Choix de la clé d'indexation et cas des doublons}
-J'ai choisi d'indexer les enregistrements par le code commune INSEE (\texttt{\#Code\_commune\_INSEE}), qui fournit \textbf{35\,007 clés distinctes} pour \textbf{39\,192 enregistrements}.
-
-Ce choix met en évidence une situation très fréquente en pratique : \textbf{2\,298 communes} possèdent plusieurs entrées dans le fichier (par exemple, Nancy, code \texttt{54395}, est associée aux codes postaux \texttt{54000} et \texttt{54100} ; Metz, code \texttt{57463}, possède trois codes postaux : \texttt{57000}, \texttt{57050} et \texttt{57070} ; la commune fusionnée \texttt{14371} atteint même 22 entrées). Il a donc fallu concevoir le B-arbre de manière à conserver tous les enregistrements correspondant à une même clé sans perdre de données ni casser l'ordre strict des clés.
+J'ai choisi d'indexer les enregistrements par le code commune INSEE (\texttt{\#Code\_commune\_INSEE}), qui fournit \textbf{35\,007 clés distinctes} pour \textbf{39\,192 enregistrements}. Ce choix met en évidence une situation très fréquente en pratique : \textbf{2\,298 communes} possèdent plusieurs entrées dans le fichier — par exemple, Nancy (\code{54395}) correspond aux codes postaux \code{54000} et \code{54100}, Metz (\code{57463}) à \code{57000}, \code{57050} et \code{57070}, et la commune fusionnée \code{14371} atteint 22 entrées. Le B-arbre a donc été conçu pour conserver tous les enregistrements d'une même clé sans perte de données ni violation de l'ordre strict.

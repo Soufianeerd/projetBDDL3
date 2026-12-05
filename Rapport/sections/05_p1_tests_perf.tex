@@ -1,41 +1,41 @@
-\chapter{Tests, résultats et analyse des performances}
+\section{Tests, résultats et analyse des performances}
 
-\section{Validation par tests unitaires}
-Pour m'assurer du bon fonctionnement du programme avant de passer aux mesures de performances, j'ai exécuté deux suites de tests automatisés basées sur \texttt{unittest} (Python~3.15.2, macOS). Les \textbf{10 tests} ont tous réussi :
-\begin{itemize}
-  \item \textbf{Tests du noyau (\texttt{test\_btree\_etape1.py} — 6/6 réussis en 0,001\,s) :} arbre vide, première insertion et recherche, maintien de l'ordre dans une page non pleine, première division de la racine, scénario complet d'insertions successives provoquant une division de feuille puis une division de racine (ajouts de \texttt{O}, \texttt{S} et \texttt{W}), et cumul des enregistrements pour une clé dupliquée.
-  \item \textbf{Tests complets (\texttt{test\_btree\_complet.py} — 4/4 réussis en 0,358\,s) :} métriques sur arbre vide, divisions en cascade sur 500 clés insérées dans un ordre mélangé (hauteur $\ge 3$ et 0 erreur d'invariant), doublons répartis sur plusieurs niveaux, et chargement intégral des \textbf{39\,192 enregistrements} du fichier CSV avec vérification des propriétés du B-arbre, recherches sur Nancy (\texttt{54395}) et Metz (\texttt{57463}), et contrôle croisé sur 500 lignes tirées au hasard dans le fichier source.
-\end{itemize}
+\subsection{Validation par tests unitaires (10 / 10 réussis)}
+Deux suites de tests automatisés basées sur \code{unittest} ont été exécutées sous Python~3.15.2 (macOS, \code{arm64}) afin de vérifier l'ensemble du noyau, les divisions en cascade, les doublons, les invariants et le chargement intégral des 39\,192 enregistrements. Les 10 tests ont réussi sans erreur.
 
-\begin{table}[htbp]
+\begin{center}
+\begin{minipage}{\linewidth}
   \centering
   \footnotesize
-  \caption{Synthèse des 10 tests unitaires exécutés sous Python~3.15.2 (\texttt{unittest}).}
-  \begin{tabular}{llp{8.6cm}c}
+  \captionof{table}{Synthèse des 10 tests unitaires exécutés sous Python~3.15.2 (\code{unittest}).}
+  \begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}Xc@{}}
     \toprule
     \textbf{Suite} & \textbf{Test} & \textbf{Scénario vérifié} & \textbf{Résultat} \\
     \midrule
-    Noyau & Test 01 & Arbre vide : recherche sur clé absente (\texttt{None}) & OK \\
+    Noyau & Test 01 & Arbre vide : recherche sur clé absente (\code{None}) & OK \\
     Noyau & Test 02 & Première insertion et recherche immédiate & OK \\
     Noyau & Test 03 & Insertions dans une page non pleine (ordre maintenu) & OK \\
     Noyau & Test 04 & Premier débordement et division de la racine & OK \\
-    Noyau & Test 05 & Insertions successives (\texttt{O}, \texttt{S}, \texttt{W}) : division feuille puis racine & OK \\
-    Noyau & Test 06 & Clé dupliquée (\texttt{54395}) : cumul des enregistrements & OK \\
+    Noyau & Test 05 & Insertions successives (\code{O}, \code{S}, \code{W}) : division feuille puis racine & OK \\
+    Noyau & Test 06 & Clé dupliquée (\code{54395}) : cumul des enregistrements & OK \\
     \midrule
     Complet & Test 01 & Hauteur, comptage des pages et affichage sur arbre vide & OK \\
     Complet & Test 02 & 500 clés mélangées : divisions en cascade ($h \ge 3$), invariants & OK \\
     Complet & Test 03 & Clés dupliquées réparties sur un arbre multi-niveaux & OK \\
     Complet & Test 04 & Chargement des 39\,192 lignes CSV, invariants, contrôle sur 500 lignes & OK \\
     \midrule
-    \multicolumn{3}{p{12.2cm}}{\textbf{Bilan : 10 / 10 tests réussis} (\texttt{test\_btree\_etape1.py} : 0,001\,s ; \texttt{test\_btree\_complet.py} : 0,358\,s)} & \textbf{OK} \\
+    \multicolumn{3}{@{}l}{\textbf{Bilan : 10 / 10 tests réussis} (noyau : 0,001\,s ; suite complète : 0,358\,s)} & \textbf{OK} \\
     \bottomrule
-  \end{tabular}
-\end{table}
+  \end{tabularx}
+\end{minipage}
+\end{center}
 
-\section{Démonstration sur exemple réduit et sur le jeu de données complet}
-Le script \texttt{Partie-1-B-Arbre/demo.py} illustre d'abord pas à pas le comportement des divisions sur un petit arbre de lettres (insertions successives de \texttt{O}, \texttt{S} et \texttt{W} à l'ordre $n = 2$), puis charge l'ensemble des 39\,192 codes postaux et effectue des recherches réelles.
+\subsection{Démonstration sur exemple réduit et sur le jeu de données complet}
+Le script \code{Partie-1-B-Arbre/demo.py} montre pas à pas les divisions sur un petit arbre de lettres (ajouts de \code{O}, \code{S} et \code{W} à l'ordre $n = 2$), puis indexe les 39\,192 codes postaux et exécute des recherches réelles.
 
-\begin{lstlisting}[numbers=none,caption={Extrait de l'exécution de \texttt{demo.py}.}]
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=outputstyle,caption={Extrait de l'exécution réelle de \texttt{demo.py}.}]
 -- Apres ajout de 'O' (feuille non pleine) --
 Niveau 0 : ['G', 'M', 'U']
 Niveau 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
@@ -49,28 +49,25 @@ Niveau 2 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'W'] |
 Proprietes valides : True (erreurs=0) | Hauteur=3 | Pages=9
 
 === Chargement complet de codes_postaux_france.csv (n = 2) ===
-Enregistrements inseres  : 39192
-Cles INSEE distinctes    : 35007
-Enregistrements verifies : 39192 (parcours ordonne strictement trie)
-Temps de chargement      : 0.2370 s
-Hauteur du B-arbre       : 9
-Nombre total de pages    : 17500
-Invariants B-arbre       : True (erreurs=0)
-
-=== Recherches de demonstration ===
-  rechercher('54395') [Nancy] -> 2 enregistrement(s) : NANCY, CP=['54000', '54100']
-  rechercher('57463') [Metz]  -> 3 enregistrement(s) : METZ, CP=['57000', '57050', '57070']
-  rechercher('99999') [Cle inexistante] -> None (introuvable)
+Enregistrements inseres  : 39192   | Cles INSEE distinctes : 35007
+Temps de chargement      : 0.2370 s | Hauteur : 9 | Pages : 17500 | Invariants : True (0 erreur)
+rechercher('54395') [Nancy] -> 2 enregistrement(s) : NANCY, CP=['54000', '54100']
+rechercher('57463') [Metz]  -> 3 enregistrement(s) : METZ, CP=['57000', '57050', '57070']
+rechercher('99999') [Inexistante] -> None (introuvable)
 \end{lstlisting}
+\end{minipage}
+\end{center}
 
-\section{Mesures de performances}
-Les performances ont été mesurées à l'aide du script \texttt{Partie-1-B-Arbre/benchmark.py} selon deux axes : la montée en charge à ordre fixe ($n = 2$), puis l'influence de l'ordre $n \in \{2, 4, 8, 16, 32\}$ sur les temps d'insertion, les temps de recherche et la taille de l'arbre.
+\needspace{18\baselineskip}
+\subsection{Mesures de performances}
+Les performances ont été mesurées avec \code{Partie-1-B-Arbre/benchmark.py} selon deux axes : la montée en charge à ordre fixe ($n = 2$), puis l'influence de l'ordre $n \in \{2, 4, 8, 16, 32\}$ sur les temps d'insertion, les temps de recherche et la taille de l'arbre. Chaque graphique est placé immédiatement sous le tableau correspondant.
 
-\begin{table}[htbp]
+\begin{center}
+\begin{minipage}{\linewidth}
   \centering
-  \small
-  \caption{Montée en charge du B-arbre à l'ordre $n = 2$ (au plus $4$ clés par page).}
-  \begin{tabular}{rrrrrrc}
+  \footnotesize
+  \captionof{table}{Montée en charge du B-arbre à l'ordre $n = 2$ (au plus $4$ clés par page).}
+  \begin{tabular}{@{}rrrrrrc@{}}
     \toprule
     \textbf{Enreg.} & \textbf{Clés distinctes} & \textbf{Hauteur $h$} & \textbf{Pages} & \textbf{Remplissage} & \textbf{Insertion (s)} & \textbf{Valide} \\
     \midrule
@@ -81,20 +78,20 @@ Les performances ont été mesurées à l'aide du script \texttt{Partie-1-B-Arbr
     \textbf{39\,192} & \textbf{35\,007} & \textbf{9} & \textbf{17\,500} & \textbf{50,01\,\%} & \textbf{0,2722} & \textbf{Oui} \\
     \bottomrule
   \end{tabular}
-\end{table}
+  \vspace{2pt}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{figures/perf_scaling.pdf}
-  \caption{Évolution du temps d'insertion et de la hauteur du B-arbre selon le nombre d'enregistrements ($n = 2$).}
-\end{figure}
+  \includegraphics[width=0.66\linewidth]{figures/perf_scaling.pdf}
+  \captionof{figure}{Évolution du temps d'insertion et de la hauteur du B-arbre selon le volume ($n = 2$).}
+\end{minipage}
+\end{center}
 
-\begin{table}[htbp]
+\begin{center}
+\begin{minipage}{\linewidth}
   \centering
   \footnotesize
-  \setlength{\tabcolsep}{4.5pt}
-  \caption{Impact de l'ordre $n$ sur le jeu de données complet (39\,192 lignes ; temps moyen de recherche calculé sur 2\,000 clés existantes et 2\,000 clés absentes, moyenné sur 5 répétitions).}
-  \begin{tabular}{rrrrrrrr}
+  \setlength{\tabcolsep}{5pt}
+  \captionof{table}{Impact de l'ordre $n$ sur le jeu complet (39\,192 lignes ; temps de recherche moyenné sur 2\,000 clés existantes et 2\,000 clés absentes $\times$ 5 répétitions).}
+  \begin{tabular}{@{}rrrrrrrr@{}}
     \toprule
     \textbf{$n$} & \textbf{$2n$} & \textbf{Hauteur $h$} & \textbf{Pages} & \textbf{Rempl.} & \textbf{Insertion (s)} & \textbf{Trouvée ($\mu$s)} & \textbf{Absente ($\mu$s)} \\
     \midrule
@@ -104,22 +101,21 @@ Les performances ont été mesurées à l'aide du script \texttt{Partie-1-B-Arbr
     16 & 32 & 4 & 2\,188 & 50,00\,\% & 0,3005 & 2,82 & 4,74 \\
     32 & 64 & 3 & 1\,093 & 50,04\,\% & 0,4350 & 4,10 & 8,96 \\
     \midrule
-    \multicolumn{6}{l}{\textbf{Référence : balayage séquentiel linéaire (moyenne sur 200 clés)}} & \multicolumn{2}{r}{\textbf{1\,668,57\,$\mu$s}} \\
+    \multicolumn{6}{@{}l}{\textbf{Référence : balayage séquentiel linéaire (moyenne sur 200 clés)}} & \multicolumn{2}{r@{}}{\textbf{1\,668,57\,$\mu$s}} \\
     \bottomrule
   \end{tabular}
-\end{table}
+  \vspace{2pt}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{figures/perf_orders.pdf}
-  \caption{Comparaison du temps moyen de recherche, de la hauteur et du nombre de pages selon l'ordre $n$.}
-\end{figure}
+  \includegraphics[width=0.66\linewidth]{figures/perf_orders.pdf}
+  \captionof{figure}{Comparaison du temps moyen de recherche, de la hauteur et du nombre de pages selon l'ordre $n$.}
+\end{minipage}
+\end{center}
 
-\section{Interprétation des résultats}
-Quatre observations concrètes ressortent de ces mesures :
+\subsection{Interprétation des résultats}
+Quatre enseignements concrets se dégagent de ces mesures :
 \begin{enumerate}
-  \item \textbf{Une hauteur très faible et conforme à la théorie :} en multipliant par presque 40 le nombre de données (de 1\,000 à 39\,192 enregistrements), la hauteur à l'ordre $n = 2$ ne passe que de 6 à 9 niveaux. On atteint exactement la borne supérieure théorique calculée au chapitre précédent ($h \le 9$).
-  \item \textbf{Un taux de remplissage stable autour de 50\,\% :} ce résultat s'explique par la structure même du fichier de La Poste, dont les lignes sont déjà triées par code INSEE croissant (\texttt{01001} à \texttt{98833}). Lors d'insertions dans l'ordre croissant, chaque division intervient sur la feuille la plus à droite : la page de gauche reste alors figée avec exactement $n$ clés (soit la moitié de sa capacité maximale $2n$), tandis que les nouvelles clés remplissent la page de droite. C'est aussi ce qui explique que la hauteur atteigne sa borne haute (9 au lieu de 7 ou 8 sur des clés mélangées).
-  \item \textbf{Un gain de vitesse considérable par rapport au balayage linéaire :} une recherche dans le B-arbre à $n = 2$ prend en moyenne \textbf{2,46\,$\mu$s}, contre \textbf{1\,668,57\,$\mu$s} pour un parcours séquentiel du fichier, soit un accès environ \textbf{678 fois plus rapide} (et jusqu'à \textbf{732 fois plus rapide} à $n = 4$ avec 2,28\,$\mu$s).
-  \item \textbf{Le compromis entre mémoire vive et stockage sur disque :} lorsqu'on augmente $n$ de 2 à 32, la hauteur tombe de 9 à 3 niveaux et le nombre de pages est divisé par 16 (de 17\,500 à 1\,093 pages). Dans un SGBD stockant ses pages sur disque, un ordre élevé est très avantageux car il réduit fortement le nombre de lectures disque. En revanche, dans notre programme Python qui fonctionne entièrement en mémoire vive et parcourt les clés d'une page avec une boucle linéaire, des pages plus larges augmentent le nombre de comparaisons par nœud : le meilleur temps de recherche en mémoire est observé autour de $n = 4$ (2,28\,$\mu$s), avant de remonter légèrement à $n = 32$ (4,10\,$\mu$s pour une clé existante et 8,96\,$\mu$s pour une clé absente).
+  \item \textbf{Une hauteur très faible et conforme à la théorie :} en multipliant par près de 40 le volume de données (de 1\,000 à 39\,192 enregistrements), la hauteur à l'ordre $n = 2$ ne passe que de 6 à 9 niveaux, atteignant exactement la borne supérieure théorique calculée précédemment ($h \le 9$).
+  \item \textbf{Un taux de remplissage stable autour de 50\,\% :} le fichier de La Poste est livré déjà trié par code INSEE croissant (\code{01001} à \code{98833}). Lors d'insertions croissantes, chaque division se produit sur la feuille la plus à droite : la page de gauche reste figée avec exactement $n$ clés (la moitié de $2n$), tandis que les nouvelles clés remplissent la page droite. Ce comportement explique à la fois le remplissage de 50,01\,\% et la hauteur de 9 (alors que des clés mélangées conduisent vers $\approx 69\,\%$ de remplissage).
+  \item \textbf{Un gain de vitesse massif face au balayage linéaire :} une recherche à $n = 2$ prend \textbf{2,46\,$\mu$s} en moyenne contre \textbf{1\,668,57\,$\mu$s} pour un balayage séquentiel — soit environ \textbf{678 fois plus vite} (et \textbf{732 fois plus vite} à $n = 4$ avec 2,28\,$\mu$s).
+  \item \textbf{Compromis mémoire vive vs stockage disque :} de $n = 2$ à $n = 32$, la hauteur chute de 9 à 3 niveaux et le nombre de pages est divisé par 16 (17\,500 à 1\,093 pages), ce qui réduit considérablement les lectures disque dans un SGBD. En mémoire vive Python, où chaque page est parcourue linéairement, des pages plus larges augmentent toutefois les comparaisons internes : l'optimum en RAM se situe à $n = 4$ (2,28\,$\mu$s), avant une légère hausse à $n = 32$ (4,10\,$\mu$s trouvée, 8,96\,$\mu$s absente).
 \end{enumerate}

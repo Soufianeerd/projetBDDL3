@@ -1,33 +1,27 @@
-\chapter{Modèle Entité-Association et Modèle Relationnel}
+\section{Modèle Entité-Association et Modèle Relationnel}
 
-\section{Modèle Entité-Association}
-Le schéma Entité-Association présenté en figure~\ref{fig:schema-ea} s'appuie sur la notation vue en cours de base de données : les entités sont représentées par des rectangles dont l'identifiant est souligné, les associations par des ovales pouvant porter leurs propres attributs, et chaque lien indique les cardinalités minimale et maximale. Le modèle comporte \textbf{16 entités} et \textbf{26 associations}.
+\subsection{Modèle Entité-Association}
+Le schéma Entité-Association présenté en figure~\ref{fig:schema-ea} applique la notation étudiée en cours : entités rectangulaires avec identifiant souligné, associations ovales pouvant porter des attributs, et cardinalités minimale et maximale sur chaque lien. Il comporte \textbf{16 entités} et \textbf{26 associations}.
 
-Quatre choix de modélisation méritent d'être soulignés :
+Quatre choix structurants guident cette modélisation :
 \begin{itemize}
-  \item \textbf{Suivi historique des grades (\texttt{HistoriqueGrade}) et soutenance ATER :} comme la base couvre au moins 12 années, une même personne peut changer de corps au fil du temps (par exemple un maître de conférences promu professeur). Le grade est donc historisé dans une entité dédiée \texttt{HistoriqueGrade} reliée à \texttt{Personne} par \texttt{DetientGrade} $(1,n)$--$(1,1)$. De même, l'entité \texttt{Diplome} comporte un attribut \texttt{DateSoutenancePrevue} pour les doctorants candidats sur un poste d'ATER.
-  \item \textbf{Suppression des liens redondants :} les entités \texttt{Poste} et \texttt{Reunion} sont reliées directement à \texttt{Mandat}, qui dépend lui-même en $(1,1)$ de \texttt{CSE}. On évite ainsi un lien direct redondant vers \texttt{CSE} qui pourrait introduire des incohérences.
-  \item \textbf{Commission ordinaire et formation restreinte PR :} la cardinalité $(24,n)$ du côté de \texttt{Mandat} sur l'association \texttt{Siege} traduit le fait qu'un mandat comporte les 24 titulaires réglementaires (12 \texttt{PR}/\texttt{DR} et 12 \texttt{MC}/\texttt{CR}, dont le bureau), complétés par d'éventuels suppléants. La formation restreinte à 12 membres pour les postes de \texttt{PR} n'est pas une commission séparée : il s'agit simplement du sous-ensemble des membres du collège \texttt{PR\_DR} appartenant à ce même mandat.
-  \item \textbf{Associations multiples et rôles :} l'association ternaire \texttt{Supplee} relie deux fois \texttt{Personne} avec deux rôles distincts (\textit{Titulaire} et \textit{Suppleant}) dans le cadre d'un \texttt{Mandat}. De façon similaire, \texttt{Rapport} est relié deux fois à \texttt{Personne} via \texttt{RedigePar} $(1,1)$ pour le rapporteur et \texttt{PresentePar} $(0,1)$ lorsqu'un suppléant présente le rapport en l'absence du titulaire.
+  \item \textbf{Suivi historique des grades (\code{HistoriqueGrade}) et soutenance ATER :} sur une période de 12 ans, une personne peut changer de corps (ex. un \code{MC} promu \code{PR}). Le grade est donc historisé dans \code{HistoriqueGrade} reliée à \code{Personne} via \code{DetientGrade} $(1,n)$--$(1,1)$, et \code{Diplome} porte \code{DateSoutenancePrevue} pour les doctorants candidats \code{ATER}.
+  \item \textbf{Suppression des liens redondants :} \code{Poste} et \code{Reunion} sont reliés directement à \code{Mandat} (lui-même relié en $(1,1)$ à \code{CSE}), évitant une liaison directe redondante vers \code{CSE}.
+  \item \textbf{Commission ordinaire (24) et formation restreinte PR (12) :} la cardinalité $(24,n)$ côté \code{Mandat} sur \code{Siege} modélise les 24 titulaires (12 \code{PR}/\code{DR} et 12 \code{MC}/\code{CR}, dont le bureau) complétés par des suppléants. La formation restreinte \code{PR} correspond au sous-ensemble des 12 membres \code{PR\_DR} de ce même mandat.
+  \item \textbf{Associations multiples et rôles :} l'association ternaire \code{Supplee} porte deux rôles (\textit{Titulaire}, \textit{Suppleant}) sur \code{Personne} dans le cadre d'un \code{Mandat} ; \code{Rapport} est relié deux fois à \code{Personne} via \code{RedigePar} $(1,1)$ et \code{PresentePar} $(0,1)$ (présentation par le suppléant en cas d'absence).
 \end{itemize}
 
 \begin{figure}[p]
   \centering
-  \includegraphics[width=0.86\textheight,height=0.95\textwidth,keepaspectratio,angle=90]{figures/schema_ea.pdf}
+  \includegraphics[width=0.92\textheight,height=0.98\textwidth,keepaspectratio,angle=90]{figures/schema_ea.pdf}
   \caption{Schéma Entité-Association complet de la gestion des CSE (16 entités, 26 associations).}
   \label{fig:schema-ea}
 \end{figure}
-\clearpage
 
-\section{Passage au modèle relationnel}
-Le passage du modèle entité-association au modèle relationnel s'effectue en trois étapes classiques :
-\begin{enumerate}
-  \item chaque entité devient une relation conservant son identifiant comme clé primaire (16 relations) ;
-  \item chaque association est traduite en relation munie des identifiants des entités participantes, en renommant les rôles multiples pour lever toute ambiguïté (\texttt{IdTitulaire}/\texttt{IdSuppleant} dans \texttt{Supplee}, \texttt{IdRapporteur}/\texttt{IdPresentateur} dans \texttt{Rapport}) ;
-  \item les 20 associations ayant une cardinalité maximale égale à $1$ d'un côté sont fusionnées dans la relation de l'entité correspondante (qui récupère la clé étrangère), tandis que les 6 associations de type $n:m$ ou ternaire deviennent des relations à part entière (\texttt{EstAuteur}, \texttt{Siege}, \texttt{Supplee}, \texttt{TraitePoste}, \texttt{ParticipeReunion} et \texttt{ObtientVoix}).
-\end{enumerate}
+\subsection{Passage au modèle relationnel}
+Le passage au modèle relationnel suit les trois étapes classiques : (1) les 16 entités deviennent 16 relations conservant leur identifiant comme clé primaire ; (2) les 26 associations deviennent des relations munies des identifiants participants en renommant les rôles multiples (\code{IdTitulaire}/\code{IdSuppleant}, \code{IdRapporteur}/\code{IdPresentateur}) ; (3) les 20 associations de cardinalité maximale $1$ d'un côté sont fusionnées dans la relation d'entité correspondante, tandis que les 6 associations $n:m$ ou ternaire restent des relations propres (\code{EstAuteur}, \code{Siege}, \code{Supplee}, \code{TraitePoste}, \code{ParticipeReunion} et \code{ObtientVoix}).
 
-\subsection*{Schéma relationnel obtenu (22 relations)}
+\subsubsection*{Schéma relationnel final (22 relations)}
 Les clés primaires sont soulignées et les clés étrangères sont précédées du symbole \texttt{\#}.
 \begin{small}
 \begin{enumerate}
@@ -56,10 +50,11 @@ Les clés primaires sont soulignées et les clés étrangères sont précédées
 \end{enumerate}
 \end{small}
 
-\section{Vérification des dépendances fonctionnelles et des formes normales}
-L'analyse des dépendances fonctionnelles pour chacune des 22 relations permet de vérifier la qualité du schéma :
+\subsection{Vérification des dépendances fonctionnelles et formes normales}
+L'examen des dépendances fonctionnelles sur l'ensemble des 22 relations confirme la cohérence du schéma :
 \begin{itemize}
-  \item \textbf{18 relations sont en forme normale de Boyce-Codd (BCNF) :} chaque déterminant d'une dépendance fonctionnelle non triviale est une clé candidate. L'extraction de \texttt{HistoriqueGrade} et l'absence de \texttt{\#IdCSE} dans \texttt{Poste} et \texttt{Reunion} suppriment notamment les redondances et dépendances transitives.
-  \item \textbf{3 relations (\texttt{Qualification}, \texttt{Mandat}, \texttt{Reunion})} conservent volontairement un attribut temporel calculé (\texttt{DateFin} à 4 ans, \texttt{DateFinMandat} à 4 ans, \texttt{AnneeSession} extraite de la date) afin de simplifier l'écriture des requêtes sur les périodes ; leur exactitude est garantie automatiquement par des contraintes SQL.
-  \item \textbf{\texttt{TourVote}} reste en \textbf{3FN} en conservant la référence \texttt{\#IdReunion} vers la réunion de classement afin de garder une trace directe de la séance lors de laquelle chaque tour de vote a eu lieu.
+  \item \textbf{18 relations sont strictement en BCNF :} tout déterminant d'une dépendance fonctionnelle non triviale est une clé candidate. L'extraction de \code{HistoriqueGrade} et l'absence de \texttt{\#IdCSE} dans \code{Poste} et \code{Reunion} suppriment les dépendances transitives.
+  \item \textbf{3 relations (\code{Qualification}, \code{Mandat}, \code{Reunion})} conservent volontairement un attribut temporel dérivé (\code{DateFin}, \code{DateFinMandat}, \code{AnneeSession}) afin de simplifier les requêtes d'intervalle ; son exactitude est garantie automatiquement par des contraintes SQL.
+  \item \textbf{\code{TourVote}} est en \textbf{3FN} en conservant \texttt{\#IdReunion} pour tracer directement la séance de classement correspondant à chaque tour de vote.
 \end{itemize}
+\FloatBarrier

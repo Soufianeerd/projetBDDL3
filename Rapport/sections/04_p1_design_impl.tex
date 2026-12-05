@@ -1,16 +1,12 @@
-\chapter{Conception et implémentation en Python}
+\section{Conception et implémentation en Python}
 
-\section{Organisation du programme et structure d'une \texttt{Page}}
-Le programme a été développé en Python~3 standard, sans dépendance externe, en séparant la structure de données (\texttt{Partie-1-B-Arbre/btree.py}) du chargement du fichier CSV (\texttt{Partie-1-B-Arbre/loader.py}).
+\subsection{Organisation du programme, structure d'une \texttt{Page} et doublons}
+Le programme a été écrit en Python~3 standard, sans dépendance externe, en séparant la structure de données (\code{Partie-1-B-Arbre/btree.py}) du chargement CSV (\code{Partie-1-B-Arbre/loader.py}). Une \code{Page} regroupe quatre attributs : \code{est_feuille} (feuille ou page interne), \code{cles} (liste triée des clés), \code{valeurs} (liste parallèle où \code{valeurs[i]} stocke la liste des enregistrements attachés à \code{cles[i]}) et \code{enfants} (pages filles, où \code{enfants[0]} contient les clés $< k_0$ et \code{enfants[i + 1]} les clés $> k_i$).
 
-La classe \texttt{Page} représente un nœud ou une feuille du B-arbre. Elle regroupe quatre attributs :
-\begin{itemize}
-  \item \texttt{est\_feuille} : booléen indiquant si la page est une feuille (sans enfant) ou une page interne ;
-  \item \texttt{cles} : liste triée des clés présentes dans la page ;
-  \item \texttt{valeurs} : liste parallèle à \texttt{cles}, où \texttt{valeurs[i]} contient la liste de tous les enregistrements associés à \texttt{cles[i]} ;
-  \item \texttt{enfants} : liste des pages filles pour une page interne (\texttt{enfants[0]} contient les clés inférieures à \texttt{cles[0]}, et pour chaque indice $i$, \texttt{enfants[i + 1]} contient les clés supérieures à \texttt{cles[i]}).
-\end{itemize}
+Ce choix répond directement au cas des \textbf{clés dupliquées} (comme Nancy \code{54395} ou Metz \code{57463}) : lorsqu'une clé déjà présente est insérée à nouveau, le nouvel enregistrement est ajouté à \code{page.valeurs[i]} sans dupliquer la clé dans \code{page.cles}. L'arbre conserve ainsi des clés strictement uniques et ordonnées tout en restituant l'intégralité des 39\,192 enregistrements.
 
+\begin{center}
+\begin{minipage}{\linewidth}
 \begin{lstlisting}[language=Python,caption={Définition des classes \texttt{Page} et \texttt{BArbre} dans \texttt{btree.py}.}]
 class Page:
     def __init__(self, est_feuille: bool = True) -> None:
@@ -27,15 +23,14 @@ class BArbre:
         self.max_cles: int = 2 * ordre   # 2n
         self.racine: Page = Page(est_feuille=True)
 \end{lstlisting}
+\end{minipage}
+\end{center}
 
-\section{Gestion des clés dupliquées}
-Dans le jeu de données des codes postaux, une même commune peut posséder plusieurs codes postaux (comme Nancy \texttt{54395} ou Metz \texttt{57463}). Si l'on insérait plusieurs fois la même clé dans \texttt{page.cles}, la règle de séparation stricte entre sous-arbres ne serait plus respectée.
+\subsection{Recherche itérative (\texttt{rechercher})}
+La méthode \code{rechercher(cle)} descend de façon itérative depuis la racine. Dans chaque page, elle avance l'indice \code{i} tant que \code{cle > page.cles[i]}. En cas d'égalité, elle renvoie \code{page.valeurs[i]} ; si la page est une feuille, la clé est absente (\code{None}) ; sinon elle poursuit dans \code{page.enfants[i]}.
 
-Pour résoudre ce point proprement, chaque clé est associée à une \textbf{liste d'enregistrements} dans \texttt{page.valeurs[i]}. Lorsqu'une clé déjà présente dans l'arbre est insérée à nouveau, le nouvel enregistrement est simplement ajouté à cette liste. L'arbre conserve ainsi des clés strictement uniques et ordonnées, tout en restituant l'intégralité des 39\,192 lignes du fichier lors des recherches.
-
-\section{Algorithme de recherche (\texttt{rechercher})}
-La méthode \texttt{rechercher(cle)} parcourt l'arbre de façon itérative à partir de la racine. Dans la page courante, elle avance l'indice \texttt{i} tant que la clé cherchée est supérieure à \texttt{page.cles[i]}. Si la clé correspond à \texttt{page.cles[i]}, la recherche réussit et renvoie la liste d'enregistrements \texttt{page.valeurs[i]}. Sinon, si la page est une feuille, la clé n'existe pas dans l'arbre (\texttt{None}) ; dans le cas contraire, la recherche descend dans l'enfant \texttt{page.enfants[i]}.
-
+\begin{center}
+\begin{minipage}{\linewidth}
 \begin{lstlisting}[language=Python,caption={Méthode \texttt{rechercher} dans \texttt{btree.py}.}]
 def rechercher(self, cle: Any) -> list[Any] | None:
     page = self.racine
@@ -49,13 +44,16 @@ def rechercher(self, cle: Any) -> list[Any] | None:
             return None
         page = page.enfants[i]
 \end{lstlisting}
+\end{minipage}
+\end{center}
 
-\section{Insertion et division de page (\texttt{inserer}, \texttt{\_inserer\_recursif}, \texttt{\_diviser\_page})}
-L'insertion est décomposée en trois méthodes complémentaires afin de séparer clairement le traitement de la racine, la descente récursive et la division d'une page en débordement.
+\subsection{Insertion et division de page (\texttt{inserer}, \texttt{\_inserer\_recursif}, \texttt{\_diviser\_page})}
+L'insertion est structurée en trois méthodes complémentaires afin d'isoler clairement le traitement de la racine, la descente récursive et la division d'une page en débordement.
 
-\subsection*{La méthode \texttt{inserer}}
-Point d'entrée public de l'insertion, \texttt{inserer} appelle \texttt{\_inserer\_recursif} sur la racine. Si la division remonte jusqu'au sommet, elle crée une nouvelle racine interne ne contenant que la clé médiane, reliée à l'ancienne racine à gauche et à la nouvelle page à droite.
-
+\begin{center}
+\begin{minipage}{\linewidth}
+\subsubsection*{Point d'entrée : \texttt{inserer}}
+La méthode \code{inserer} délègue la descente à \code{_inserer_recursif}. Si une division remonte jusqu'à la racine, elle alloue une nouvelle racine interne contenant uniquement la clé médiane et reliée aux deux moitiés.
 \begin{lstlisting}[language=Python,caption={Méthode \texttt{inserer} dans \texttt{btree.py}.}]
 def inserer(self, cle: Any, enregistrement: Any = None) -> None:
     promotion = self._inserer_recursif(self.racine, cle, enregistrement)
@@ -67,16 +65,13 @@ def inserer(self, cle: Any, enregistrement: Any = None) -> None:
         nouvelle_racine.enfants = [self.racine, droite]
         self.racine = nouvelle_racine
 \end{lstlisting}
+\end{minipage}
+\end{center}
 
-\subsection*{La méthode \texttt{\_inserer\_recursif}}
-Cette méthode trouve d'abord la position \texttt{i} de la clé dans la page courante. Trois cas se présentent alors :
-\begin{itemize}
-  \item la clé existe déjà : on ajoute l'enregistrement à \texttt{page.valeurs[i]} et on renvoie \texttt{None} ;
-  \item la page est une feuille : on insère la nouvelle clé et sa liste d'enregistrements à l'indice \texttt{i} ;
-  \item la page est interne : on poursuit l'insertion dans \texttt{page.enfants[i]}. Si cet appel provoque une division, on insère la clé médiane promue à l'indice \texttt{i} et la nouvelle page droite à l'indice \texttt{i + 1}.
-\end{itemize}
-En fin de méthode, si la page dépasse $2n$ clés, on appelle \texttt{\_diviser\_page(page)} pour la scinder et remonter sa médiane au parent.
-
+\begin{center}
+\begin{minipage}{\linewidth}
+\subsubsection*{Descente et remontée : \texttt{\_inserer\_recursif}}
+La méthode localise la position \code{i} dans la page courante : si la clé existe déjà, elle ajoute l'enregistrement à \code{page.valeurs[i]} ; sur une feuille, elle insère directement à l'indice \code{i} ; sur une page interne, elle descend dans \code{page.enfants[i]} puis insère toute médiane promue en \code{i} (avec sa page droite en \code{i + 1}). Si \code{len(page.cles) > self.max_cles}, elle déclenche \code{_diviser_page}.
 \begin{lstlisting}[language=Python,caption={Méthode \texttt{\_inserer\_recursif} dans \texttt{btree.py}.}]
 def _inserer_recursif(self, page: Page, cle: Any, enregistrement: Any):
     i = 0
@@ -99,10 +94,13 @@ def _inserer_recursif(self, page: Page, cle: Any, enregistrement: Any):
         return self._diviser_page(page)
     return None
 \end{lstlisting}
+\end{minipage}
+\end{center}
 
-\subsection*{La méthode \texttt{\_diviser\_page}}
-La méthode \texttt{\_diviser\_page} permet de gérer le débordement d'une page. Lorsqu'une page contient $2n + 1$ clés, la clé médiane d'indice \texttt{milieu = self.ordre} est extraite pour remonter dans le parent. Les $n$ clés inférieures restent dans la page courante, et les $n$ clés supérieures sont placées dans une nouvelle page droite. Si la page n'est pas une feuille, ses $2n + 2$ enfants sont répartis équitablement : les $n + 1$ premiers restent à gauche (\texttt{[:milieu + 1]}) et les $n + 1$ suivants rejoignent la page droite (\texttt{[milieu + 1:]}).
-
+\begin{center}
+\begin{minipage}{\linewidth}
+\subsubsection*{Gestion du débordement : \texttt{\_diviser\_page}}
+Lorsqu'une page contient $2n + 1$ clés, \code{_diviser_page} extrait la clé médiane d'indice \code{milieu = self.ordre} pour la remonter au parent. Les $n$ clés inférieures restent à gauche, les $n$ clés supérieures forment une nouvelle page droite et, pour une page interne, les $2n + 2$ enfants sont partagés à l'indice \code{milieu + 1} ($n + 1$ enfants par page).
 \begin{lstlisting}[language=Python,caption={Méthode \texttt{\_diviser\_page} dans \texttt{btree.py}.}]
 def _diviser_page(self, page: Page) -> tuple[Any, list[Any], Page]:
     milieu = self.ordre
@@ -122,19 +120,23 @@ def _diviser_page(self, page: Page) -> tuple[Any, list[Any], Page]:
 
     return cle_mediane, valeurs_mediane, droite
 \end{lstlisting}
+\end{minipage}
+\end{center}
 
-\section{Méthodes d'observation et chargement du fichier CSV}
-Pour pouvoir inspecter l'arbre et vérifier automatiquement sa cohérence, cinq méthodes complètent la classe \texttt{BArbre} :
+\subsection{Méthodes d'observation et chargement du fichier CSV}
+Cinq méthodes complètent la classe \code{BArbre} pour inspecter l'arbre et contrôler ses invariants :
 \begin{itemize}
-  \item \texttt{parcours\_ordonne()} : effectue un parcours infixe récursif afin de restituer toutes les clés dans l'ordre croissant ;
-  \item \texttt{hauteur()} : renvoie \texttt{0} si la racine est vide, sinon descend le long du premier enfant jusqu'à une feuille ;
-  \item \texttt{compter\_pages()} : compte récursivement le nombre total de pages allouées dans l'arbre ;
-  \item \texttt{afficher()} : réalise un parcours en largeur niveau par niveau (\texttt{Niveau 0}, \texttt{Niveau 1}, \dots) pour visualiser directement la structure sur de petits exemples ;
-  \item \texttt{verifier\_proprietes()} : contrôle automatiquement toutes les règles du B-arbre (nombre de clés compris entre $n$ et $2n$ hors racine, ordre strict dans chaque page, respect des bornes entre sous-arbres, nombre exact d'enfants et profondeur identique pour toutes les feuilles).
+  \item \code{parcours_ordonne()} : parcours infixe récursif renvoyant toutes les clés par ordre croissant ;
+  \item \code{hauteur()} : renvoie \code{0} si la racine est vide, sinon descend le long de \code{enfants[0]} jusqu'aux feuilles ;
+  \item \code{compter_pages()} : compte récursivement toutes les pages allouées dans l'arbre ;
+  \item \code{afficher()} : affichage en largeur niveau par niveau (\code{Niveau 0}, \code{Niveau 1}, \dots) ;
+  \item \code{verifier_proprietes()} : contrôle récursivement la capacité ($n \le \text{nb\_cles} \le 2n$ hors racine), l'ordre strict dans chaque page, les bornes entre sous-arbres, le nombre exact d'enfants et l'égalité des profondeurs de toutes les feuilles.
 \end{itemize}
 
-Enfin, le fichier \texttt{Partie-1-B-Arbre/loader.py} lit le fichier CSV ligne par ligne avec \texttt{csv.DictReader} (encodage \texttt{cp1252}, séparateur \texttt{;}) et insère chaque enregistrement dans le B-arbre à partir de son code INSEE :
+Le chargement des données est assuré par \code{charger_csv} dans \code{Partie-1-B-Arbre/loader.py}, qui lit le fichier CSV avec \code{csv.DictReader} (encodage \code{cp1252}, séparateur \code{;}) et indexe chaque ligne par son code INSEE :
 
+\begin{center}
+\begin{minipage}{\linewidth}
 \begin{lstlisting}[language=Python,caption={Chargement du fichier CSV dans \texttt{loader.py}.}]
 def charger_csv(
     chemin: str | Path = CHEMIN_CSV_DEFAUT,
@@ -154,3 +156,5 @@ def charger_csv(
             nb_lignes += 1
     return arbre, nb_lignes
 \end{lstlisting}
+\end{minipage}
+\end{center}

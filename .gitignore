@@ -16,3 +16,4 @@ Documentation/
 .env.*
 *.pem
 pgdata/
+Rapport/.verification/

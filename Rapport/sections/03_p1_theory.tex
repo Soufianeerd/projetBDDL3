@@ -1,32 +1,25 @@
-\chapter{Principes théoriques du B-arbre}
+\section{Principes théoriques du B-arbre}
 
-\section{Qu'est-ce qu'un B-arbre et pourquoi ce choix est pertinent ?}
-Dans un fichier non indexé de $N$ enregistrements, la recherche d'une valeur donnée impose un balayage séquentiel de coût moyen $O(N)$. Lorsque le volume atteint plusieurs dizaines de milliers ou millions de lignes, ce parcours devient trop lent. Une recherche dichotomique sur un tableau trié descend bien à $O(\log_2 N)$, mais les insertions fréquentes y sont coûteuses car elles exigent de décaler des blocs entiers de données.
+\subsection{Intérêt du B-arbre pour l'indexation}
+Dans un fichier non indexé de $N$ enregistrements, la recherche d'une valeur impose un balayage séquentiel de coût moyen $O(N)$, trop lent dès que le volume atteint plusieurs dizaines de milliers ou millions de lignes. Une recherche dichotomique sur un tableau trié descend à $O(\log_2 N)$, mais les insertions fréquentes y deviennent coûteuses car elles obligent à décaler de grands blocs de données.
 
-Le \textbf{B-arbre}, introduit par Bayer et McCreight, résout ce double problème. C'est un arbre de recherche multi-voies \textbf{toujours équilibré} : chaque nœud (appelé \textit{page}) regroupe plusieurs clés triées et pointe vers plusieurs sous-arbres. Cette organisation limite drastiquement la hauteur de l'arbre, évite toute dégénérescence (contrairement à un arbre binaire de recherche simple sur données triées) et garantit des recherches et des insertions en temps logarithmique. C'est pour cette raison que les principaux SGBD relationnels (comme PostgreSQL, MySQL ou Oracle) utilisent des variantes de B-arbres pour leurs index par défaut.
+Le \textbf{B-arbre}, introduit par Bayer et McCreight, résout ce double problème. C'est un arbre de recherche multi-voies \textbf{toujours équilibré} : chaque nœud (appelé \textit{page}) regroupe plusieurs clés triées et pointe vers plusieurs sous-arbres. Cette organisation limite fortement la hauteur, empêche toute dégénérescence (contrairement à un arbre binaire de recherche simple sur données triées) et garantit des recherches et insertions en temps logarithmique. C'est pourquoi les principaux SGBD relationnels (PostgreSQL, MySQL, Oracle) reposent sur des variantes de B-arbres pour leurs index par défaut.
 
-\section{Convention retenue et propriétés structurelles}
-Selon le cours de base de données de L3 MIAGE, un B-arbre d'\textbf{ordre $n$} (fixé par défaut à $n = 2$ dans ce projet) respecte cinq règles fondamentales :
+\subsection{Convention retenue, invariants et principe de division}
+Selon le cours de base de données de L3 MIAGE, un B-arbre d'\textbf{ordre $n$} (fixé par défaut à $n = 2$) respecte cinq propriétés fondamentales :
 \begin{enumerate}
-  \item \textbf{Capacité maximale :} chaque page contient au maximum $2n$ clés (soit $4$ clés pour $n = 2$) et au maximum $2n + 1$ pointeurs vers ses enfants (soit $5$ enfants).
-  \item \textbf{Remplissage minimal :} toute page autre que la racine contient au moins $n$ clés ($2$ pour $n = 2$). La racine peut contenir une seule clé lorsqu'elle n'est pas vide.
-  \item \textbf{Ordre interne :} les clés d'une même page sont toujours rangées par ordre strictement croissant ($k_0 < k_1 < \dots < k_{x-1}$).
-  \item \textbf{Séparation des sous-arbres :} une page interne possédant $x$ clés possède exactement $x + 1$ enfants $p_0, \dots, p_x$ tels que toutes les clés situées dans $p_i$ sont strictement inférieures à $k_i$ et toutes celles situées dans $p_{i+1}$ sont strictement supérieures à $k_i$.
+  \item \textbf{Capacité maximale :} chaque page contient au maximum $2n$ clés ($4$ pour $n = 2$) et au maximum $2n + 1$ enfants ($5$ pour $n = 2$).
+  \item \textbf{Remplissage minimal :} toute page hors racine contient au moins $n$ clés ($2$ pour $n = 2$) ; la racine non vide contient au moins une clé.
+  \item \textbf{Ordre interne :} les clés d'une page sont rangées par ordre strictement croissant ($k_0 < k_1 < \dots < k_{x-1}$).
+  \item \textbf{Séparation des sous-arbres :} une page interne à $x$ clés possède exactement $x + 1$ enfants $p_0, \dots, p_x$ tels que chaque clé de $p_i$ est strictement inférieure à $k_i$ et chaque clé de $p_{i+1}$ est strictement supérieure à $k_i$.
   \item \textbf{Équilibrage parfait :} toutes les feuilles se trouvent exactement à la même profondeur.
 \end{enumerate}
 
-\section{Principe d'insertion et gestion du débordement}
-L'insertion dans le B-arbre repose sur une descente récursive jusqu'à la feuille cible, suivie d'une division en cas de débordement :
-\begin{itemize}
-  \item On descend depuis la racine en choisissant le bon sous-arbre jusqu'à atteindre la feuille où la nouvelle clé doit prendre place.
-  \item Si la feuille ne dépasse pas $2n$ clés après insertion, l'opération se termine immédiatement.
-  \item Si la page atteint $2n + 1$ clés ($5$ clés pour $n = 2$), elle est \textbf{divisée en deux pages} de $n$ clés chacune, et la \textbf{clé médiane} (d'indice $n$) remonte dans la page parente.
-  \item Ce mécanisme peut se propager de proche en proche vers le haut. Si la racine elle-même déborde, une nouvelle racine contenant uniquement la clé médiane est créée : c'est le seul cas où la hauteur de l'arbre augmente d'une unité, ce qui garantit que toutes les feuilles restent au même niveau.
-\end{itemize}
+L'insertion suit une descente récursive jusqu'à la feuille cible, suivie d'une division en cas de débordement : si une page atteint $2n + 1$ clés ($5$ pour $n = 2$), elle est scindée en deux pages de $n$ clés et sa \textbf{clé médiane} (d'indice $n$) remonte dans la page parente. Si le débordement atteint la racine, une nouvelle racine contenant uniquement cette clé médiane est créée : c'est le seul cas où la hauteur augmente d'une unité, garantissant une profondeur uniforme pour toutes les feuilles.
 
-\section{Encadrement de la hauteur}
-Pour un B-arbre d'ordre $n$ contenant $K$ clés distinctes, la hauteur $h$ est toujours encadrée par :
+\subsection{Encadrement théorique de la hauteur}
+Pour un B-arbre d'ordre $n$ contenant $K$ clés distinctes, la hauteur $h$ est encadrée par :
 \[
   \left\lceil \log_{2n+1}(K + 1) \right\rceil \;\le\; h \;\le\; 1 + \left\lfloor \log_{n+1}\!\left(\frac{K + 1}{2}\right) \right\rfloor.
 \]
-Pour notre jeu de données ($K = 35\,007$ clés INSEE distinctes et $n = 2$), cette formule garantit une hauteur comprise entre \textbf{7 et 9 niveaux}, même avec près de 40\,000 enregistrements.
+Pour $K = 35\,007$ clés INSEE distinctes et $n = 2$, la hauteur est garantie entre \textbf{7 et 9 niveaux}, même avec près de 40\,000 enregistrements.

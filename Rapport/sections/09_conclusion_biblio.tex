@@ -1,30 +1,28 @@
-\chapter*{Conclusion générale}
-\addcontentsline{toc}{chapter}{Conclusion générale}
+\section*{Conclusion générale}
+\addcontentsline{toc}{section}{Conclusion générale}
 
 Ce projet m'a permis d'aborder concrètement les deux grands volets d'un système de gestion de bases de données : le fonctionnement interne d'une structure d'indexation et la conception complète d'une base relationnelle.
 
-Dans la première partie, l'implémentation en Python d'un B-arbre d'ordre $n$ sur les \textbf{39\,192 codes postaux français} (35\,007 clés INSEE distinctes) a montré l'efficacité réelle de cette structure : l'ensemble du fichier est indexé en \textbf{0,237\,s} à l'ordre $n = 2$ avec une hauteur de seulement \textbf{9 niveaux} et aucune violation d'invariant sur les 10 tests exécutés. La recherche d'une commune prend en moyenne \textbf{2,46\,$\mu$s}, soit près de \textbf{678 fois plus vite} qu'un parcours linéaire du fichier. Les essais comparatifs sur différents ordres ($n$ de 2 à 32) ont également illustré de manière concrète l'effet de données déjà triées sur le taux de remplissage (autour de 50\,\%) et la différence entre l'optimisation en mémoire vive et l'optimisation des accès disque dans un SGBD.
+Dans la première partie, l'implémentation en Python d'un B-arbre d'ordre $n$ sur les \textbf{39\,192 codes postaux français réels} (35\,007 clés INSEE distinctes) a montré l'efficacité pratique de cette structure : l'ensemble du fichier est indexé en \textbf{0,237\,s} à l'ordre $n = 2$ avec une hauteur de seulement \textbf{9 niveaux} et aucune violation d'invariant sur les 10 tests exécutés. La recherche d'une commune prend en moyenne \textbf{2,46\,$\mu$s}, soit près de \textbf{678 fois plus vite} qu'un parcours linéaire du fichier. Les essais comparatifs sur différents ordres ($n$ de 2 à 32) ont aussi illustré concrètement l'effet de données déjà triées sur le taux de remplissage (autour de 50\,\%) et la différence entre l'optimisation en mémoire vive et l'optimisation des accès disque dans un SGBD.
 
-Dans la deuxième partie, l'étude du fonctionnement des commissions de spécialistes a abouti à un schéma entité-association de \textbf{16 entités et 26 associations}, traduit en \textbf{22 relations} normalisées puis déployé sous \textbf{PostgreSQL~14}. L'ajout de contraintes déclaratives, de déclencheurs PL/pgSQL et de vues filtrées par compte connecté permet de garantir directement dans le SGBD des règles complexes telles que la parité 12/12, la formation restreinte à 12 membres pour les postes de professeurs, les trois réunions chronologiques, la conservation sur 12 ans et la confidentialité des rapports et des votes. L'ensemble des 21 tests et des 7 requêtes SQL a pu être exécuté et vérifié sur un jeu de données fictif complet couvrant la période 2018--2026.
+Dans la deuxième partie, l'étude du fonctionnement des commissions de spécialistes a abouti à un schéma entité-association de \textbf{16 entités et 26 associations}, traduit en \textbf{22 relations} normalisées puis déployé sous \textbf{PostgreSQL~14}. L'ajout de contraintes déclaratives, de déclencheurs PL/pgSQL et de vues filtrées par compte connecté garantit directement dans le SGBD des règles complexes telles que la parité 12/12, la formation restreinte à 12 membres pour les postes de professeurs, les trois réunions chronologiques, la conservation sur 12 ans et la confidentialité des rapports et des votes. L'ensemble des 21 tests et des 7 requêtes SQL a été exécuté et vérifié sur un jeu de données fictif complet couvrant la période 2018--2026.
 
-Ce travail constitue ainsi une mise en pratique complète des notions de base de données étudiées en Licence~3 MIAGE, de la structure physique des index jusqu'à l'exploitation SQL sécurisée.
-
-\chapter*{Bibliographie}
-\addcontentsline{toc}{chapter}{Bibliographie}
+\section*{Bibliographie}
+\addcontentsline{toc}{section}{Bibliographie}
 
 \begin{itemize}
   \item Pr K.~Smaïli, \textit{Cours de conception de bases de données}, Licence 3 MIAGE, IDMC -- Université de Lorraine.
   \item Pr K.~Smaïli et A.~Laggoun, \textit{Énoncé du projet de Base de données}, Licence 3 MIAGE 2026--2027, Université de Lorraine.
-  \item La Poste, \textit{Base officielle des codes postaux (\texttt{laposte-hexasmal})}, portail \texttt{data.gouv.fr}, Licence Ouverte v2.0.
+  \item La Poste, \textit{Base officielle des codes postaux (\code{laposte-hexasmal})}, portail \code{data.gouv.fr}, Licence Ouverte v2.0.
   \item PostgreSQL Global Development Group, \textit{Documentation officielle de PostgreSQL 14}.
 \end{itemize}
 
-\appendix
-\chapter{Organisation des fichiers du projet}
-L'ensemble des programmes, scripts et sorties d'exécution utilisés dans ce rapport est organisé dans le dépôt du projet :
+\section*{Annexe — Organisation des fichiers du projet}
+\addcontentsline{toc}{section}{Annexe — Organisation des fichiers du projet}
+
 \begin{itemize}
-  \item \texttt{Partie-1-B-Arbre/} : implémentation du B-arbre (\texttt{btree.py}, \texttt{loader.py}), démonstration (\texttt{demo.py}), banc de mesures (\texttt{benchmark.py}, \texttt{plot\_benchmarks.py}), jeu de données (\texttt{data/codes\_postaux\_france.csv}), suites de tests (\texttt{tests/}) et fichiers de résultats (\texttt{results\_*.txt}).
-  \item \texttt{Partie-2-Conception/} : analyse des règles de gestion, modèle entité-association (\texttt{modeles/schema\_ea.pdf}), modèle relationnel (\texttt{03\_modele\_relationnel.md}), scripts PostgreSQL (\texttt{sql/01\_creation.sql} à \texttt{05\_tests.sql}, \texttt{run\_all\_pg14.sh}) et sorties d'exécution (\texttt{resultats\_requetes.txt}, \texttt{resultats\_tests.txt}).
-  \item \texttt{Rapport/} : sources LaTeX du rapport (\texttt{main.tex}, \texttt{sections/}), figures vectorielles (\texttt{figures/}) et document final compilé (\texttt{main.pdf}).
-  \item \texttt{Soutenance/} : diaporama de présentation (\texttt{presentation.tex}, \texttt{presentation.pdf}) et supports de préparation orale.
+  \item \code{Partie-1-B-Arbre/} : implémentation du B-arbre (\code{btree.py}, \code{loader.py}), démonstration (\code{demo.py}), banc de mesures (\code{benchmark.py}, \code{plot_benchmarks.py}), jeu de données (\code{data/codes_postaux_france.csv}), suites de tests (\code{tests/}) et résultats (\code{results_*.txt}).
+  \item \code{Partie-2-Conception/} : analyse des règles de gestion, modèle entité-association (\code{modeles/schema_ea.pdf}), modèle relationnel (\code{03_modele_relationnel.md}), scripts PostgreSQL (\code{sql/01_creation.sql} à \code{05_tests.sql}, \code{run_all_pg14.sh}) et sorties d'exécution (\code{resultats_requetes.txt}, \code{resultats_tests.txt}).
+  \item \code{Rapport/} : sources LaTeX (\code{main.tex}, \code{sections/}), figures vectorielles (\code{figures/}) et PDF final (\code{main.pdf}).
+  \item \code{Soutenance/} : diaporama de présentation (\code{presentation.tex}, \code{presentation.pdf}) et supports de préparation orale.
 \end{itemize}
