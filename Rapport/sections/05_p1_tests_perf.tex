@@ -1,7 +1,8 @@
+\needspace{10\baselineskip}
 \section{Tests, résultats et analyse des performances}
 
 \subsection{Validation par tests unitaires (10 / 10 réussis)}
-Deux suites de tests automatisés basées sur \code{unittest} ont été exécutées sous Python~3.15.2 (macOS, \code{arm64}) afin de vérifier l'ensemble du noyau, les divisions en cascade, les doublons, les invariants et le chargement intégral des 39\,192 enregistrements. Les 10 tests ont réussi sans erreur.
+Deux suites de tests automatisés basées sur \code{unittest} ont été exécutées sous Python~3.15.2 (macOS, \code{arm64}) afin de vérifier le noyau, les divisions en cascade, les doublons, les invariants et le chargement intégral des 39\,192 enregistrements. Les 10 tests ont réussi sans erreur.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -31,7 +32,48 @@ Deux suites de tests automatisés basées sur \code{unittest} ont été exécut�
 \end{center}
 
 \subsection{Démonstration sur exemple réduit et sur le jeu de données complet}
-Le script \code{Partie-1-B-Arbre/demo.py} montre pas à pas les divisions sur un petit arbre de lettres (ajouts de \code{O}, \code{S} et \code{W} à l'ordre $n = 2$), puis indexe les 39\,192 codes postaux et exécute des recherches réelles.
+Le script \code{Partie-1-B-Arbre/demo.py} vérifie pas à pas les divisions sur un arbre de lettres après insertions successives de \code{O}, \code{S} et \code{W} à l'ordre $n = 2$ (figure~\ref{fig:arbre-osw}), puis indexe les 39\,192 codes postaux et exécute des recherches réelles.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    root/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, minimum width=1.1cm, inner sep=4pt, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
+    inode/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, minimum width=1.6cm, inner sep=4pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+    leaf/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!75, fill=idmcbg, minimum width=1.55cm, inner sep=3.5pt, font=\ttfamily\scriptsize},
+    edge/.style={-{Stealth[length=4pt]}, draw=idmcpetrol!85, line width=0.65pt}
+  ]
+    \node[root]  (r)   at (0, 2.3)    {R};
+    \node[inode] (i1)  at (-3.2, 1.15) {G \;\textbar\; M};
+    \node[inode] (i2)  at (3.2, 1.15)  {U \;\textbar\; X};
+
+    \node[leaf] (f1) at (-5.7, 0) {B \textbar{} D \textbar{} E};
+    \node[leaf] (f2) at (-3.4, 0) {H \textbar{} J};
+    \node[leaf] (f3) at (-1.15, 0) {N \textbar{} O};
+    \node[leaf] (f4) at (1.15, 0)  {S \textbar{} T};
+    \node[leaf] (f5) at (3.4, 0)   {V \textbar{} W};
+    \node[leaf] (f6) at (5.7, 0)   {Y \textbar{} Z};
+
+    \draw[edge] (r.south west) -- (i1.north);
+    \draw[edge] (r.south east) -- (i2.north);
+
+    \draw[edge] (i1.south west) -- (f1.north);
+    \draw[edge] (i1.south) -- (f2.north);
+    \draw[edge] (i1.south east) -- (f3.north);
+
+    \draw[edge] (i2.south west) -- (f4.north);
+    \draw[edge] (i2.south) -- (f5.north);
+    \draw[edge] (i2.south east) -- (f6.north);
+
+    \node[left=8pt of f1, font=\sffamily\tiny, text=idmcgris] {Niv. 2};
+    \node[font=\sffamily\tiny, text=idmcgris] at (-6.95, 1.15) {Niv. 1};
+    \node[font=\sffamily\tiny, text=idmcgris] at (-6.95, 2.3)  {Niv. 0};
+  \end{tikzpicture}
+  \captionof{figure}{Arbre réel obtenu par \code{demo.py} après insertions successives de \code{O}, \code{S} et \code{W} ($n = 2$, hauteur $h = 3$, 9 pages, 0 erreur d'invariant).}
+  \label{fig:arbre-osw}
+\end{minipage}
+\end{center}
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -60,7 +102,7 @@ rechercher('99999') [Inexistante] -> None (introuvable)
 
 \needspace{18\baselineskip}
 \subsection{Mesures de performances}
-Les performances ont été mesurées avec \code{Partie-1-B-Arbre/benchmark.py} selon deux axes : la montée en charge à ordre fixe ($n = 2$), puis l'influence de l'ordre $n \in \{2, 4, 8, 16, 32\}$ sur les temps d'insertion, les temps de recherche et la taille de l'arbre. Chaque graphique est placé immédiatement sous le tableau correspondant.
+Les performances ont été mesurées avec \code{Partie-1-B-Arbre/benchmark.py} sur notre machine de test (Python~3.15.2, macOS \code{arm64}, exécution intégralement en mémoire vive) selon deux axes : la montée en charge à ordre fixe ($n = 2$), puis l'influence de l'ordre $n \in \{2, 4, 8, 16, 32\}$ sur les temps d'insertion, les temps de recherche et la taille de l'arbre.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -111,11 +153,11 @@ Les performances ont été mesurées avec \code{Partie-1-B-Arbre/benchmark.py} s
 \end{minipage}
 \end{center}
 
-\subsection{Interprétation des résultats}
-Quatre enseignements concrets se dégagent de ces mesures :
+\subsection{Interprétation nuancée : résultats mesurés vs propriétés théoriques}
+L'analyse doit distinguer ce qui est \textbf{effectivement mesuré} sur notre prototype en mémoire vive de ce qui relève des \textbf{propriétés théoriques} d'un B-arbre :
 \begin{enumerate}
-  \item \textbf{Une hauteur très faible et conforme à la théorie :} en multipliant par près de 40 le volume de données (de 1\,000 à 39\,192 enregistrements), la hauteur à l'ordre $n = 2$ ne passe que de 6 à 9 niveaux, atteignant exactement la borne supérieure théorique calculée précédemment ($h \le 9$).
-  \item \textbf{Un taux de remplissage stable autour de 50\,\% :} le fichier de La Poste est livré déjà trié par code INSEE croissant (\code{01001} à \code{98833}). Lors d'insertions croissantes, chaque division se produit sur la feuille la plus à droite : la page de gauche reste figée avec exactement $n$ clés (la moitié de $2n$), tandis que les nouvelles clés remplissent la page droite. Ce comportement explique à la fois le remplissage de 50,01\,\% et la hauteur de 9 (alors que des clés mélangées conduisent vers $\approx 69\,\%$ de remplissage).
-  \item \textbf{Un gain de vitesse massif face au balayage linéaire :} une recherche à $n = 2$ prend \textbf{2,46\,$\mu$s} en moyenne contre \textbf{1\,668,57\,$\mu$s} pour un balayage séquentiel — soit environ \textbf{678 fois plus vite} (et \textbf{732 fois plus vite} à $n = 4$ avec 2,28\,$\mu$s).
-  \item \textbf{Compromis mémoire vive vs stockage disque :} de $n = 2$ à $n = 32$, la hauteur chute de 9 à 3 niveaux et le nombre de pages est divisé par 16 (17\,500 à 1\,093 pages), ce qui réduit considérablement les lectures disque dans un SGBD. En mémoire vive Python, où chaque page est parcourue linéairement, des pages plus larges augmentent toutefois les comparaisons internes : l'optimum en RAM se situe à $n = 4$ (2,28\,$\mu$s), avant une légère hausse à $n = 32$ (4,10\,$\mu$s trouvée, 8,96\,$\mu$s absente).
+  \item \textbf{Croissance logarithmique confirmée sur le jeu de données :} entre 1\,000 et 39\,192 enregistrements (facteur $\approx 39$), la hauteur mesurée à $n = 2$ n'augmente que de 6 à 9 niveaux, ce qui correspond exactement à la borne supérieure théorique calculée ($h \le 9$ pour $K = 35\,007$).
+  \item \textbf{Effet du tri natif du fichier CSV sur le taux de remplissage :} le taux mesuré reste proche de \textbf{50,01\,\%} quel que soit l'ordre $n$. Ce résultat n'est pas universel pour tous les jeux de données : il provient du fait que le fichier de La Poste est déjà trié par code INSEE croissant (\code{01001} à \code{98833}). Sur des insertions croissantes, chaque division touche la feuille la plus à droite et laisse la page de gauche à sa capacité minimale $n$ (soit $50\,\%$ de $2n$), poussant la hauteur vers sa borne haute. Sur un jeu de données inséré dans un ordre aléatoire, la théorie prévoit un remplissage moyen plus élevé (autour de 69\,\%) et une hauteur plus faible.
+  \item \textbf{Écart mesuré face au balayage séquentiel (dans cet environnement) :} sur notre jeu de 39\,192 lignes en Python~3.15.2, une recherche dans le B-arbre à $n = 2$ prend en moyenne \textbf{2,46\,$\mu$s} (et \textbf{2,28\,$\mu$s} à $n = 4$), contre \textbf{1\,668,57\,$\mu$s} pour un parcours linéaire de la liste des enregistrements, soit un rapport observé d'environ \textbf{678$\times$} (et \textbf{732$\times$} à $n = 4$). Ce ratio précis dépend évidemment du langage, du matériel et du volume testé ; il illustre toutefois concrètement l'avantage asymptotique $O(\log_{n+1} K)$ face à $O(N)$.
+  \item \textbf{Influence de l'ordre $n$ — mesures en RAM vs avantage théorique sur disque :} entre $n = 2$ et $n = 32$, les mesures confirment la diminution structurelle attendue : la hauteur passe de 9 à 3 niveaux et le nombre de pages est divisé par 16 (de 17\,500 à 1\,093). Dans un SGBD réel stockant ses pages sur disque, cette réduction réduit fortement les entrées-sorties disque (avantage théorique ici non mesuré sur disque puisque notre programme fonctionne entièrement en RAM). En mémoire vive Python, où chaque page est parcourue par une boucle linéaire, des pages plus larges augmentent le nombre de comparaisons par nœud : le meilleur temps mesuré apparaît ici à $n = 4$ (2,28\,$\mu$s), avant de remonter à $n = 32$ (4,10\,$\mu$s trouvée, 8,96\,$\mu$s absente). Une recherche dichotomique intra-page (\code{bisect}) déplacerait cet optimum vers des ordres plus grands.
 \end{enumerate}

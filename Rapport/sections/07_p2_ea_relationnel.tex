@@ -1,22 +1,147 @@
 \section{Modèle Entité-Association et Modèle Relationnel}
 
 \subsection{Modèle Entité-Association}
-Le schéma Entité-Association présenté en figure~\ref{fig:schema-ea} applique la notation étudiée en cours : entités rectangulaires avec identifiant souligné, associations ovales pouvant porter des attributs, et cardinalités minimale et maximale sur chaque lien. Il comporte \textbf{16 entités} et \textbf{26 associations}.
+Le schéma Entité-Association complet, présenté en pleine page paysage en figure~\ref{fig:schema-ea}, applique la notation étudiée en cours : entités rectangulaires avec identifiant souligné, associations ovales pouvant porter des attributs, et cardinalités minimale et maximale sur chaque lien. Il comporte \textbf{16 entités} et \textbf{26 associations}.
 
 Quatre choix structurants guident cette modélisation :
 \begin{itemize}
   \item \textbf{Suivi historique des grades (\code{HistoriqueGrade}) et soutenance ATER :} sur une période de 12 ans, une personne peut changer de corps (ex. un \code{MC} promu \code{PR}). Le grade est donc historisé dans \code{HistoriqueGrade} reliée à \code{Personne} via \code{DetientGrade} $(1,n)$--$(1,1)$, et \code{Diplome} porte \code{DateSoutenancePrevue} pour les doctorants candidats \code{ATER}.
   \item \textbf{Suppression des liens redondants :} \code{Poste} et \code{Reunion} sont reliés directement à \code{Mandat} (lui-même relié en $(1,1)$ à \code{CSE}), évitant une liaison directe redondante vers \code{CSE}.
   \item \textbf{Commission ordinaire (24) et formation restreinte PR (12) :} la cardinalité $(24,n)$ côté \code{Mandat} sur \code{Siege} modélise les 24 titulaires (12 \code{PR}/\code{DR} et 12 \code{MC}/\code{CR}, dont le bureau) complétés par des suppléants. La formation restreinte \code{PR} correspond au sous-ensemble des 12 membres \code{PR\_DR} de ce même mandat.
-  \item \textbf{Associations multiples et rôles :} l'association ternaire \code{Supplee} porte deux rôles (\textit{Titulaire}, \textit{Suppleant}) sur \code{Personne} dans le cadre d'un \code{Mandat} ; \code{Rapport} est relié deux fois à \code{Personne} via \code{RedigePar} $(1,1)$ et \code{PresentePar} $(0,1)$ (présentation par le suppléant en cas d'absence).
+  \item \textbf{Associations multiples et rôles :} l'association ternaire \code{Supplee} porte deux rôles (\textit{Titulaire}, \textit{Suppléant}) sur \code{Personne} dans le cadre d'un \code{Mandat} ; \code{Rapport} est relié deux fois à \code{Personne} via \code{RedigePar} $(1,1)$ et \code{PresentePar} $(0,1)$ (présentation par le suppléant en cas d'absence).
 \end{itemize}
 
-\begin{figure}[p]
-  \centering
-  \includegraphics[width=0.92\textheight,height=0.98\textwidth,keepaspectratio,angle=90]{figures/schema_ea.pdf}
-  \caption{Schéma Entité-Association complet de la gestion des CSE (16 entités, 26 associations).}
+Pour faciliter la lecture des mécanismes les plus denses avant la vue globale en paysage, les figures~\ref{fig:ea-partiel-cse} et~\ref{fig:ea-partiel-vote} détaillent respectivement la gouvernance d'un mandat de CSE et le cycle d'évaluation et de vote.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[
+  scale=0.80, transform shape,
+  font=\sffamily\footnotesize,
+  ent/.style={rectangle, rounded corners=2.5pt, draw=idmcpetrol, line width=0.8pt, fill=idmcbanner, align=left, inner sep=4pt, minimum width=2.8cm},
+  ass/.style={ellipse, draw=idmcpetrol, line width=0.7pt, fill=white, align=center, inner sep=2.5pt, minimum width=2.0cm, minimum height=0.62cm},
+  assm/.style={ellipse, draw=idmcaccent, line width=0.8pt, fill=idmcaccentbg, align=center, inner sep=2.5pt, minimum width=2.0cm, minimum height=0.62cm},
+  card/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.2pt, text=idmcpetrolfonce},
+  role/.style={font=\sffamily\scriptsize\itshape\bfseries, fill=white, inner sep=1pt, text=idmcaccent}
+]
+  \node[ent, fill=idmcpetrol!14, draw=idmcpetrolfonce, line width=1pt] (Pers) at (0,0) {
+    \textbf{Personne}\\[-2pt]\rule{2.5cm}{0.35pt}\\
+    \underline{IdPersonne}\\Nom, Prenom, Email
+  };
+  \node[ass] (Det) at (0,1.85) {\textbf{DetientGrade}};
+  \node[ent] (HG) at (0,3.45) {
+    \textbf{HistoriqueGrade}\\[-2pt]\rule{2.5cm}{0.35pt}\\
+    \underline{IdHistoriqueGrade}\\Corps, DateDebut, DateFin
+  };
+
+  \node[assm] (Siege) at (5.3,1.0) {\textbf{Siege}\\{\scriptsize StatutMembre, College}\\{\scriptsize RoleBureau}};
+  \node[assm] (Suppl) at (5.3,-1.1) {\textbf{Supplee}};
+
+  \node[ent] (Mandat) at (10.5,0) {
+    \textbf{Mandat}\\[-2pt]\rule{2.5cm}{0.35pt}\\
+    \underline{IdMandat}\\DateDebutMandat\\DateFinMandat
+  };
+  \node[ass] (Dur) at (10.5,1.85) {\textbf{ADureeMandat}};
+  \node[ent] (CSE) at (10.5,3.45) {
+    \textbf{CSE}\\[-2pt]\rule{2.5cm}{0.35pt}\\
+    \underline{IdCSE}\\CodeCSE, DateCreation
+  };
+
+  \draw[line width=0.75pt, black!80] (Pers.north) -- node[card, pos=0.30, left] {1,n} (Det.south);
+  \draw[line width=0.75pt, black!80] (Det.north) -- node[card, pos=0.70, left] {1,1} (HG.south);
+
+  \draw[line width=0.75pt, black!80] (Pers.east) -- node[card, pos=0.25, above] {0,n} (Siege.west);
+  \draw[line width=0.75pt, black!80] (Siege.east) -- node[card, pos=0.72, above] {24,n} (Mandat.north west);
+
+  \draw[line width=0.75pt, black!80] (Pers.south east) to[bend left=12] node[card, pos=0.18, above] {0,n} node[role, pos=0.58, above] {Titulaire} (Suppl.155);
+  \draw[line width=0.75pt, black!80] (Pers.south) to[bend right=20] node[card, pos=0.18, left] {0,n} node[role, pos=0.58, below] {Suppléant} (Suppl.205);
+  \draw[line width=0.75pt, black!80] (Suppl.east) -- node[card, pos=0.72, below] {0,n} (Mandat.south west);
+
+  \draw[line width=0.75pt, black!80] (Mandat.north) -- node[card, pos=0.30, right] {1,1} (Dur.south);
+  \draw[line width=0.75pt, black!80] (Dur.north) -- node[card, pos=0.70, right] {1,n} (CSE.south);
+\end{tikzpicture}
+\vspace{-2pt}
+\captionof{figure}{Vue E/A partielle 1 : historisation des grades, composition d'un mandat (\code{Siege}) et suppléance ternaire (\code{Supplee}).}
+\label{fig:ea-partiel-cse}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[
+  scale=0.80, transform shape,
+  font=\sffamily\footnotesize,
+  ent/.style={rectangle, rounded corners=2.5pt, draw=idmcpetrol, line width=0.8pt, fill=idmcbanner, align=left, inner sep=4pt, minimum width=2.8cm},
+  ass/.style={ellipse, draw=idmcpetrol, line width=0.7pt, fill=white, align=center, inner sep=2.5pt, minimum width=1.9cm, minimum height=0.62cm},
+  assm/.style={ellipse, draw=idmcaccent, line width=0.8pt, fill=idmcaccentbg, align=center, inner sep=2.5pt, minimum width=1.9cm, minimum height=0.62cm},
+  card/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.2pt, text=idmcpetrolfonce}
+]
+  \node[ent, fill=idmcpetrol!14, draw=idmcpetrolfonce, line width=1pt] (Pers) at (0,2.15) {
+    \textbf{Personne}\\[-2pt]\rule{2.4cm}{0.35pt}\\
+    \underline{IdPersonne}\\Nom, Prenom
+  };
+  \node[assm] (Red) at (3.7,2.95) {\textbf{RedigePar}};
+  \node[assm] (Pres) at (3.7,1.45) {\textbf{PresentePar}};
+  \node[ent] (Rapp) at (7.5,2.15) {
+    \textbf{Rapport}\\[-2pt]\rule{2.5cm}{0.35pt}\\
+    \underline{IdRapport}\\Conclusion, EstAvisNegatif
+  };
+  \node[ass] (Eval) at (11.1,2.15) {\textbf{Evalue}};
+  \node[ent] (Cand) at (14.5,2.15) {
+    \textbf{Candidature}\\[-2pt]\rule{2.4cm}{0.35pt}\\
+    \underline{IdCandidature}\\AdmisAudition, Rang
+  };
+
+  \node[ent] (Reun) at (2.8,-0.75) {
+    \textbf{Reunion}\\[-2pt]\rule{2.4cm}{0.35pt}\\
+    \underline{IdReunion}\\TypeReunion, DateReunion
+  };
+  \node[ass] (TrP) at (6.7,-0.75) {\textbf{TraitePoste}};
+  \node[ent] (Poste) at (10.5,-0.75) {
+    \textbf{Poste}\\[-2pt]\rule{2.4cm}{0.35pt}\\
+    \underline{IdPoste}\\ReferencePoste, TypePoste
+  };
+  \node[ass] (ObtV) at (14.5,0.65) {\textbf{ObtientVoix}\\{\scriptsize NbVoix}};
+  \node[ent] (Vote) at (14.5,-0.75) {
+    \textbf{TourVote}\\[-2pt]\rule{2.3cm}{0.35pt}\\
+    \underline{IdTourVote}\\RangVise, NumeroTour
+  };
+
+  \draw[line width=0.75pt, black!80] (Pers.north east) -- node[card, pos=0.22, above] {0,n} (Red.west);
+  \draw[line width=0.75pt, black!80] (Red.east) -- node[card, pos=0.78, above] {1,1} (Rapp.north west);
+  \draw[line width=0.75pt, black!80] (Pers.south east) -- node[card, pos=0.22, below] {0,n} (Pres.west);
+  \draw[line width=0.75pt, black!80] (Pres.east) -- node[card, pos=0.78, below] {0,1} (Rapp.south west);
+
+  \draw[line width=0.75pt, black!80] (Rapp.east) -- node[card, pos=0.25, above] {1,1} (Eval.west);
+  \draw[line width=0.75pt, black!80] (Eval.east) -- node[card, pos=0.75, above] {2,2} (Cand.west);
+
+  \draw[line width=0.75pt, black!80] (Reun.east) -- node[card, pos=0.25, above] {1,n} (TrP.west);
+  \draw[line width=0.75pt, black!80] (TrP.east) -- node[card, pos=0.75, above] {1,3} (Poste.west);
+
+  \draw[line width=0.75pt, black!80] (Cand.south) -- node[card, pos=0.28, right] {0,n} (ObtV.north);
+  \draw[line width=0.75pt, black!80] (ObtV.south) -- node[card, pos=0.72, right] {1,n} (Vote.north);
+
+  \draw[line width=0.75pt, black!80] (Poste.east) -- node[card, pos=0.18, above] {0,n} node[card, pos=0.82, above] {1,1} (Vote.west);
+  \draw[line width=0.75pt, black!80] (Reun.south) -- ++(0,-0.40) -| node[card, pos=0.06, below] {0,n} node[card, pos=0.94, right] {1,1} (Vote.south);
+\end{tikzpicture}
+\vspace{-2pt}
+\captionof{figure}{Vue E/A partielle 2 : double évaluation par rapport (\code{Evalue} $(2,2)$), trois réunions par poste (\code{TraitePoste} $(1,3)$) et scrutin (\code{TourVote}, \code{ObtientVoix}).}
+\label{fig:ea-partiel-vote}
+\end{minipage}
+\end{center}
+
+\FloatBarrier
+\begin{landscape}
+\thispagestyle{plain}
+\begin{center}
+  \vspace*{-0.4cm}
+  \includegraphics[width=0.99\linewidth,height=0.88\textheight,keepaspectratio]{figures/schema_ea.pdf}
+  \captionof{figure}{Schéma Entité-Association complet de la gestion des CSE (16 entités, 26 associations) présenté directement en paysage pour une lisibilité intégrale des attributs et des cardinalités.}
   \label{fig:schema-ea}
-\end{figure}
+\end{center}
+\end{landscape}
 
 \subsection{Passage au modèle relationnel}
 Le passage au modèle relationnel suit les trois étapes classiques : (1) les 16 entités deviennent 16 relations conservant leur identifiant comme clé primaire ; (2) les 26 associations deviennent des relations munies des identifiants participants en renommant les rôles multiples (\code{IdTitulaire}/\code{IdSuppleant}, \code{IdRapporteur}/\code{IdPresentateur}) ; (3) les 20 associations de cardinalité maximale $1$ d'un côté sont fusionnées dans la relation d'entité correspondante, tandis que les 6 associations $n:m$ ou ternaire restent des relations propres (\code{EstAuteur}, \code{Siege}, \code{Supplee}, \code{TraitePoste}, \code{ParticipeReunion} et \code{ObtientVoix}).
@@ -50,11 +175,29 @@ Les clés primaires sont soulignées et les clés étrangères sont précédées
 \end{enumerate}
 \end{small}
 
-\subsection{Vérification des dépendances fonctionnelles et formes normales}
-L'examen des dépendances fonctionnelles sur l'ensemble des 22 relations confirme la cohérence du schéma :
-\begin{itemize}
-  \item \textbf{18 relations sont strictement en BCNF :} tout déterminant d'une dépendance fonctionnelle non triviale est une clé candidate. L'extraction de \code{HistoriqueGrade} et l'absence de \texttt{\#IdCSE} dans \code{Poste} et \code{Reunion} suppriment les dépendances transitives.
-  \item \textbf{3 relations (\code{Qualification}, \code{Mandat}, \code{Reunion})} conservent volontairement un attribut temporel dérivé (\code{DateFin}, \code{DateFinMandat}, \code{AnneeSession}) afin de simplifier les requêtes d'intervalle ; son exactitude est garantie automatiquement par des contraintes SQL.
-  \item \textbf{\code{TourVote}} est en \textbf{3FN} en conservant \texttt{\#IdReunion} pour tracer directement la séance de classement correspondant à chaque tour de vote.
-\end{itemize}
+\subsection{Dépendances fonctionnelles et justification des formes normales}
+Toutes les relations sont en \textbf{1FN} (attributs atomiques ; les auteurs multiples d'une publication, les grades successifs et les réunions d'un poste sont externalisés dans des relations dédiées) et en \textbf{2FN} (tous les attributs non clés dépendent de la totalité de la clé primaire dans les tables à clé composite). L'analyse fine des dépendances fonctionnelles (DF) non triviales confirme que \textbf{18 relations sont strictement en BCNF}, 3 conservent un attribut temporel dérivé sous contrôle SQL, et 1 reste volontairement en \textbf{3FN} (tableau~\ref{tab:df-fn}).
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\small
+  \captionof{table}{Exemples de dépendances fonctionnelles (DF) et justification des formes normales sur les relations clés.}
+  \label{tab:df-fn}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{6.6cm}c>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Relation} & \textbf{DF non triviales principales et analyse} & \textbf{FN} & \textbf{Justification} \\
+    \midrule
+    \code{Personne} & \code{IdPersonne} $\to$ \code{Nom}, \code{Prenom}, \code{Email}, \texttt{\#IdUniversite} ; \code{Email} $\to$ \code{IdPersonne} (2 clés candidates). & BCNF & Tout déterminant est clé candidate ; grade sorti dans \code{HistoriqueGrade}. \\
+    \code{Siege} & (\texttt{\#IdMandat}, \texttt{\#IdPersonne}) $\to$ \code{StatutMembre}, \code{College}, \code{RoleBureau}. Aucune DF partielle. & BCNF & 2FN et BCNF vérifiées : statut et rôle dépendent du couple entier. \\
+    \code{Supplee} & (\texttt{\#IdMandat}, \texttt{\#IdTitulaire}) $\to$ \texttt{\#IdSuppleant} et (\texttt{\#IdMandat}, \texttt{\#IdSuppleant}) $\to$ \texttt{\#IdTitulaire}. & BCNF & Bijection par mandat ; les deux couples sont clés candidates. \\
+    \code{Poste} & \code{IdPoste} $\to$ \code{ReferencePoste}, \code{TypePoste}, \ldots, \texttt{\#IdMandat} ; \code{ReferencePoste} $\to$ \code{IdPoste}. & BCNF & L'absence de \texttt{\#IdCSE} évite la DF transitive \code{IdPoste} $\to$ \texttt{\#IdMandat} $\to$ \texttt{\#IdCSE}. \\
+    \code{Mandat}, \code{Qualif.}, \code{Reunion} & \code{DateDebutMandat} $\to$ \code{DateFinMandat} ($+4$ ans) ; \code{DateDebut} $\to$ \code{DateFin} ($+4$ ans) ; \code{DateReunion} $\to$ \code{AnneeSession}. & 2FN* & Attributs temporels dérivés conservés pour lisibilité, verrouillés par \code{CHECK}/trigger. \\
+    \code{TourVote} & \code{IdTourVote} $\to$ \code{RangVise}, \code{NumeroTour}, \texttt{\#IdPoste}, \texttt{\#IdReunion} ; (\texttt{\#IdPoste}, \code{RangVise}, \code{NumeroTour}) $\to$ \code{IdTourVote}. & 3FN & \texttt{\#IdReunion} est conservé pour tracer directement la séance de classement. \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\paragraph{Remarque sur les anomalies évitées.}
+Si l'attribut \code{Corps} avait été conservé directement dans \code{Personne}, chaque promotion d'un maître de conférences en professeur aurait écrasé son grade historique et faussé les requêtes portant sur les années antérieures (telles que la requête \textit{a)} ou le contrôle de formation restreinte). De même, stocker \texttt{\#IdCSE} dans \code{Poste} en plus de \texttt{\#IdMandat} aurait créé une dépendance transitive $\text{IdPoste} \to \text{\#IdMandat} \to \text{\#IdCSE}$ exposant la base à des anomalies de mise à jour. Le découpage retenu élimine ces redondances tout en garantissant par contrainte SQL la cohérence des trois attributs temporels dérivés.
 \FloatBarrier

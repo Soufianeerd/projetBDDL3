@@ -3,7 +3,76 @@
 \subsection{Organisation du programme, structure d'une \texttt{Page} et doublons}
 Le programme a été écrit en Python~3 standard, sans dépendance externe, en séparant la structure de données (\code{Partie-1-B-Arbre/btree.py}) du chargement CSV (\code{Partie-1-B-Arbre/loader.py}). Une \code{Page} regroupe quatre attributs : \code{est_feuille} (feuille ou page interne), \code{cles} (liste triée des clés), \code{valeurs} (liste parallèle où \code{valeurs[i]} stocke la liste des enregistrements attachés à \code{cles[i]}) et \code{enfants} (pages filles, où \code{enfants[0]} contient les clés $< k_0$ et \code{enfants[i + 1]} les clés $> k_i$).
 
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    keybox/.style={rectangle, draw=idmcpetrol, fill=idmcbg, minimum width=1.45cm, minimum height=0.68cm, align=center, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+    ptrbox/.style={rectangle, draw=idmcpetrol!70, fill=white, minimum width=0.52cm, minimum height=0.68cm, align=center, font=\sffamily\tiny, text=idmcgris},
+    valbox/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!60, fill=idmcbanner, inner sep=3pt, font=\ttfamily\tiny, text=idmcpetrolfonce},
+    subbox/.style={rectangle, rounded corners=2pt, draw=idmcgris!70, dashed, fill=white, inner sep=3pt, font=\sffamily\tiny, text=idmcgris},
+    arr/.style={-{Stealth[length=4pt]}, draw=idmcpetrol, line width=0.6pt}
+  ]
+    % Rangée principale de la page (alternance pointeur / clé)
+    \node[ptrbox] (p0) at (0,0) {$p_0$};
+    \node[keybox, right=0pt of p0] (k0) {$k_0$};
+    \node[ptrbox, right=0pt of k0] (p1) {$p_1$};
+    \node[keybox, right=0pt of p1] (k1) {$k_1$};
+    \node[ptrbox, right=0pt of k1] (p2) {$p_2$};
+    \node[keybox, right=0pt of p2] (k2) {$k_2$};
+    \node[ptrbox, right=0pt of k2] (p3) {$p_3$};
+    \node[keybox, right=0pt of p3] (k3) {$k_3$};
+    \node[ptrbox, right=0pt of k3] (p4) {$p_4$};
+
+    \node[above=3pt of k1.north east, font=\sffamily\scriptsize\bfseries, text=idmcpetrol] {\texttt{Page} d'ordre $n = 2$ (au plus $2n = 4$ clés et $2n+1 = 5$ enfants)};
+
+    % Valeurs associées au-dessus/en dessous
+    \node[valbox, below=14pt of k0] (v0) {valeurs[0]};
+    \node[valbox, below=14pt of k1] (v1) {valeurs[1]};
+    \node[valbox, below=14pt of k2] (v2) {valeurs[2]};
+    \node[valbox, below=14pt of k3] (v3) {valeurs[3]};
+    \foreach \i in {0,1,2,3} {\draw[arr, draw=idmcpetrol!65] (k\i.south) -- (v\i.north);}
+
+    % Sous-arbres enfants
+    \node[subbox, below=36pt of p0, xshift=-0.1cm] (s0) {$< k_0$};
+    \node[subbox, below=36pt of p1] (s1) {$]k_0, k_1[$};
+    \node[subbox, below=36pt of p2] (s2) {$]k_1, k_2[$};
+    \node[subbox, below=36pt of p3] (s3) {$]k_2, k_3[$};
+    \node[subbox, below=36pt of p4, xshift=0.1cm] (s4) {$> k_3$};
+    \foreach \i in {0,1,2,3,4} {\draw[arr] (p\i.south) -- (s\i.north);}
+  \end{tikzpicture}
+  \captionof{figure}{Organisation interne d'une \code{Page} d'ordre $n = 2$ : clés ordonnées (\code{cles}), listes d'enregistrements (\code{valeurs}) et pointeurs vers les sous-arbres (\code{enfants[0..4]}).}
+\end{minipage}
+\end{center}
+
 Ce choix répond directement au cas des \textbf{clés dupliquées} (comme Nancy \code{54395} ou Metz \code{57463}) : lorsqu'une clé déjà présente est insérée à nouveau, le nouvel enregistrement est ajouté à \code{page.valeurs[i]} sans dupliquer la clé dans \code{page.cles}. L'arbre conserve ainsi des clés strictement uniques et ordonnées tout en restituant l'intégralité des 39\,192 enregistrements.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    knode/.style={rectangle, draw=idmcpetrol, fill=idmcbanner, minimum width=1.7cm, minimum height=0.6cm, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+    rec/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!70, fill=idmcbg, align=left, inner sep=4pt, font=\ttfamily\tiny},
+    arr/.style={-{Stealth[length=4.5pt]}, draw=idmcpetrol, line width=0.7pt}
+  ]
+    \node[knode] (c0) at (0,0) {'54395'};
+    \node[knode, right=0pt of c0] (c1) {'57463'};
+    \node[left=6pt of c0, font=\sffamily\scriptsize\bfseries, text=idmcgris] {\texttt{page.cles}};
+
+    \node[rec, below left=16pt and -0.4cm of c0] (r0) {[\{'Commune': 'NANCY', 'CP': '54000'\},\\ \phantom{[}\{'Commune': 'NANCY', 'CP': '54100'\}]};
+    \node[rec, below right=16pt and -0.4cm of c1] (r1) {[\{'Commune': 'METZ', 'CP': '57000'\},\\ \phantom{[}\{'Commune': 'METZ', 'CP': '57050'\},\\ \phantom{[}\{'Commune': 'METZ', 'CP': '57070'\}]};
+
+    \draw[arr] (c0.south) -- (r0.north);
+    \draw[arr] (c1.south) -- (r1.north);
+
+    \node[below=2pt of r0, font=\sffamily\tiny\itshape, text=idmcpetrol] {Nancy : 1 clé, 2 enregistrements};
+    \node[below=2pt of r1, font=\sffamily\tiny\itshape, text=idmcpetrol] {Metz : 1 clé, 3 enregistrements};
+  \end{tikzpicture}
+  \captionof{figure}{Gestion des clés dupliquées sur des données réelles : chaque clé unique dans \code{page.cles} pointe vers la liste complète de ses enregistrements dans \code{page.valeurs}.}
+\end{minipage}
+\end{center}
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -31,6 +100,35 @@ La méthode \code{rechercher(cle)} descend de façon itérative depuis la racine
 
 \begin{center}
 \begin{minipage}{\linewidth}
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbg, inner sep=4pt, font=\ttfamily\scriptsize},
+    hit/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, inner sep=4pt, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
+    edge/.style={-{Stealth[length=4.5pt]}, draw=idmcgris!70, line width=0.6pt},
+    path/.style={-{Stealth[length=5pt]}, draw=idmcaccent, line width=1.1pt}
+  ]
+    \node[page, draw=idmcpetrol, line width=0.9pt] (root) at (0,0) {G \;\textbar\; M \;\textbar\; U};
+    \node[right=10pt of root, font=\sffamily\scriptsize, text=idmcpetrolfonce, align=left] {Recherche de \textbf{\texttt{'O'}} : \texttt{'O' > 'G'}, \texttt{'O' > 'M'}, \texttt{'O' < 'U'} $\Rightarrow i = 2$};
+
+    \node[page] (l0) at (-4.2,-1.55) {B \textbar{} D \textbar{} E};
+    \node[page] (l1) at (-1.8,-1.55) {H \textbar{} J};
+    \node[hit]  (l2) at (1.0,-1.55)  {N \textbar{} \underline{O} \textbar{} R \textbar{} T};
+    \node[page] (l3) at (4.1,-1.55)  {V \textbar{} X \textbar{} Y \textbar{} Z};
+
+    \draw[edge] (root.south west) -- (l0.north);
+    \draw[edge] ($(root.south)+(-0.35,0)$) -- (l1.north);
+    \draw[path] ($(root.south)+(0.35,0)$) -- node[right=2pt, font=\sffamily\tiny\bfseries, text=idmcaccent] {\texttt{enfants[2]}} (l2.north);
+    \draw[edge] (root.south east) -- (l3.north);
+
+    \node[below=3pt of l2, font=\sffamily\scriptsize\bfseries, text=idmcaccent] {Clé trouvée à $i = 1$ $\rightarrow$ retour de \texttt{page.valeurs[1]}};
+  \end{tikzpicture}
+  \captionof{figure}{Déroulement de \code{rechercher('O')} : comparaison locale dans la racine puis descente directe dans le sous-arbre \code{enfants[2]}.}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
 \begin{lstlisting}[language=Python,caption={Méthode \texttt{rechercher} dans \texttt{btree.py}.}]
 def rechercher(self, cle: Any) -> list[Any] | None:
     page = self.racine
@@ -53,7 +151,7 @@ L'insertion est structurée en trois méthodes complémentaires afin d'isoler cl
 \begin{center}
 \begin{minipage}{\linewidth}
 \subsubsection*{Point d'entrée : \texttt{inserer}}
-La méthode \code{inserer} délègue la descente à \code{_inserer_recursif}. Si une division remonte jusqu'à la racine, elle alloue une nouvelle racine interne contenant uniquement la clé médiane et reliée aux deux moitiés.
+La méthode \code{inserer} délègue la descente à \code{_inserer_recursif}. Si une division remonte jusqu'à la racine, elle alloue une nouvelle racine interne contenant uniquement la clé médiane et reliée aux deux moitiés (figure~\ref{fig:nouvelle-racine}).
 \begin{lstlisting}[language=Python,caption={Méthode \texttt{inserer} dans \texttt{btree.py}.}]
 def inserer(self, cle: Any, enregistrement: Any = None) -> None:
     promotion = self._inserer_recursif(self.racine, cle, enregistrement)
@@ -120,6 +218,80 @@ def _diviser_page(self, page: Page) -> tuple[Any, list[Any], Page]:
 
     return cle_mediane, valeurs_mediane, droite
 \end{lstlisting}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    box/.style={rectangle, draw=idmcpetrol, fill=idmcbg, minimum width=0.72cm, minimum height=0.58cm, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+    med/.style={rectangle, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, minimum width=0.72cm, minimum height=0.58cm, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
+    page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, inner sep=4pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+    arr/.style={-{Stealth[length=4.5pt]}, draw=idmcpetrol, line width=0.75pt},
+    promo/.style={-{Stealth[length=5pt]}, draw=idmcaccent, line width=1pt}
+  ]
+    % Gauche : page en débordement (5 clés)
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.5, 1.35) {1. Débordement ($2n + 1 = 5$ clés)};
+    \node[box] (o0) at (-4.94,0) {N};
+    \node[box, right=0pt of o0] (o1) {O};
+    \node[med, right=0pt of o1] (o2) {R};
+    \node[box, right=0pt of o2] (o3) {S};
+    \node[box, right=0pt of o3] (o4) {T};
+    \node[below=2pt of o2, font=\sffamily\tiny\bfseries, text=idmcaccent] {médiane (\texttt{milieu = 2})};
+
+    % Flèche de transformation
+    \draw[arr, line width=1pt] (-1.2,0) -- node[above=2pt, font=\sffamily\tiny\bfseries, text=idmcpetrol] {\texttt{\_diviser\_page}} (0.4,0);
+
+    % Droite : parent + 2 moitiés
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (3.6, 1.35) {2. Promotion au parent et séparation};
+    \node[page, draw=idmcaccent, fill=idmcaccentbg, text=idmcaccent] (par) at (3.6, 0.72) {G \;\textbar\; M \;\textbar\; \underline{R} \;\textbar\; U};
+    \node[page] (gl) at (2.15, -0.55) {N \;\textbar\; O};
+    \node[page] (dr) at (5.05, -0.55) {S \;\textbar\; T};
+    \draw[promo] (o2.north) to[out=38, in=180] (par.west);
+    \draw[arr] ($(par.south)+(-0.35,0)$) -- (gl.north);
+    \draw[arr] ($(par.south)+(0.35,0)$) -- (dr.north);
+    \node[below=2pt of gl, font=\sffamily\tiny, text=idmcgris] {gauche \texttt{[:2]}};
+    \node[below=2pt of dr, font=\sffamily\tiny, text=idmcgris] {droite \texttt{[3:]}};
+  \end{tikzpicture}
+  \captionof{figure}{Division d'une feuille après ajout de \code{'S'} : la clé médiane \code{'R'} remonte au parent et la page se scinde en deux pages de $n = 2$ clés.}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    box/.style={rectangle, draw=idmcpetrol, fill=idmcbg, minimum width=0.68cm, minimum height=0.55cm, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+    med/.style={rectangle, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, minimum width=0.68cm, minimum height=0.55cm, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
+    page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, inner sep=4pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+    arr/.style={-{Stealth[length=4.5pt]}, draw=idmcpetrol, line width=0.75pt}
+  ]
+    % Avant : racine pleine qui déborde (5 clés, 6 enfants)
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.8, 0.9) {Racine en débordement (5 clés, 6 enfants)};
+    \node[box] (r0) at (-5.16,0) {G};
+    \node[box, right=0pt of r0] (r1) {M};
+    \node[med, right=0pt of r1] (r2) {R};
+    \node[box, right=0pt of r2] (r3) {U};
+    \node[box, right=0pt of r3] (r4) {X};
+    \node[below=3pt of r2, font=\sffamily\tiny, text=idmcgris] {6 pointeurs enfants $p_0 \dots p_5$};
+
+    \draw[arr, line width=1pt] (-1.4,0) -- node[above=2pt, font=\sffamily\tiny\bfseries, text=idmcpetrol] {nouvelle racine} (0.5,0);
+
+    % Après : nouvelle racine [R], hauteur +1
+    \node[page, draw=idmcaccent, fill=idmcaccentbg, text=idmcaccent] (nr) at (3.6, 0.72) {R};
+    \node[page] (nl) at (2.05, -0.45) {G \;\textbar\; M};
+    \node[page] (nd) at (5.15, -0.45) {U \;\textbar\; X};
+    \draw[arr] (nr.south west) -- (nl.north);
+    \draw[arr] (nr.south east) -- (nd.north);
+    \node[below=2pt of nl, font=\sffamily\tiny, text=idmcgris] {\texttt{enfants[:3]} ($p_0, p_1, p_2$)};
+    \node[below=2pt of nd, font=\sffamily\tiny, text=idmcgris] {\texttt{enfants[3:]} ($p_3, p_4, p_5$)};
+    \node[right=8pt of nr, font=\sffamily\tiny\bfseries, text=idmcaccent] {hauteur $+1$};
+  \end{tikzpicture}
+  \captionof{figure}{Création d'une nouvelle racine dans \code{inserer} : seule opération augmentant la hauteur de l'arbre, ce qui maintient toutes les feuilles à profondeur égale.}
+  \label{fig:nouvelle-racine}
 \end{minipage}
 \end{center}
 

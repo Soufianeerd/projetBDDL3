@@ -5,10 +5,55 @@ La base a été déployée et testée sous \textbf{PostgreSQL~14.17} via cinq sc
 
 Le script \code{run_all_pg14.sh} permet de rejouer le déploiement complet sur une instance PostgreSQL temporaire isolée. Au total, \textbf{23 tables} sont créées (les 22 relations métier et la table technique \code{compte_utilisateur} associant chaque compte PostgreSQL à une personne) et peuplées avec des données fictives cohérentes : 59 personnes fictives, 61 périodes de grades, 134 sièges (5 mandats complets à 24 titulaires avec bureau), 10 postes, 19 candidatures, 19 réunions, 33 rapports, 6 tours de vote et 14 résultats de vote.
 
+L'extrait ci-dessous (issu de \code{01_creation.sql}) illustre la création de tables avec clés primaires simples et composites, clés uniques et clés étrangères composites sur la table ternaire \code{supplee} :
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle,caption={Création de tables, clés primaires et étrangères composites (\texttt{01\_creation.sql}).}]
+CREATE TABLE personne (
+    id_personne   SERIAL PRIMARY KEY,
+    nom           VARCHAR(80)  NOT NULL,
+    prenom        VARCHAR(80)  NOT NULL,
+    email         VARCHAR(150) NOT NULL UNIQUE,
+    id_universite INTEGER REFERENCES universite(id_universite)
+);
+
+CREATE TABLE historique_grade (
+    id_historique_grade SERIAL PRIMARY KEY,
+    corps               VARCHAR(20) NOT NULL,
+    date_debut_grade    DATE        NOT NULL,
+    date_fin_grade      DATE,
+    id_personne         INTEGER     NOT NULL REFERENCES personne(id_personne),
+    UNIQUE (id_personne, date_debut_grade)
+);
+
+CREATE TABLE siege (
+    id_mandat     INTEGER     NOT NULL REFERENCES mandat(id_mandat),
+    id_personne   INTEGER     NOT NULL REFERENCES personne(id_personne),
+    statut_membre VARCHAR(15) NOT NULL,
+    college       VARCHAR(10) NOT NULL,
+    role_bureau   VARCHAR(20) NOT NULL DEFAULT 'Aucun',
+    PRIMARY KEY (id_mandat, id_personne)
+);
+
+CREATE TABLE supplee (
+    id_mandat    INTEGER NOT NULL,
+    id_titulaire INTEGER NOT NULL,
+    id_suppleant INTEGER NOT NULL,
+    PRIMARY KEY (id_mandat, id_titulaire),
+    UNIQUE (id_mandat, id_suppleant),
+    FOREIGN KEY (id_mandat, id_titulaire) REFERENCES siege(id_mandat, id_personne),
+    FOREIGN KEY (id_mandat, id_suppleant) REFERENCES siege(id_mandat, id_personne)
+);
+\end{lstlisting}
+\end{minipage}
+\end{center}
+
 \subsection{Contraintes d'intégrité, déclencheurs et gestion de la confidentialité}
 Trois niveaux de contrôle garantissent le respect des règles métier directement dans PostgreSQL :
 \begin{enumerate}
   \item \textbf{Contraintes déclaratives (\code{PRIMARY KEY}, \code{FOREIGN KEY}, \code{UNIQUE}, \code{CHECK}) :} types de postes (\code{ATER}/\code{MC}/\code{PR}), rangs 1 à 5, durées exactes de 4 ans, date prévisionnelle de soutenance obligatoire pour un doctorat \code{EnCours}, cohérence \code{Defavorable} $\Rightarrow$ \code{est_avis_negatif = TRUE}, unicité du grade actif, du bureau par mandat, du rang et du candidat affecté par poste.
+  \needspace{5\baselineskip}
   \item \textbf{Déclencheurs PL/pgSQL (\code{02_contraintes.sql}) :}
     \begin{itemize}
       \item \code{fn_verifier_mandat_complet} et \code{trg_verif_siege} : vérifient les 24 titulaires (12 \code{PR_DR} + 12 \code{MC_CR}), la présence d'universitaires et d'extérieurs, et le bureau complet (\code{PR}/\code{PR}/\code{MC}) ;
@@ -19,6 +64,107 @@ Trois niveaux de contrôle garantissent le respect des règles métier directeme
     \end{itemize}
   \item \textbf{Vues et droits d'accès par compte PostgreSQL :} les droits publics sont révoqués sur les tables sensibles. Les classements sans votes sont publiés via \code{v_classements_publics}. Pour les accès restreints, \code{compte_utilisateur} (réservée à l'administrateur) relie chaque compte connecté à son identifiant de personne ; les vues \code{v_mes_rapports_candidat}, \code{v_mes_rapports_membre_cse} et \code{v_mes_votes_president} filtrent directement sur \code{session_user}.
 \end{enumerate}
+
+Les trois extraits suivants, tirés directement de \code{02_contraintes.sql}, illustrent respectivement les contraintes \code{CHECK} et index d'unicité partielle, les déclencheurs PL/pgSQL métier, et le cloisonnement des droits d'accès par compte PostgreSQL.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle,caption={Contraintes \texttt{CHECK} et index d'unicité partielle (\texttt{02\_contraintes.sql}).}]
+ALTER TABLE diplome
+    ADD CONSTRAINT chk_diplome_dates CHECK (
+        (statut_diplome = 'Obtenu' AND date_obtention IS NOT NULL
+         AND date_soutenance_prevue IS NULL)
+        OR (statut_diplome = 'EnCours' AND type_diplome = 'Doctorat'
+            AND date_obtention IS NULL AND date_soutenance_prevue IS NOT NULL)
+    );
+
+ALTER TABLE mandat
+    ADD CONSTRAINT chk_mandat_4ans CHECK (
+        date_fin_mandat = (date_debut_mandat + INTERVAL '4 years')::DATE
+    );
+
+ALTER TABLE rapport
+    ADD CONSTRAINT chk_rapport_defavorable_negatif CHECK (
+        conclusion <> 'Defavorable' OR est_avis_negatif = TRUE
+    );
+
+-- Un seul grade actif par personne et un seul titulaire par role du bureau
+CREATE UNIQUE INDEX uq_grade_actif_par_personne
+    ON historique_grade (id_personne) WHERE date_fin_grade IS NULL;
+
+CREATE UNIQUE INDEX uq_bureau_role_par_mandat
+    ON siege (id_mandat, role_bureau) WHERE role_bureau <> 'Aucun';
+\end{lstlisting}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle,caption={Déclencheur PL/pgSQL : élimination automatique sur double avis négatif et contrôle PR (\texttt{02\_contraintes.sql}).}]
+-- Extrait de fn_verif_rapport : formation restreinte PR sur les postes de professeur
+SELECT college INTO v_college_rap
+FROM siege
+WHERE id_mandat = v_id_mandat AND id_personne = NEW.id_rapporteur;
+
+IF v_type_poste = 'PR' AND v_college_rap <> 'PR_DR' THEN
+    RAISE EXCEPTION 'Formation restreinte PR : seul un membre PR/DR peut rapporter.';
+END IF;
+
+-- Elimination automatique si les deux rapporteurs emettent un avis negatif
+CREATE OR REPLACE FUNCTION fn_maj_elimination_preselection() RETURNS TRIGGER AS $$
+DECLARE
+    v_nb_total   INTEGER;
+    v_nb_negatif INTEGER;
+BEGIN
+    SELECT COUNT(DISTINCT id_rapporteur), COUNT(*) FILTER (WHERE est_avis_negatif)
+      INTO v_nb_total, v_nb_negatif
+    FROM rapport
+    WHERE id_candidature = NEW.id_candidature;
+
+    IF v_nb_total = 2 AND v_nb_negatif = 2 THEN
+        UPDATE candidature
+           SET admis_audition = FALSE
+         WHERE id_candidature = NEW.id_candidature
+           AND admis_audition IS DISTINCT FROM FALSE;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_maj_elimination_preselection
+    AFTER INSERT OR UPDATE ON rapport
+    FOR EACH ROW EXECUTE FUNCTION fn_maj_elimination_preselection();
+\end{lstlisting}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle,caption={Contrôle d'accès par compte PostgreSQL et vue \texttt{SECURITY BARRIER} (\texttt{02\_contraintes.sql}).}]
+CREATE TABLE compte_utilisateur (
+    nom_compte_pg VARCHAR(63) PRIMARY KEY,
+    id_personne   INTEGER     NOT NULL UNIQUE REFERENCES personne(id_personne)
+);
+
+CREATE OR REPLACE VIEW v_mes_rapports_candidat WITH (security_barrier = true) AS
+SELECT po.reference_poste, po.annee_recrutement, r.id_rapport,
+       r.date_redaction, r.conclusion, r.est_avis_negatif, r.commentaire
+FROM rapport r
+JOIN candidature ca       ON ca.id_candidature = r.id_candidature
+JOIN poste po             ON po.id_poste       = ca.id_poste
+JOIN compte_utilisateur u ON u.id_personne     = ca.id_personne
+WHERE u.nom_compte_pg = session_user;
+
+REVOKE ALL ON SCHEMA cse FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA cse FROM PUBLIC;
+GRANT USAGE  ON SCHEMA cse TO role_public, role_candidat, role_membre_cse, role_president_cse;
+GRANT SELECT ON v_classements_publics TO role_public, role_candidat, role_membre_cse, role_president_cse;
+GRANT SELECT ON v_mes_rapports_candidat TO role_candidat;
+GRANT SELECT ON v_mes_rapports_membre_cse TO role_membre_cse, role_president_cse;
+GRANT SELECT ON v_mes_votes_president TO role_president_cse;
+\end{lstlisting}
+\end{minipage}
+\end{center}
 
 \subsection{Validation automatisée de la base (21 / 21 tests réussis)}
 L'exécution de \code{run_all_pg14.sh} sous PostgreSQL~14.17 a validé \textbf{21 scénarios de test} (18 tests métier internes et 3 tests multi-comptes sur cinq connexions distinctes : \code{u_cand_dupont}, \code{u_cand_laurent}, \code{u_membre_dubois}, \code{u_pres_nancy} et \code{u_pres_grenoble}). Toutes les infractions testées (mandat incomplet, rapporteur \code{MC} sur poste \code{PR}, plus de 12 voix en formation restreinte, suppression avant 12 ans, accès croisé aux rapports d'un autre candidat ou aux votes d'une autre CSE) sont rejetées par PostgreSQL.
@@ -138,6 +284,7 @@ ORDER BY ville, statut_membre DESC, college DESC, nom, prenom;
   Nancy & \code{CSE-NANCY-27} & 24 & 4 & 12 PR/DR + 12 MC/CR & K. Smaili (Pdt), A. Laggoun (VP), J. Dubois (Ass.) \\
   \bottomrule
 \end{tabularx}
+\par\vspace{3pt}{\footnotesize\textit{Synthèse des 54 lignes obtenues sur le jeu de données fictif ; le tableau intégral des 54 membres (26 pour Grenoble et 28 pour Nancy) est présenté en Annexe~B (page~\pageref{annexe:req-d}) et archivé dans \code{Partie-2-Conception/sql/resultats_requetes.txt}.}}
 \end{minipage}
 \end{center}
 
