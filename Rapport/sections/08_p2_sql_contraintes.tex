@@ -1,11 +1,11 @@
 \section{Implémentation PostgreSQL, contraintes et requêtes SQL}
 
 \subsection{Création de la base et jeu de données fictif de test}
-La base a été déployée et testée sous \textbf{PostgreSQL~14.17} via cinq scripts dans \code{Partie-2-Conception/sql/} : \code{01_creation.sql} (tables et contraintes de domaine), \code{02_contraintes.sql} (fonctions PL/pgSQL, déclencheurs, vues et droits), \code{03_insertion.sql} (\textbf{jeu de données fictif de test} couvrant Nancy, Grenoble et Paris de 2018 à 2026), \code{04_requetes.sql} (les sept requêtes SQL) et \code{05_tests.sql} (21 scénarios de test).
+La base a été déployée et vérifiée sous PostgreSQL~14.17 à l'aide de cinq scripts rangés dans \code{Partie-2-Conception/sql/} : \code{01_creation.sql} (création des tables), \code{02_contraintes.sql} (contraintes, fonctions PL/pgSQL, déclencheurs, vues et permissions), \code{03_insertion.sql} (jeu d'essai fictif couvrant Nancy, Grenoble et Paris entre 2018 et 2026), \code{04_requetes.sql} (les sept requêtes demandées) et \code{05_tests.sql} (21 scénarios de contrôle).
 
-Le script \code{run_all_pg14.sh} permet de rejouer le déploiement complet sur une instance PostgreSQL temporaire isolée. Au total, \textbf{23 tables} sont créées (les 22 relations métier et la table technique \code{compte_utilisateur} associant chaque compte PostgreSQL à une personne) et peuplées avec des données fictives cohérentes : 59 personnes fictives, 61 périodes de grades, 134 sièges (5 mandats complets à 24 titulaires avec bureau), 10 postes, 19 candidatures, 19 réunions, 33 rapports, 6 tours de vote et 14 résultats de vote.
+Le script \code{run_all_pg14.sh} rejoue l'installation complète dans une instance PostgreSQL isolée afin de garantir des exécutions reproductibles. La base comporte 23 tables — les 22 relations du modèle métier et la table technique \code{compte_utilisateur} qui relie chaque compte PostgreSQL à une personne — peuplées de données fictives cohérentes : 59 personnes, 61 périodes de grades, 134 sièges répartis sur 5 mandats complets à 24 titulaires, 10 postes, 19 candidatures, 19 réunions, 33 rapports, 6 tours de vote et 14 résultats de scrutin.
 
-L'extrait ci-dessous (issu de \code{01_creation.sql}) illustre la création de tables avec clés primaires simples et composites, clés uniques et clés étrangères composites sur la table ternaire \code{supplee} :
+L'extrait~8, tiré de \code{01_creation.sql}, montre la définition de tables à clé primaire simple et composite ainsi que les clés étrangères composites de \code{supplee} : elles imposent qu'un titulaire et son suppléant siègent tous deux dans le même mandat.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -50,22 +50,22 @@ CREATE TABLE supplee (
 \end{center}
 
 \subsection{Contraintes d'intégrité, déclencheurs et gestion de la confidentialité}
-Trois niveaux de contrôle garantissent le respect des règles métier directement dans PostgreSQL :
+Pour éviter que la cohérence des recrutements repose uniquement sur l'application cliente, les règles métier sont appliquées directement dans PostgreSQL sur trois niveaux complémentaires :
 \begin{enumerate}
-  \item \textbf{Contraintes déclaratives (\code{PRIMARY KEY}, \code{FOREIGN KEY}, \code{UNIQUE}, \code{CHECK}) :} types de postes (\code{ATER}/\code{MC}/\code{PR}), rangs 1 à 5, durées exactes de 4 ans, date prévisionnelle de soutenance obligatoire pour un doctorat \code{EnCours}, cohérence \code{Defavorable} $\Rightarrow$ \code{est_avis_negatif = TRUE}, unicité du grade actif, du bureau par mandat, du rang et du candidat affecté par poste.
+  \item \textbf{Contraintes déclaratives et index d'unicité partielle :} les clauses \code{CHECK} contrôlent les valeurs autorisées (postes \code{ATER}/\code{MC}/\code{PR}, rangs de 1 à 5, mandats et qualifications de 4 ans, date prévisionnelle de soutenance pour un doctorat \code{EnCours}, cohérence \code{Defavorable} $\Rightarrow$ \code{est_avis_negatif = TRUE}). Un \textit{index d'unicité partielle} n'applique l'unicité qu'aux lignes vérifiant une condition \code{WHERE} : cela permet d'autoriser plusieurs grades historiques pour une personne tout en garantissant un seul grade actif (\code{date_fin_grade IS NULL}), un seul titulaire par fonction du bureau, un seul candidat par rang et un seul candidat ayant accepté un même poste.
   \needspace{5\baselineskip}
-  \item \textbf{Déclencheurs PL/pgSQL (\code{02_contraintes.sql}) :}
+  \item \textbf{Déclencheurs PL/pgSQL (\code{02_contraintes.sql}) :} un \textit{déclencheur} (trigger) exécute automatiquement une fonction de contrôle avant ou après une insertion, mise à jour ou suppression. Les déclencheurs écrits couvrent cinq familles de règles :
     \begin{itemize}
-      \item \code{fn_verifier_mandat_complet} et \code{trg_verif_siege} : vérifient les 24 titulaires (12 \code{PR_DR} + 12 \code{MC_CR}), la présence d'universitaires et d'extérieurs, et le bureau complet (\code{PR}/\code{PR}/\code{MC}) ;
-      \item \code{trg_verif_historique_grade} et \code{fn_corps_a_date} : empêchent tout chevauchement de grades et déterminent le corps exact à une date donnée ;
-      \item \code{trg_verif_traite_poste}, \code{trg_verif_reunion_mandat}, \code{trg_verif_participe_reunion} et \code{trg_verif_tour_vote} : imposent les trois réunions en ordre chronologique strict (\code{Preselection} $<$ \code{Audition} $<$ \code{SelectionClassement}) et l'appartenance à la CSE ;
-      \item \code{trg_verif_candidature}, \code{trg_verif_rapport} et \code{trg_maj_elimination_preselection} : vérifient diplômes/CNU 4 ans, exactement deux rapporteurs distincts, l'élimination automatique sur double avis négatif (sans admission automatique dans le cas contraire), la formation restreinte à 12 \code{PR_DR} sur les postes \code{PR} et l'affectation successive après refus ;
-      \item \code{trg_conservation_*} : bloquent toute suppression avant 12 ans sur les huit tables historiques (\code{mandat}, \code{siege}, \code{reunion}, \code{poste}, \code{candidature}, \code{rapport}, \code{tour_vote}, \code{obtient_voix}).
+      \item \code{fn_verifier_mandat_complet} et \code{trg_verif_siege} : parité 12 \code{PR_DR} / 12 \code{MC_CR}, présence d'universitaires et d'extérieurs, composition complète du bureau (\code{PR}/\code{PR}/\code{MC}) ;
+      \item \code{trg_verif_historique_grade} et \code{fn_corps_a_date} : non-chevauchement des périodes de grade et calcul du corps exact à une date donnée ;
+      \item \code{trg_verif_traite_poste}, \code{trg_verif_reunion_mandat}, \code{trg_verif_participe_reunion} et \code{trg_verif_tour_vote} : ordre chronologique strict des trois réunions (\code{Preselection} $<$ \code{Audition} $<$ \code{SelectionClassement}) et appartenance des participants à la CSE ;
+      \item \code{trg_verif_candidature}, \code{trg_verif_rapport} et \code{trg_maj_elimination_preselection} : diplôme et qualification CNU valides, exactement deux rapporteurs distincts, formation restreinte à 12 \code{PR_DR} sur les postes \code{PR}, élimination automatique sur double avis négatif et affectation en cascade après refus ;
+      \item \code{trg_conservation_*} : refus de toute suppression avant douze ans sur les huit tables historiques (\code{mandat}, \code{siege}, \code{reunion}, \code{poste}, \code{candidature}, \code{rapport}, \code{tour_vote}, \code{obtient_voix}).
     \end{itemize}
-  \item \textbf{Vues et droits d'accès par compte PostgreSQL :} les droits publics sont révoqués sur les tables sensibles. Les classements sans votes sont publiés via \code{v_classements_publics}. Pour les accès restreints, \code{compte_utilisateur} (réservée à l'administrateur) relie chaque compte connecté à son identifiant de personne ; les vues \code{v_mes_rapports_candidat}, \code{v_mes_rapports_membre_cse} et \code{v_mes_votes_president} filtrent directement sur \code{session_user}.
+  \item \textbf{Vues filtrées et droits d'accès :} tous les droits publics sont révoqués sur les tables de base. La vue \code{v_classements_publics} diffuse les classements sans exposer le décompte des voix. Pour les données confidentielles, la table \code{compte_utilisateur} (accessible uniquement à l'administrateur) associe chaque compte PostgreSQL à une personne, et trois vues déclarées \code{SECURITY BARRIER} — option qui empêche l'optimiseur de laisser filtrer des lignes interdites par un prédicat utilisateur — restreignent automatiquement les lignes à \code{session_user} (\code{v_mes_rapports_candidat}, \code{v_mes_rapports_membre_cse} et \code{v_mes_votes_president}).
 \end{enumerate}
 
-Les trois extraits suivants, tirés directement de \code{02_contraintes.sql}, illustrent respectivement les contraintes \code{CHECK} et index d'unicité partielle, les déclencheurs PL/pgSQL métier, et le cloisonnement des droits d'accès par compte PostgreSQL.
+Les extraits~9 à~11 illustrent ces trois mécanismes à partir du script \code{02_contraintes.sql}.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -167,16 +167,16 @@ GRANT SELECT ON v_mes_votes_president TO role_president_cse;
 \end{center}
 
 \subsection{Validation automatisée de la base (21 / 21 tests réussis)}
-L'exécution de \code{run_all_pg14.sh} sous PostgreSQL~14.17 a validé \textbf{21 scénarios de test} (18 tests métier internes et 3 tests multi-comptes sur cinq connexions distinctes : \code{u_cand_dupont}, \code{u_cand_laurent}, \code{u_membre_dubois}, \code{u_pres_nancy} et \code{u_pres_grenoble}). Toutes les infractions testées (mandat incomplet, rapporteur \code{MC} sur poste \code{PR}, plus de 12 voix en formation restreinte, suppression avant 12 ans, accès croisé aux rapports d'un autre candidat ou aux votes d'une autre CSE) sont rejetées par PostgreSQL.
+Le script \code{run_all_pg14.sh} exécute 21 scénarios de vérification : 18 tests métier internes et 3 tests de sécurité menés sur cinq comptes PostgreSQL distincts (\code{u_cand_dupont}, \code{u_cand_laurent}, \code{u_membre_dubois}, \code{u_pres_nancy} et \code{u_pres_grenoble}). Chaque infraction simulée — mandat incomplet, rapporteur \code{MC} sur un poste \code{PR}, scrutin dépassant 12 voix en formation restreinte, suppression d'un dossier de moins de douze ans, lecture par un candidat des rapports d'un autre ou accès du président de Grenoble aux votes de Nancy — est effectivement bloquée par PostgreSQL.
 
 \needspace{18\baselineskip}
 \subsection{Les sept requêtes SQL et leurs résultats sur le jeu de données fictif}
-Les sept requêtes ci-dessous ont été exécutées sur PostgreSQL~14.17 (\code{04_requetes.sql}) avec le jeu de données fictif de test (\code{03_insertion.sql}). Les résultats proviennent directement de \code{Partie-2-Conception/sql/resultats_requetes.txt}.
+Les sept requêtes demandées (\code{04_requetes.sql}) ont été exécutées sur PostgreSQL~14.17 avec le jeu de données fictif (\code{03_insertion.sql}). Les résultats présentés ci-dessous reproduisent fidèlement la sortie archivée dans \code{Partie-2-Conception/sql/resultats_requetes.txt}.
 
 \begin{center}
 \begin{minipage}{\linewidth}
 \subsubsection*{a) Maîtres de conférences qui se présentent à Nancy}
-On sélectionne sans doublon les personnes détenant le grade \code{MC} à la date du dépôt de leur candidature (\code{fn_corps_a_date}) et postulant devant une CSE de Nancy :
+La requête appelle \code{fn_corps_a_date} à la date de dépôt de chaque dossier afin de retenir les personnes qui étaient maîtres de conférences lors de leur candidature devant une CSE de Nancy :
 \begin{lstlisting}[style=sqlstyle]
 SELECT p.id_personne, p.nom, p.prenom,
        STRING_AGG(po.reference_poste || ' (' || po.annee_recrutement || ')', ', '
@@ -209,7 +209,7 @@ ORDER BY p.nom, p.prenom;
 \begin{center}
 \begin{minipage}{\linewidth}
 \subsubsection*{b) Maîtres de conférences qui se présentent à Nancy et à Paris}
-L'opérateur \code{INTERSECT} isole les maîtres de conférences ayant déposé une candidature dans les deux villes :
+L'opérateur ensembliste \code{INTERSECT} ne conserve que les maîtres de conférences ayant déposé une candidature dans les deux villes (excluant par exemple Karim Benali et Amélie Roux, candidats uniquement à Nancy) :
 \begin{lstlisting}[style=sqlstyle]
 SELECT p.id_personne, p.nom, p.prenom
 FROM personne p JOIN candidature ca ON ca.id_personne = p.id_personne
@@ -240,7 +240,7 @@ ORDER BY nom, prenom;
 \begin{center}
 \begin{minipage}{\linewidth}
 \subsubsection*{c) Publications de M. Georges Dupont parues en 2018}
-La jointure entre \code{personne}, \code{est_auteur} et \code{publication} filtre sur l'année 2018 (excluant son article fictif de 2021 paru à \textit{SIGMOD}) :
+La jointure entre \code{personne}, \code{est_auteur} et \code{publication} filtre sur l'année 2018 ; elle écarte donc l'article fictif de 2021 paru à \textit{SIGMOD} :
 \begin{lstlisting}[style=sqlstyle]
 SELECT pub.id_publication, pub.titre, pub.type_support,
        pub.nom_support, pub.annee_parution, ea.ordre_auteur
@@ -266,7 +266,7 @@ ORDER BY pub.id_publication;
 \begin{center}
 \begin{minipage}{\linewidth}
 \subsubsection*{d) Composition des commissions de spécialistes de Nancy et de Grenoble}
-La requête interroge \code{v_composition_cse} sur le mandat actif à \code{CURRENT_DATE} (54 lignes au total) :
+La vue \code{v_composition_cse} rassemble les membres du mandat en cours à la date d'exécution (\code{CURRENT_DATE}), ce qui produit 54 lignes au total :
 \begin{lstlisting}[style=sqlstyle]
 SELECT ville, code_cse, nom, prenom, corps_au_mandat, college,
        statut_membre, role_bureau, est_exterieur
@@ -284,14 +284,14 @@ ORDER BY ville, statut_membre DESC, college DESC, nom, prenom;
   Nancy & \code{CSE-NANCY-27} & 24 & 4 & 12 PR/DR + 12 MC/CR & K. Smaili (Pdt), A. Laggoun (VP), J. Dubois (Ass.) \\
   \bottomrule
 \end{tabularx}
-\par\vspace{3pt}{\footnotesize\textit{Synthèse des 54 lignes obtenues sur le jeu de données fictif ; le tableau intégral des 54 membres (26 pour Grenoble et 28 pour Nancy) est présenté en Annexe~B (page~\pageref{annexe:req-d}) et archivé dans \code{Partie-2-Conception/sql/resultats_requetes.txt}.}}
+\par\vspace{3pt}{\footnotesize\textit{Synthèse des 54 lignes obtenues sur le jeu de données fictif ; le tableau complet des 54 membres (26 à Grenoble et 28 à Nancy) figure en Annexe~B (page~\pageref{annexe:req-d}) et dans \code{Partie-2-Conception/sql/resultats_requetes.txt}.}}
 \end{minipage}
 \end{center}
 
 \begin{center}
 \begin{minipage}{\linewidth}
 \subsubsection*{e) Membres participant à la fois aux commissions de Grenoble et de Nancy}
-Le filtre sur les mandats actifs à \code{CURRENT_DATE} combiné à \code{INTERSECT} garantit une participation simultanée aux deux commissions :
+En filtrant sur les mandats actifs à \code{CURRENT_DATE} puis en appliquant \code{INTERSECT}, la requête identifie les quatre enseignants-chercheurs siégeant simultanément dans les deux commissions :
 \begin{lstlisting}[style=sqlstyle]
 SELECT p.id_personne, p.nom, p.prenom, fn_corps_a_date(p.id_personne, CURRENT_DATE) AS corps_actuel
 FROM personne p JOIN siege s ON s.id_personne = p.id_personne
@@ -323,7 +323,7 @@ ORDER BY nom, prenom;
 \begin{center}
 \begin{minipage}{\linewidth}
 \subsubsection*{f) Classement de la CSE de Nancy en 2018}
-La vue publique \code{v_classements_publics} expose les classements sans le détail confidentiel des votes :
+La vue publique \code{v_classements_publics} restitue les classements de l'année 2018 sans divulguer le détail des votes :
 \begin{lstlisting}[style=sqlstyle]
 SELECT code_cse, annee_recrutement, reference_poste, type_poste,
        rang_classement, nom, prenom, decision_candidat
@@ -346,7 +346,7 @@ ORDER BY reference_poste, rang_classement;
 \begin{center}
 \begin{minipage}{\linewidth}
 \subsubsection*{g) Classement de la CSE de Nancy pour les cinq dernières années}
-La fenêtre de cinq années civiles inclusives est calculée dynamiquement à partir de \code{CURRENT_DATE} (soit 2022--2026) :
+La période de cinq années civiles inclusives (2022 à 2026) est calculée dynamiquement depuis \code{CURRENT_DATE}. On y observe notamment le cas d'affectation en cascade sur \code{NCY-2022-PR-01}, où le deuxième classé accepte le poste après le refus de la première :
 \begin{lstlisting}[style=sqlstyle]
 SELECT code_cse, annee_recrutement, reference_poste, type_poste,
        rang_classement, nom, prenom, decision_candidat

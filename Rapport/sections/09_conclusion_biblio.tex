@@ -1,35 +1,35 @@
 \section*{Conclusion générale}
 \addcontentsline{toc}{section}{Conclusion générale}
 
-Ce projet a permis d'explorer de bout en bout les deux dimensions complémentaires d'un système de gestion de bases de données : la conception interne d'une structure d'indexation équilibrée en Partie~I et l'ingénierie complète d'une base relationnelle contrainte et sécurisée en Partie~II.
+Ce projet a conduit à traiter deux problèmes complémentaires en bases de données : construire une structure d'indexation équilibrée sur un jeu de données réel, puis concevoir et mettre en œuvre une base relationnelle contrainte pour le recrutement universitaire.
 
-\subsection*{Synthèse des résultats}
-En Partie~I, l'implémentation en Python d'un B-arbre d'ordre $n$ et son chargement sur les \textbf{39\,192 enregistrements réels} de la base officielle des codes postaux français (\textbf{35\,007 clés INSEE distinctes}) ont permis de vérifier expérimentalement les propriétés de la structure : à l'ordre $n = 2$, l'index complet se construit en \textbf{0,237\,s} sur une hauteur de \textbf{9 niveaux}, avec une recherche moyenne mesurée à \textbf{2,46\,$\mu$s} (soit environ \textbf{678 fois} plus rapide qu'une recherche linéaire sur notre environnement de test) et 10 tests unitaires validés sans violation d'invariant. Les mesures comparatives pour $n \in \{2, 4, 8, 16, 32\}$ ont également illustré la distinction entre le comportement mesuré en mémoire vive sur des données déjà triées (taux de remplissage proche de 50\,\%, légère hausse du temps par balayage linéaire intra-page) et le comportement théorique d'un B-arbre sur disque (réduction des accès blocs grâce à la diminution de hauteur).
+\subsection*{Bilan des deux parties}
+Dans la première partie, le B-arbre écrit en Python indexe sans erreur l'ensemble du fichier des codes postaux de La Poste tout en conservant les communes à plusieurs codes postaux (comme Nancy et Metz) sans perte d'information. Les essais menés en mémoire vive ont confirmé la croissance logarithmique de la hauteur et l'écart important par rapport à un parcours séquentiel. Ils ont aussi mis en évidence deux effets pratiques : le tri natif du fichier CSV maintient le remplissage autour de la moitié de la capacité, et le coût du parcours linéaire dans chaque page limite l'intérêt d'ordres très élevés en RAM, contrairement au cas d'un stockage paginé sur disque.
 
-En Partie~II, l'analyse du fonctionnement des commissions de spécialistes a abouti à un schéma Entité-Association de \textbf{16 entités et 26 associations}, traduit en \textbf{22 relations} normalisées (18 en BCNF, 3 avec attribut temporel dérivé verrouillé par contrainte SQL et 1 en 3FN) puis déployé sous \textbf{PostgreSQL~14.17}. L'articulation entre contraintes déclaratives (\code{CHECK}, index partiels), déclencheurs PL/pgSQL et vues \code{SECURITY BARRIER} filtrées sur \code{session_user} assure le respect des règles métier complexes (parité 12/12, formation restreinte PR, chronologie des trois réunions, conservation sur 12 ans et confidentialité des rapports et des votes), avec \textbf{21 tests sur 21} réussis et l'ensemble des \textbf{7 requêtes SQL} exécutées sur un jeu de données fictif couvrant 2018--2026.
+Dans la seconde partie, la modélisation des commissions de spécialistes a permis de passer d'un cahier des charges riche en règles métier à un schéma relationnel normalisé, puis à une base PostgreSQL~14 fonctionnelle. L'association de contraintes déclaratives, d'index d'unicité partielle, de déclencheurs PL/pgSQL et de vues \code{SECURITY BARRIER} filtrées sur \code{session_user} fait respecter directement dans le SGBD des règles délicates : historisation des grades sur douze ans, parité des titulaires, formation restreinte sur les postes de professeur, chronologie des réunions et cloisonnement des accès. Les scénarios de test et les sept requêtes demandées ont tous été exécutés avec succès sur le jeu de données fictif.
 
-\subsection*{Connaissances mobilisées}
-Ce travail a mobilisé les notions clés du cours de bases de données de Licence~3 MIAGE :
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-  \item \textbf{Indexation et structures physiques :} invariants des B-arbres d'ordre $n$, recherche par descente logarithmique, division de page avec promotion de la médiane, gestion des doublons par liste d'enregistrements et analyse empirique de complexité.
-  \item \textbf{Modélisation conceptuelle et normalisation :} identification des entités, cardinalités, associations multiples et ternaires avec rôles, traduction systématique vers le modèle relationnel, analyse des dépendances fonctionnelles et vérification des formes normales (1FN, 2FN, 3FN, BCNF).
-  \item \textbf{Administration et programmation SQL :} contraintes d'intégrité déclaratives, index d'unicité partielle, fonctions et déclencheurs PL/pgSQL, requêtes avancées (\code{INTERSECT}, agrégations, fonctions temporelles) et gestion fine des droits d'accès dans PostgreSQL.
+\subsection*{Notions mises en pratique}
+Le projet a permis d'appliquer concrètement trois ensembles de méthodes :
+\begin{itemize}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}
+  \item \textbf{Indexation arborescente :} invariants d'un B-arbre d'ordre $n$, recherche itérative, division avec promotion de médiane, gestion des doublons et analyse critique des temps mesurés.
+  \item \textbf{Modélisation et normalisation :} schéma E/A avec associations multiples et ternaires, passage au modèle relationnel, dépendances fonctionnelles et formes normales jusqu'en BCNF.
+  \item \textbf{Programmation SQL et sécurité :} clés composites, contraintes \code{CHECK}, index partiels, déclencheurs PL/pgSQL, requêtes ensemblistes (\code{INTERSECT}) et isolation par compte connecté.
 \end{itemize}
 
-\subsection*{Limites identifiées et pistes d'amélioration}
-Plusieurs limites objectives restent ouvertes et tracent des prolongements naturels :
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-  \item \textbf{Partie~I (B-arbre) :} l'implémentation actuelle couvre la recherche et l'insertion en mémoire vive, mais n'inclut ni la suppression avec rééquilibrage/fusion de pages, ni la persistance paginée sur disque. L'usage de \code{bisect} pour la recherche dichotomique intra-page réduirait le coût observé aux ordres élevés ($n \ge 16$), et un chaînage séquentiel des feuilles (B$^+$-arbre) optimiserait les requêtes par intervalle de codes INSEE.
-  \item \textbf{Partie~II (base CSE) :} la base est validée sur un jeu de données fictif de taille pédagogique (59 personnes, 5 mandats) sans campagne de montée en charge (\code{EXPLAIN ANALYZE} sur plusieurs milliers de dossiers) ni interface applicative web. L'ajout d'index B-arbre dédiés sur les clés étrangères les plus sollicitées et d'une journalisation d'audit des consultations de vues confidentielles renforcerait un déploiement réel.
+\subsection*{Limites actuelles et pistes d'amélioration}
+Plusieurs points restent hors du périmètre actuel et ouvrent des prolongements clairs :
+\begin{itemize}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}
+  \item \textbf{B-arbre Python :} le programme couvre recherche et insertion en RAM, sans suppression avec rééquilibrage ni persistance disque. Une recherche dichotomique intra-page (\code{bisect}) améliorerait les temps aux ordres élevés, et un chaînage des feuilles (B$^+$-arbre) accélérerait les recherches par intervalle.
+  \item \textbf{Base PostgreSQL :} la validation porte sur un jeu d'essai fictif sans benchmark de charge (\code{EXPLAIN ANALYZE}) ni interface web. Des index ciblés sur les clés étrangères les plus jointes et un journal d'audit des consultations confidentielles renforceraient un déploiement réel.
 \end{itemize}
 
-\subsection*{Cadre de réalisation et transparence méthodologique}
-Ce projet a été mené individuellement dans le cadre de l'UE Bases de données de L3 MIAGE. La compréhension des règles du sujet, les choix de modélisation, l'appropriation du code Python et SQL, l'exécution locale de l'ensemble des tests, benchmarks et requêtes PostgreSQL ainsi que la validation des résultats relèvent de mon travail personnel. Un outil d'assistance par IA a été utilisé en complément comme appui méthodologique pour la structuration du plan, la relecture critique des contraintes et des textes, ainsi que la mise en forme LaTeX et la génération des scripts de vérification visuelle ; chaque élément produit a été relu, exécuté et vérifié localement avant intégration.
+\subsection*{Cadre de réalisation et transparence}
+Ce travail a été mené individuellement : analyse du cahier des charges, modélisation, vérification ligne par ligne du code Python et SQL, et exécution locale de tous les tests, benchmarks et requêtes. Un assistant IA a été sollicité en appui pour organiser la démarche, relire les contraintes et les textes, mettre en forme le document LaTeX et automatiser le contrôle visuel ; chaque élément retenu a été relu, testé et validé localement.
 
 \section*{Bibliographie}
 \addcontentsline{toc}{section}{Bibliographie}
 
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\begin{itemize}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}
   \item Pr K.~Smaïli, \textit{Cours de conception de bases de données}, Licence 3 MIAGE, IDMC -- Université de Lorraine.
   \item Pr K.~Smaïli et A.~Laggoun, \textit{Énoncé du projet de Base de données}, Licence 3 MIAGE 2026--2027, Université de Lorraine.
   \item La Poste, \textit{Base officielle des codes postaux (\code{laposte-hexasmal})}, portail \code{data.gouv.fr}, Licence Ouverte v2.0.
@@ -39,11 +39,11 @@ Ce projet a été mené individuellement dans le cadre de l'UE Bases de données
 \section*{Annexe A — Organisation des fichiers du projet}
 \addcontentsline{toc}{section}{Annexe A — Organisation des fichiers du projet}
 
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-  \item \code{Partie-1-B-Arbre/} : implémentation du B-arbre (\code{btree.py}, \code{loader.py}), démonstration (\code{demo.py}), banc de mesures (\code{benchmark.py}, \code{plot_benchmarks.py}), jeu de données (\code{data/codes_postaux_france.csv}), suites de tests (\code{tests/}) et résultats (\code{results_*.txt}).
-  \item \code{Partie-2-Conception/} : analyse des règles de gestion, modèle entité-association (\code{modeles/schema_ea.pdf}), modèle relationnel (\code{03_modele_relationnel.md}), scripts PostgreSQL (\code{sql/01_creation.sql} à \code{05_tests.sql}, \code{run_all_pg14.sh}) et sorties d'exécution (\code{resultats_requetes.txt}, \code{resultats_tests.txt}).
+\begin{itemize}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}
+  \item \code{Partie-1-B-Arbre/} : B-arbre (\code{btree.py}, \code{loader.py}), \code{demo.py}, \code{benchmark.py}, \code{plot_benchmarks.py}, jeu de données CSV, tests et résultats.
+  \item \code{Partie-2-Conception/} : règles de gestion, schéma E/A, modèle relationnel, scripts PostgreSQL (\code{01_creation.sql} à \code{05_tests.sql}, \code{run_all_pg14.sh}) et résultats.
   \item \code{Rapport/} : sources LaTeX (\code{main.tex}, \code{sections/}), figures vectorielles (\code{figures/}) et PDF final (\code{main.pdf}).
-  \item \code{Soutenance/} : diaporama de présentation (\code{presentation.tex}, \code{presentation.pdf}) et supports de préparation orale.
+  \item \code{Soutenance/} : diaporama (\code{presentation.tex}, \code{presentation.pdf}) et supports de préparation orale.
 \end{itemize}
 
 \clearpage
@@ -52,7 +52,7 @@ Ce projet a été mené individuellement dans le cadre de l'UE Bases de données
 \addcontentsline{toc}{section}{Annexe B — Résultat complet de la requête d) (54 lignes)}
 \label{annexe:req-d}
 
-Le tableau ci-dessous reproduit intégralement les \textbf{54 lignes} retournées par PostgreSQL~14.17 lors de l'exécution de la requête \textit{d)} (\code{04_requetes.sql}) sur le jeu de données fictif de test (\code{03_insertion.sql}), pour les mandats actifs du \code{2024-09-01} au \code{2028-09-01} des commissions \code{CSE-GRENOBLE-27} (26 membres) et \code{CSE-NANCY-27} (28 membres).
+Le tableau ci-dessous reproduit intégralement les 54 lignes retournées par PostgreSQL~14.17 lors de l'exécution de la requête \textit{d)} (\code{04_requetes.sql}) sur le jeu de données fictif (\code{03_insertion.sql}), pour les mandats actifs du \code{2024-09-01} au \code{2028-09-01} des commissions \code{CSE-GRENOBLE-27} (26 membres) et \code{CSE-NANCY-27} (28 membres).
 
 {\scriptsize\renewcommand{\arraystretch}{0.92}
 \begin{longtable}{@{}rllllcllc@{}}

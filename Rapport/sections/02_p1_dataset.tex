@@ -1,7 +1,7 @@
 \section{Présentation du jeu de données}
 
 \subsection{Choix et provenance des données}
-Pour dépasser largement le seuil minimal de 10\,000 enregistrements demandé, j'ai choisi la \textit{Base officielle des codes postaux} (\code{laposte-hexasmal}), publiée par \textbf{La Poste} sur le portail national \code{data.gouv.fr} sous Licence Ouverte v2.0. Ce fichier présente l'avantage d'être volumineux, authentique, directement exploitable en CSV et ancré sur des données géographiques concrètes.
+Le sujet demande un jeu de données d'au moins 10\,000 enregistrements afin d'observer le comportement d'un B-arbre sur un volume réaliste. Le choix s'est porté sur la \textit{Base officielle des codes postaux} (\code{laposte-hexasmal}), publiée par La Poste sur le portail \code{data.gouv.fr} sous Licence Ouverte v2.0. Ce fichier CSV rassemble des données géographiques réelles, immédiatement exploitables et suffisamment variées pour tester aussi bien la montée en charge que les clés répétées.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -16,14 +16,14 @@ Pour dépasser largement le seuil minimal de 10\,000 enregistrements demandé, j
     Producteur & La Poste (portail \code{data.gouv.fr}) — Licence Ouverte v2.0 (Etalab) \\
     Fichier local & \code{Partie-1-B-Arbre/data/codes_postaux_france.csv} \\
     Taille et format & 1\,555\,485 octets ($\approx 1{,}48$\,Mo), encodage \code{cp1252}, séparateur point-virgule (\code{;}) \\
-    Volume exact & \textbf{39\,192 enregistrements} (minimum exigé : 10\,000), 0 ligne mal formée \\
+    Volume exact & 39\,192 enregistrements (seuil minimal : 10\,000), aucune ligne mal formée \\
     \bottomrule
   \end{tabularx}
 \end{minipage}
 \end{center}
 
 \subsection{Structure des colonnes et choix de la clé d'indexation}
-Chaque ligne du fichier décrit une entrée postale répartie sur cinq colonnes. Une vérification automatique préalable a confirmé l'absence de ligne mal formée ainsi que l'absence de code INSEE ou de code postal vide.
+Chaque ligne du fichier décrit une entrée postale répartie sur cinq colonnes (tableau~2). Un contrôle préalable du fichier a vérifié qu'aucune ligne n'est tronquée et que le code commune INSEE comme le code postal sont renseignés sur l'ensemble des 39\,192 lignes.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -44,4 +44,12 @@ Chaque ligne du fichier décrit une entrée postale répartie sur cinq colonnes.
 \end{minipage}
 \end{center}
 
-J'ai choisi d'indexer les enregistrements par le code commune INSEE (\texttt{\#Code\_commune\_INSEE}), qui fournit \textbf{35\,007 clés distinctes} pour \textbf{39\,192 enregistrements}. Ce choix met en évidence une situation très fréquente en pratique : \textbf{2\,298 communes} possèdent plusieurs entrées dans le fichier — par exemple, Nancy (\code{54395}) correspond aux codes postaux \code{54000} et \code{54100}, Metz (\code{57463}) à \code{57000}, \code{57050} et \code{57070}, et la commune fusionnée \code{14371} atteint 22 entrées. Le B-arbre a donc été conçu pour conserver tous les enregistrements d'une même clé sans perte de données ni violation de l'ordre strict.
+Deux identifiants géographiques coexistent dans ce fichier : le \textit{code postal}, utilisé par La Poste pour le tri du courrier (souvent partagé par plusieurs communes voisines), et le \textit{code commune INSEE}, identifiant administratif officiel à cinq caractères attribué à chaque commune française.
+
+Le code commune INSEE (\texttt{\#Code\_commune\_INSEE}) a été retenu comme clé d'indexation car il offre la meilleure sélectivité du fichier : 35\,007 clés distinctes, contre seulement 6\,328 codes postaux. Cette clé reste néanmoins non unique sur une partie du jeu de données, puisque 2\,298 communes apparaissent sur plusieurs lignes :
+\begin{itemize}
+  \item \textbf{Nancy (\code{54395})} possède deux lignes correspondant aux codes postaux \code{54000} et \code{54100} ;
+  \item \textbf{Metz (\code{57463})} en regroupe trois, associés aux codes postaux \code{57000}, \code{57050} et \code{57070} ;
+  \item certaines communes nouvelles issues de fusions, comme \code{14371}, comptent jusqu'à 22 entrées distinctes.
+\end{itemize}
+Un index qui n'associerait qu'un seul enregistrement à chaque clé écraserait silencieusement une partie des données de Nancy ou de Metz. Le B-arbre a donc été conçu pour rattacher à chaque clé la liste complète de ses enregistrements, tout en gardant des clés strictement uniques et triées dans chaque page.

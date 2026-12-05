@@ -1,12 +1,12 @@
 \section*{Introduction générale}
 \addcontentsline{toc}{section}{Introduction générale}
 
-Ce rapport présente le travail réalisé dans le cadre du projet de Bases de Données de Licence~3 MIAGE à l'IDMC (Université de Lorraine), encadré par le Pr K.~Smaïli et A.~Laggoun. Bien que ce projet soit habituellement prévu pour un groupe de cinq étudiants, je l'ai mené individuellement de bout en bout.
+Ce rapport présente un projet de bases de données réalisé en Licence~3 MIAGE à l'IDMC (Université de Lorraine), sous l'encadrement du Pr K.~Smaïli et d'A.~Laggoun. Bien que le sujet soit habituellement traité en groupe, l'ensemble du travail a été mené individuellement.
 
-Les principes théoriques mobilisés s'appuient sur le cours de base de données de L3 MIAGE. L'objectif est d'articuler deux dimensions complémentaires d'un système de gestion de bases de données (SGBD) : l'organisation physique des index d'une part, et la conception complète d'une base de données relationnelle d'autre part. Le rapport s'organise en deux parties :
+Un système de gestion de bases de données (SGBD) repose sur deux volets complémentaires : l'accès rapide aux données sur disque ou en mémoire grâce à des structures d'indexation, et la représentation fidèle d'un domaine métier sous forme de tables reliées et contraintes. Le rapport suit cette séparation en deux parties :
 \begin{enumerate}
-  \item \textbf{Première partie — Implémentation d'un B-arbre en Python :} à partir d'un jeu de données public réel de \textbf{39\,192 enregistrements} (les codes postaux officiels de France publiés par La Poste), j'ai programmé un B-arbre complet en Python, validé par 10 tests automatisés et évalué par des mesures de performances.
-  \item \textbf{Deuxième partie — Conception et implémentation d'une base de données de gestion des CSE :} à partir du cahier des charges relatif au recrutement des enseignants-chercheurs par les commissions de spécialistes (CSE), j'ai conçu le modèle entité-association, réalisé le passage au modèle relationnel normalisé, puis implémenté la base sous \textbf{PostgreSQL~14} avec ses contraintes, ses déclencheurs, ses règles de confidentialité et les sept requêtes demandées, validés sur un jeu de données fictif complet.
+  \item \textbf{Première partie — Implémentation et étude d'un B-arbre en Python :} à partir du fichier officiel des codes postaux français publié par La Poste, un B-arbre complet a été écrit en Python, vérifié par des tests automatisés et évalué par des campagnes de mesures.
+  \item \textbf{Deuxième partie — Base de données de gestion des CSE :} à partir du cahier des charges décrivant le recrutement des enseignants-chercheurs par les commissions de spécialistes (CSE), le domaine a été modélisé en Entité-Association, traduit en schéma relationnel normalisé, puis implémenté sous PostgreSQL~14 avec ses contraintes, ses déclencheurs, ses règles d'accès et les sept requêtes demandées.
 \end{enumerate}
 
-Pour garantir la reproductibilité de l'ensemble du travail, tous les programmes Python, scripts SQL, tests et mesures présentés dans ce document ont été exécutés localement et les résultats affichés proviennent directement de ces exécutions.
+Tous les programmes Python, scripts SQL, jeux de tests et mesures présentés dans ce document ont été exécutés localement. Les données de la première partie sont des données publiques réelles ; celles de la seconde constituent un jeu d'essai fictif construit pour vérifier chaque règle de gestion.

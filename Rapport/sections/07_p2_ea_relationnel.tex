@@ -1,17 +1,17 @@
 \section{Modèle Entité-Association et Modèle Relationnel}
 
 \subsection{Modèle Entité-Association}
-Le schéma Entité-Association complet, présenté en pleine page paysage en figure~\ref{fig:schema-ea}, applique la notation étudiée en cours : entités rectangulaires avec identifiant souligné, associations ovales pouvant porter des attributs, et cardinalités minimale et maximale sur chaque lien. Il comporte \textbf{16 entités} et \textbf{26 associations}.
+Le modèle Entité-Association (E/A) décrit la structure logique des données avant toute écriture SQL. Chaque objet métier est représenté par une \textit{entité} rectangulaire dont l'identifiant est souligné, chaque lien par une \textit{association} ovale pouvant porter des attributs propres, et chaque branche par une \textit{cardinalité} $(\min,\max)$ indiquant combien de fois une occurrence d'entité peut participer au lien. Le schéma complet, présenté en pleine page paysage en figure~\ref{fig:schema-ea}, rassemble 16 entités et 26 associations.
 
-Quatre choix structurants guident cette modélisation :
+Quatre choix de modélisation répondent directement aux contraintes du recrutement universitaire :
 \begin{itemize}
-  \item \textbf{Suivi historique des grades (\code{HistoriqueGrade}) et soutenance ATER :} sur une période de 12 ans, une personne peut changer de corps (ex. un \code{MC} promu \code{PR}). Le grade est donc historisé dans \code{HistoriqueGrade} reliée à \code{Personne} via \code{DetientGrade} $(1,n)$--$(1,1)$, et \code{Diplome} porte \code{DateSoutenancePrevue} pour les doctorants candidats \code{ATER}.
-  \item \textbf{Suppression des liens redondants :} \code{Poste} et \code{Reunion} sont reliés directement à \code{Mandat} (lui-même relié en $(1,1)$ à \code{CSE}), évitant une liaison directe redondante vers \code{CSE}.
-  \item \textbf{Commission ordinaire (24) et formation restreinte PR (12) :} la cardinalité $(24,n)$ côté \code{Mandat} sur \code{Siege} modélise les 24 titulaires (12 \code{PR}/\code{DR} et 12 \code{MC}/\code{CR}, dont le bureau) complétés par des suppléants. La formation restreinte \code{PR} correspond au sous-ensemble des 12 membres \code{PR\_DR} de ce même mandat.
-  \item \textbf{Associations multiples et rôles :} l'association ternaire \code{Supplee} porte deux rôles (\textit{Titulaire}, \textit{Suppléant}) sur \code{Personne} dans le cadre d'un \code{Mandat} ; \code{Rapport} est relié deux fois à \code{Personne} via \code{RedigePar} $(1,1)$ et \code{PresentePar} $(0,1)$ (présentation par le suppléant en cas d'absence).
+  \item \textbf{Historique des grades et soutenance ATER :} placer le grade dans l'entité \code{Personne} effacerait l'ancien statut dès qu'un maître de conférences devient professeur. L'entité dédiée \code{HistoriqueGrade}, reliée à \code{Personne} par \code{DetientGrade} $(1,n)$--$(1,1)$, conserve toutes les périodes successives. De même, \code{Diplome} porte \code{DateSoutenancePrevue} pour suivre les doctorants candidats ATER.
+  \item \textbf{Élimination des chemins redondants :} un poste ouvert et une réunion se rattachent à un \code{Mandat}, qui dépend lui-même en $(1,1)$ d'une \code{CSE}. Ne pas relier directement \code{Poste} ni \code{Reunion} à \code{CSE} garantit qu'un poste ne peut jamais pointer vers une commission différente de celle de son mandat.
+  \item \textbf{Formation ordinaire et formation restreinte PR :} sur l'association \code{Siege}, la cardinalité $(24,n)$ côté \code{Mandat} traduit les 24 titulaires obligatoires (12 \code{PR}/\code{DR} et 12 \code{MC}/\code{CR}, incluant le bureau) auxquels s'ajoutent les suppléants. La formation restreinte pour les postes de professeur correspond directement au sous-ensemble des 12 membres \code{PR\_DR} du mandat, sans créer de seconde structure.
+  \item \textbf{Associations multiples et rôles :} lorsque plusieurs liens relient une même entité à une association, un \textit{rôle} précise le sens de chaque branche. L'association ternaire \code{Supplee} relie deux fois \code{Personne} à un \code{Mandat} avec les rôles \textit{Titulaire} et \textit{Suppléant}. De façon similaire, \code{Rapport} est relié deux fois à \code{Personne} : \code{RedigePar} $(1,1)$ désigne l'auteur du rapport, et \code{PresentePar} $(0,1)$ son éventuel suppléant en cas d'absence.
 \end{itemize}
 
-Pour faciliter la lecture des mécanismes les plus denses avant la vue globale en paysage, les figures~\ref{fig:ea-partiel-cse} et~\ref{fig:ea-partiel-vote} détaillent respectivement la gouvernance d'un mandat de CSE et le cycle d'évaluation et de vote.
+Pour clarifier ces mécanismes avant la vue d'ensemble en paysage, les figures~\ref{fig:ea-partiel-cse} et~\ref{fig:ea-partiel-vote} isolent respectivement la gestion d'un mandat de CSE et le déroulement d'une campagne d'évaluation et de vote.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -138,13 +138,13 @@ Pour faciliter la lecture des mécanismes les plus denses avant la vue globale e
 \begin{center}
   \vspace*{-0.4cm}
   \includegraphics[width=0.99\linewidth,height=0.88\textheight,keepaspectratio]{figures/schema_ea.pdf}
-  \captionof{figure}{Schéma Entité-Association complet de la gestion des CSE (16 entités, 26 associations) présenté directement en paysage pour une lisibilité intégrale des attributs et des cardinalités.}
+  \captionof{figure}{Schéma Entité-Association complet de la gestion des CSE (16 entités, 26 associations) présenté en orientation paysage.}
   \label{fig:schema-ea}
 \end{center}
 \end{landscape}
 
 \subsection{Passage au modèle relationnel}
-Le passage au modèle relationnel suit les trois étapes classiques : (1) les 16 entités deviennent 16 relations conservant leur identifiant comme clé primaire ; (2) les 26 associations deviennent des relations munies des identifiants participants en renommant les rôles multiples (\code{IdTitulaire}/\code{IdSuppleant}, \code{IdRapporteur}/\code{IdPresentateur}) ; (3) les 20 associations de cardinalité maximale $1$ d'un côté sont fusionnées dans la relation d'entité correspondante, tandis que les 6 associations $n:m$ ou ternaire restent des relations propres (\code{EstAuteur}, \code{Siege}, \code{Supplee}, \code{TraitePoste}, \code{ParticipeReunion} et \code{ObtientVoix}).
+La traduction du schéma E/A en relations suit trois règles systématiques : chaque entité devient une relation munie de son identifiant comme clé primaire ; les 20 associations dont une branche a une cardinalité maximale égale à $1$ sont absorbées par la relation correspondante sous forme de clé étrangère (avec renommage des rôles multiples : \code{IdRapporteur} et \code{IdPresentateur} dans \code{Rapport}) ; enfin, les 6 associations de type $n:m$ ou ternaire deviennent des relations propres (\code{EstAuteur}, \code{Siege}, \code{Supplee}, \code{TraitePoste}, \code{ParticipeReunion} et \code{ObtientVoix}), en distinguant \code{IdTitulaire} et \code{IdSuppleant} dans \code{Supplee}.
 
 \subsubsection*{Schéma relationnel final (22 relations)}
 Les clés primaires sont soulignées et les clés étrangères sont précédées du symbole \texttt{\#}.
@@ -176,7 +176,14 @@ Les clés primaires sont soulignées et les clés étrangères sont précédées
 \end{small}
 
 \subsection{Dépendances fonctionnelles et justification des formes normales}
-Toutes les relations sont en \textbf{1FN} (attributs atomiques ; les auteurs multiples d'une publication, les grades successifs et les réunions d'un poste sont externalisés dans des relations dédiées) et en \textbf{2FN} (tous les attributs non clés dépendent de la totalité de la clé primaire dans les tables à clé composite). L'analyse fine des dépendances fonctionnelles (DF) non triviales confirme que \textbf{18 relations sont strictement en BCNF}, 3 conservent un attribut temporel dérivé sous contrôle SQL, et 1 reste volontairement en \textbf{3FN} (tableau~\ref{tab:df-fn}).
+Une \textit{dépendance fonctionnelle} (DF), notée $X \to Y$, indique qu'une même valeur de l'ensemble d'attributs $X$ détermine toujours une unique valeur de $Y$. La normalisation vérifie qu'aucune DF ne crée de redondance inutile :
+\begin{itemize}
+  \item en \textit{1FN}, chaque attribut contient une valeur atomique (les co-auteurs, grades successifs et réunions sont placés dans des relations séparées) ;
+  \item en \textit{2FN}, tout attribut non clé dépend de l'ensemble de la clé primaire dans les tables à clé composite ;
+  \item en \textit{3FN}, aucun attribut non clé ne dépend transitivement de la clé via un autre attribut non clé ;
+  \item en \textit{BCNF} (forme normale de Boyce-Codd), le déterminant de toute DF non triviale est une clé candidate.
+\end{itemize}
+Sur nos 22 relations, 18 satisfont la BCNF, 3 conservent un attribut temporel calculable verrouillé par contrainte SQL, et \code{TourVote} reste en 3FN (tableau~\ref{tab:df-fn}).
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -198,6 +205,6 @@ Toutes les relations sont en \textbf{1FN} (attributs atomiques ; les auteurs mul
 \end{minipage}
 \end{center}
 
-\paragraph{Remarque sur les anomalies évitées.}
-Si l'attribut \code{Corps} avait été conservé directement dans \code{Personne}, chaque promotion d'un maître de conférences en professeur aurait écrasé son grade historique et faussé les requêtes portant sur les années antérieures (telles que la requête \textit{a)} ou le contrôle de formation restreinte). De même, stocker \texttt{\#IdCSE} dans \code{Poste} en plus de \texttt{\#IdMandat} aurait créé une dépendance transitive $\text{IdPoste} \to \text{\#IdMandat} \to \text{\#IdCSE}$ exposant la base à des anomalies de mise à jour. Le découpage retenu élimine ces redondances tout en garantissant par contrainte SQL la cohérence des trois attributs temporels dérivés.
+\paragraph{Anomalies concrètes évitées.}
+Si l'attribut \code{Corps} était resté dans \code{Personne}, la promotion d'un maître de conférences en professeur aurait écrasé son ancien grade et faussé les recherches rétrospectives (comme les candidatures déposées en tant que MC quelques années plus tôt). De même, ajouter \texttt{\#IdCSE} dans \code{Poste} en plus de \texttt{\#IdMandat} aurait introduit la dépendance transitive $\text{IdPoste} \to \text{\#IdMandat} \to \text{\#IdCSE}$, avec le risque d'associer un poste à une commission incompatible avec son mandat. Les trois attributs temporels dérivés (\code{DateFinMandat}, \code{DateFin} et \code{AnneeSession}) restent, quant à eux, strictement synchronisés grâce aux contraintes SQL.
 \FloatBarrier

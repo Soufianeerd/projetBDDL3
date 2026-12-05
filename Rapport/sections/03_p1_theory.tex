@@ -1,25 +1,25 @@
 \section{Principes théoriques du B-arbre}
 
 \subsection{Intérêt du B-arbre pour l'indexation}
-Dans un fichier non indexé de $N$ enregistrements, la recherche d'une valeur impose un balayage séquentiel de coût moyen $O(N)$, trop lent dès que le volume atteint plusieurs dizaines de milliers ou millions de lignes. Une recherche dichotomique sur un tableau trié descend à $O(\log_2 N)$, mais les insertions fréquentes y deviennent coûteuses car elles obligent à décaler de grands blocs de données.
+Dans un fichier non indexé de $N$ lignes, retrouver un enregistrement demande un parcours séquentiel de coût moyen $O(N)$, ce qui devient vite lent lorsque le fichier grossit. Sur un tableau trié, la recherche dichotomique ramène ce coût à $O(\log_2 N)$, mais chaque insertion oblige à décaler une grande partie des éléments en mémoire.
 
-Le \textbf{B-arbre}, introduit par Bayer et McCreight, résout ce double problème. C'est un arbre de recherche multi-voies \textbf{toujours équilibré} : chaque nœud (appelé \textit{page}) regroupe plusieurs clés triées et pointe vers plusieurs sous-arbres. Cette organisation limite fortement la hauteur, empêche toute dégénérescence (contrairement à un arbre binaire de recherche simple sur données triées) et garantit des recherches et insertions en temps logarithmique. C'est pourquoi les principaux SGBD relationnels (PostgreSQL, MySQL, Oracle) reposent sur des variantes de B-arbres pour leurs index par défaut.
+Le B-arbre, proposé par Bayer et McCreight, évite ces deux limites. Il s'agit d'un arbre de recherche multi-voies toujours équilibré : chaque nœud, appelé \textit{page}, rassemble plusieurs clés triées et dirige la recherche vers plusieurs sous-arbres. Contrairement à un arbre binaire de recherche simple qui dégénère en liste chaînée si les clés arrivent déjà triées (comme dans notre fichier CSV), un B-arbre maintient toutes ses feuilles à la même profondeur. Les recherches et les insertions restent ainsi en temps logarithmique, ce qui explique l'utilisation généralisée des B-arbres et de leurs variantes (B$^+$-arbres) comme index par défaut dans PostgreSQL, MySQL ou Oracle.
 
-\subsection{Convention retenue, invariants et principe de division}
-Selon le cours de base de données de L3 MIAGE, un B-arbre d'\textbf{ordre $n$} (fixé par défaut à $n = 2$) respecte cinq propriétés fondamentales :
+\subsection{Définition, invariants et mécanisme de division}
+Un B-arbre est paramétré par son \textit{ordre $n$} (entier $n \ge 1$, fixé par défaut à $n = 2$ dans notre implémentation), qui détermine le nombre minimal de clés contenues dans une page hors racine. À tout instant, l'arbre doit vérifier cinq invariants :
 \begin{enumerate}
-  \item \textbf{Capacité maximale :} chaque page contient au maximum $2n$ clés ($4$ pour $n = 2$) et au maximum $2n + 1$ enfants ($5$ pour $n = 2$).
-  \item \textbf{Remplissage minimal :} toute page hors racine contient au moins $n$ clés ($2$ pour $n = 2$) ; la racine non vide contient au moins une clé.
-  \item \textbf{Ordre interne :} les clés d'une page sont rangées par ordre strictement croissant ($k_0 < k_1 < \dots < k_{x-1}$).
-  \item \textbf{Séparation des sous-arbres :} une page interne à $x$ clés possède exactement $x + 1$ enfants $p_0, \dots, p_x$ tels que chaque clé de $p_i$ est strictement inférieure à $k_i$ et chaque clé de $p_{i+1}$ est strictement supérieure à $k_i$.
-  \item \textbf{Équilibrage parfait :} toutes les feuilles se trouvent exactement à la même profondeur.
+  \item \textbf{Capacité maximale :} une page contient au plus $2n$ clés ($4$ pour $n = 2$) et au plus $2n + 1$ enfants ($5$ pour $n = 2$).
+  \item \textbf{Remplissage minimal :} toute page autre que la racine contient au moins $n$ clés ($2$ pour $n = 2$) ; la racine non vide contient au moins une clé.
+  \item \textbf{Ordre interne :} dans chaque page, les clés sont rangées par ordre strictement croissant ($k_0 < k_1 < \dots < k_{x-1}$).
+  \item \textbf{Séparation des sous-arbres :} une page interne contenant $x$ clés possède exactement $x + 1$ enfants $p_0, \dots, p_x$. Toute clé présente dans $p_i$ est strictement inférieure à $k_i$, et toute clé présente dans $p_{i+1}$ est strictement supérieure à $k_i$.
+  \item \textbf{Profondeur uniforme :} toutes les feuilles se trouvent exactement au même niveau.
 \end{enumerate}
 
-L'insertion suit une descente récursive jusqu'à la feuille cible, suivie d'une division en cas de débordement : si une page atteint $2n + 1$ clés ($5$ pour $n = 2$), elle est scindée en deux pages de $n$ clés et sa \textbf{clé médiane} (d'indice $n$) remonte dans la page parente. Si le débordement atteint la racine, une nouvelle racine contenant uniquement cette clé médiane est créée : c'est le seul cas où la hauteur augmente d'une unité, garantissant une profondeur uniforme pour toutes les feuilles.
+L'insertion descend depuis la racine jusqu'à la feuille correspondant à l'intervalle de la clé. Si l'ajout porte le nombre de clés de la page à $2n + 1$ (débordement), la page est scindée en deux moitiés de $n$ clés et sa \textit{clé médiane} (celle d'indice $n$) est remontée dans la page parente. Cette remontée, appelée \textit{promotion}, peut provoquer une division en cascade. Si la racine elle-même déborde, une nouvelle racine contenant uniquement la clé médiane est créée au-dessus des deux moitiés. Comme la hauteur n'augmente que par le haut, toutes les feuilles restent toujours à la même distance de la racine.
 
 \subsection{Encadrement théorique de la hauteur}
-Pour un B-arbre d'ordre $n$ contenant $K$ clés distinctes, la hauteur $h$ est encadrée par :
+La \textit{hauteur $h$} désigne le nombre de niveaux de pages traversés entre la racine et une feuille. Pour un B-arbre d'ordre $n$ stockant $K$ clés distinctes, les bornes de remplissage minimal et maximal imposent :
 \[
   \left\lceil \log_{2n+1}(K + 1) \right\rceil \;\le\; h \;\le\; 1 + \left\lfloor \log_{n+1}\!\left(\frac{K + 1}{2}\right) \right\rfloor.
 \]
-Pour $K = 35\,007$ clés INSEE distinctes et $n = 2$, la hauteur est garantie entre \textbf{7 et 9 niveaux}, même avec près de 40\,000 enregistrements.
+Appliqué aux 35\,007 codes INSEE distincts de notre jeu de données à l'ordre $n = 2$, cet encadrement garantit une hauteur comprise entre 7 et 9 niveaux. Retrouver une commune parmi près de 40\,000 lignes ne demande donc jamais plus de neuf pages visitées.
