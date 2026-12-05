@@ -1,296 +1,728 @@
 \documentclass[aspectratio=169,10pt]{beamer}
 
-\usetheme{Madrid}
-\usecolortheme{default}
-\setbeamertemplate{navigation symbols}{}
-
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[french,english]{babel}
-\usepackage{booktabs}
+\usepackage[french]{babel}
 \usepackage{graphicx}
-\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{upquote}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
 
-\title[Database Project -- L3 MIAGE]{Database Project Defense}
-\subtitle{Part I: B-Tree Indexing (English)\texorpdfstring{\;\textbar\;}{ | }Partie II : Base de données CSE (Français)}
-\author{Soufiane EL RHADI}
-\institute[Université de Lorraine]{Université de Lorraine -- L3 MIAGE 2026--2027\texorpdfstring{\\}{ - }Supervisors: Pr K. Smaïli \& A. Laggoun}
-\date{December 2026}
+% ======================================================================
+% IDENTITÉ VISUELLE IDMC — BLEU PÉTROLE #005C64 SUR FOND BLANC PUR
+% ======================================================================
+\definecolor{idmcpetrol}{HTML}{005C64}
+\definecolor{idmcpetrolfonce}{HTML}{004248}
+\definecolor{idmcbg}{HTML}{F3F8F8}
+\definecolor{idmcbanner}{HTML}{EBF4F5}
+\definecolor{idmcgris}{HTML}{4A5A5C}
+\definecolor{idmcstring}{HTML}{1D6B4B}
+\definecolor{idmccomment}{HTML}{5C6F72}
+\definecolor{idmcaccent}{HTML}{B85C00}
+\definecolor{idmcaccentbg}{HTML}{FFF3E6}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=black!88}
+\setbeamercolor{structure}{fg=idmcpetrol}
+\setbeamercolor{frametitle}{fg=idmcpetrolfonce,bg=white}
+\setbeamercolor{item}{fg=idmcpetrol}
+\setbeamercolor{subitem}{fg=idmcpetrol}
+\setbeamercolor{block title}{fg=idmcpetrolfonce,bg=idmcbanner}
+\setbeamercolor{block body}{fg=black!88,bg=idmcbg}
+\setbeamercolor{block title example}{fg=idmcaccent,bg=idmcaccentbg}
+\setbeamercolor{block body example}{fg=black!88,bg=idmcaccentbg!50}
+
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+\setbeamertemplate{itemize item}{\color{idmcpetrol}\scriptsize$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{idmcgris}\tiny$\bullet$}
+
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=1.05cm,dp=0.22cm,leftskip=0.6cm,rightskip=0.6cm]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle%
+    \hfill{\scriptsize\normalfont\color{idmcgris}\insertsectionhead}%
+  \end{beamercolorbox}%
+  \nointerlineskip%
+  {\color{idmcpetrol}\hrule height 1.1pt}%
+}
+
+\setbeamertemplate{footline}{%
+  \ifnum\value{framenumber}>1
+  {\color{idmcpetrol!30}\hrule height 0.5pt}%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.45cm,dp=0.18cm,leftskip=0.6cm,rightskip=0.6cm]{normal text}%
+    \scriptsize\color{idmcgris}Projet de Base de Données — L3 MIAGE (IDMC, Université de Lorraine)%
+    \hfill\textbf{\color{idmcpetrol}\insertframenumber{} / \inserttotalframenumber}%
+  \end{beamercolorbox}%
+  \fi
+}
+
+% Style listings sobre (identique au rapport)
+\lstset{
+  basicstyle=\ttfamily\fontsize{6.4}{7.6}\selectfont,
+  keywordstyle=\color{idmcpetrol}\bfseries,
+  commentstyle=\color{idmccomment}\itshape,
+  stringstyle=\color{idmcstring},
+  backgroundcolor=\color{idmcbg},
+  frame=leftline,
+  framerule=1.8pt,
+  rulecolor=\color{idmcpetrol},
+  framesep=4pt,
+  xleftmargin=5pt,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  showstringspaces=false,
+  upquote=true,
+  aboveskip=2pt,
+  belowskip=2pt,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ù}{{\`u}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {É}{{\'E}}1
+}
+\lstdefinestyle{sqlmini}{
+  language=SQL,
+  basicstyle=\ttfamily\tiny,
+  morekeywords={TRIGGER,FUNCTION,RETURNS,BEGIN,END,IF,THEN,RAISE,EXCEPTION,FILTER,SECURITY,BARRIER,REVOKE,GRANT,USAGE,SELECT}
+}
+
+\newcommand{\code}[1]{{\ttfamily\small\color{idmcpetrolfonce}#1}}
+\newcommand{\codesm}[1]{{\ttfamily\scriptsize\color{idmcpetrolfonce}#1}}
+
+% Carte sobre avec filet gauche pétrole
+\newcommand{\card}[2]{%
+  \begin{beamercolorbox}[wd=\linewidth,rounded=true,sep=6pt]{block body}%
+    {\small\bfseries\color{idmcpetrolfonce}#1}\par\vspace{3pt}%
+    #2%
+  \end{beamercolorbox}%
+}
 
 \begin{document}
 
 % ======================================================================
-% TITLE & OUTLINE (ENGLISH)
+% SLIDE 1 — PAGE DE GARDE
 % ======================================================================
-\selectlanguage{english}
-\begin{frame}
-  \titlepage
-\end{frame}
-
-\begin{frame}{Presentation Outline}
-  \begin{columns}[T]
+\begin{frame}[plain]
+  \vspace*{0.2cm}
+  \begin{columns}[c]
     \begin{column}{0.48\textwidth}
-      \begin{block}{Part I -- B-Tree Indexing (English)}
-        \begin{enumerate}
-          \item Public dataset (39\,192 records)
-          \item Course convention \& invariants ($n=2$)
-          \item Python design \& duplicate keys
-          \item Core algorithms (search, split, insert)
-          \item Tests, benchmarks \& live demo
-        \end{enumerate}
-      \end{block}
+      \includegraphics[height=1.25cm,keepaspectratio]{../Rapport/figures/logo_idmc.png}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{block}{Partie II -- Base de données CSE (Français)}
-        \begin{enumerate}
-          \item Contexte et règles de gestion
-          \item Schéma E/A (notation du cours)
-          \item Modèle relationnel \& formes normales
-          \item Contraintes, triggers \& anti-usurpation
-          \item 7 requêtes SQL \& 21 tests PostgreSQL~14
-        \end{enumerate}
-      \end{block}
+      \raggedleft
+      \includegraphics[height=1.25cm,keepaspectratio]{../Rapport/figures/logo_ul.png}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.9cm}
+  {\color{idmcpetrol}\hrule height 1.6pt}
+  \vspace{0.45cm}
+  {\LARGE\bfseries\color{idmcpetrolfonce} Projet de Base de Données\par}
+  \vspace{0.22cm}
+  {\large\color{idmcgris} Indexation par B-arbre sur données réelles et base de données de gestion des CSE\par}
+  \vspace{0.45cm}
+  {\color{idmcpetrol}\hrule height 1.6pt}
+
+  \vspace{0.85cm}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \small
+      \begin{tabular}{@{}ll@{}}
+        \textbf{\color{idmcpetrol}Étudiant :} & Soufiane EL RHADI \\[3pt]
+        \textbf{\color{idmcpetrol}Formation :} & Licence 3 MIAGE — IDMC \\[3pt]
+        \textbf{\color{idmcpetrol}Enseignants :} & Pr K. Smaïli et A. Laggoun \\
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \raggedleft
+      \small
+      \textbf{\color{idmcpetrol}Année universitaire :} 2026--2027\\[3pt]
+      {\color{idmcgris}Soutenance — Décembre 2026}
     \end{column}
   \end{columns}
 \end{frame}
 
 % ======================================================================
-% PART I -- B-TREE (100% ENGLISH)
+% SLIDE 2 — OBJECTIFS
 % ======================================================================
-\section{Part I: B-Tree Implementation}
-
-\begin{frame}{Part I -- Public Dataset Description}
-  \begin{itemize}
-    \item \textbf{Source:} \textit{Base officielle des codes postaux} (\texttt{laposte-hexasmal}), published by \textbf{La Poste} on \texttt{data.gouv.fr} (Licence Ouverte v2.0).
-    \item \textbf{Volume:} \textbf{39\,192 records} ($\approx 4\times$ the 10\,000 minimum), encoding \texttt{cp1252}, delimiter \texttt{;}, \textbf{0 malformed rows}.
-    \item \textbf{Indexing key:} \texttt{\#Code\_commune\_INSEE} $\rightarrow$ \textbf{35\,007 distinct keys}.
-  \end{itemize}
-  \vspace{0.3cm}
-  \centering
+\section{Introduction}
+\begin{frame}{Objectifs et organisation du projet}
   \small
-  \begin{tabular}{lrrl}
-    \toprule
-    \textbf{Column} & \textbf{Non-empty} & \textbf{Distinct} & \textbf{Example} \\
-    \midrule
-    \texttt{\#Code\_commune\_INSEE} & 39\,192 & 35\,007 & \texttt{54395} (Nancy) \\
-    \texttt{Nom\_de\_la\_commune} & 39\,192 & 32\,715 & \texttt{NANCY} \\
-    \texttt{Code\_postal} & 39\,192 & 6\,328 & \texttt{54000}, \texttt{54100} \\
-    \texttt{Libellé\_d\_acheminement} & 39\,192 & 32\,861 & \texttt{NANCY} \\
-    \texttt{Ligne\_5} & 4\,804 & 4\,548 & \textit{(optional locality)} \\
-    \bottomrule
-  \end{tabular}
-  \vspace{0.25cm}
-  \begin{exampleblock}{Real-World Duplicate Keys}
-    2\,298 INSEE codes map to multiple records (e.g., Nancy \texttt{54395}: 2 postal codes; Metz \texttt{57463}: 3 postal codes; max 22 for \texttt{14371}).
-  \end{exampleblock}
-\end{frame}
+  Un SGBD articule deux niveaux complémentaires : l'indexation physique pour accélérer l'accès aux données, et la modélisation relationnelle contrainte pour garantir leur intégrité. Ce projet, réalisé individuellement, couvre ces deux volets.
 
-\begin{frame}{Part I -- Course Convention and Structural Invariants}
-  Following \textit{Cours1-39.pdf} (slides 16--24, 31), with order \textbf{$n = 2$}:
-  \begin{itemize}
-    \item \textbf{Maximum per page:} $2n = 4$ keys and $2n + 1 = 5$ child pointers.
-    \item \textbf{Minimum outside root:} $n = 2$ keys (root holds at least $1$ key when non-empty).
-    \item \textbf{Ordering:} $k_0 < k_1 < \dots < k_{x-1}$ and $\text{children}[i] < k_i < \text{children}[i+1]$ (slide~17).
-    \item \textbf{Balance:} all leaf pages lie at the exact same depth (never degenerates).
-    \item \textbf{Post-overflow split (slides 19--24):} when a page reaches $2n + 1 = 5$ keys, the median key at index $n = 2$ moves up to the parent.
-  \end{itemize}
-  \begin{block}{Guaranteed Height Bounds for $K = 35\,007$ Distinct Keys ($n = 2$)}
-    \[
-      7 = \lceil \log_5(35\,008) \rceil \;\le\; h \;\le\; 1 + \left\lfloor \log_3\!\left(\frac{35\,008}{2}\right) \right\rfloor = 9
-    \]
-  \end{block}
-\end{frame}
-
-\begin{frame}{Part I -- Data Structures and Design Decisions}
+  \vspace{0.18cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{block}{Course C++ Model (Slide 39)}
+      \card{Partie I — B-arbre en Python}{%
+        \footnotesize
         \begin{itemize}
-          \item \texttt{pt0}: leftmost child pointer
-          \item \texttt{tab\_cellules[i]}: pair \texttt{(cle, pt)}
-          \item No record payload shown
-          \item Distinct keys only
+          \item Collecter un jeu de données public ($\ge 10\,000$ lignes) : codes postaux de La Poste.
+          \item Programmer un B-arbre d'ordre $n$ en Python standard (\codesm{btree.py}, \codesm{loader.py}).
+          \item Gérer les clés répétées sans perte de données.
+          \item Valider les invariants par tests automatisés et mesurer les performances.
         \end{itemize}
-      \end{block}
+      }
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{block}{Python Implementation (\texttt{btree.py})}
+      \card{Partie II — Base relationnelle CSE (PostgreSQL 14)}{%
+        \footnotesize
         \begin{itemize}
-          \item \texttt{Page(est\_feuille)}: \texttt{cles}, \texttt{valeurs}, \texttt{enfants}
-          \item Exact correspondence: \texttt{enfants[0]} $\equiv$ \texttt{pt0}, \texttt{enfants[i+1]} $\equiv$ \texttt{tab\_cellules[i].pt}
-          \item \textbf{Decision D-03 (Duplicates):} \texttt{valeurs[i]} holds a \textbf{list of records} $\Rightarrow$ strict key ordering, 0 data loss
+          \item Analyser les 20 règles de gestion du recrutement universitaire (ATER, MC, PR).
+          \item Concevoir le schéma Entité-Association puis le modèle relationnel normalisé.
+          \item Appliquer contraintes, déclencheurs PL/pgSQL et contrôle d'accès par compte.
+          \item Exécuter les 7 requêtes et 21 tests sur un jeu de données fictif.
         \end{itemize}
-      \end{block}
+      }
     \end{column}
   \end{columns}
+
+  \vspace{0.16cm}
+  \centering
+  \scriptsize\color{idmcgris}
+  Tous les programmes, scripts SQL, tests et résultats présentés ont été exécutés et vérifiés localement.
 \end{frame}
 
-\begin{frame}{Part I -- Core Algorithms (Bottom-Up Split)}
-  \begin{enumerate}
-    \item \textbf{\texttt{rechercher(cle)}:} iterative descent from \texttt{self.racine}, scanning \texttt{page.cles}; returns \texttt{page.valeurs[i]} on match, \texttt{None} on leaf miss, else follows \texttt{page.enfants[i]}.
-    \item \textbf{\texttt{\_diviser\_page(page)}:} on overflow ($2n+1 = 5$ keys), promotes index \texttt{milieu = n = 2}:
-      \begin{itemize}
-        \item Left page keeps \texttt{cles[:2]} and (if internal) \texttt{enfants[:3]} (3 children for 2 keys).
-        \item Right page gets \texttt{cles[3:]} and (if internal) \texttt{enfants[3:]} (3 children for 2 keys).
-      \end{itemize}
-    \item \textbf{\texttt{\_inserer\_recursif(page, cle, enr)}:} appends on duplicate key; inserts in leaf or recurses into \texttt{enfants[i]}; inserts any promoted median at \texttt{i} (right child at \texttt{i+1}); splits if \texttt{len(page.cles) > 2n}.
-    \item \textbf{\texttt{inserer(cle, enr)}:} if a split reaches the root, allocates a new root with \texttt{[cle\_med]} and \texttt{[old\_root, right\_page]} (only place where height increases by $+1$).
-  \end{enumerate}
-\end{frame}
-
-\begin{frame}{Part I -- Automated Tests \& Real Dataset Validation}
+% ======================================================================
+% SLIDE 3 — JEU DE DONNÉES
+% ======================================================================
+\section{Partie I : B-arbre}
+\begin{frame}{Jeu de données public : codes postaux de France}
   \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \begin{block}{10 / 10 Automated Unit Tests Passed}
-        \begin{itemize}
-          \item \texttt{test\_btree\_etape1.py}: \textbf{6 / 6 OK} (0.001\,s) -- empty tree, root split, exact course trace (\texttt{O}, \texttt{S}, \texttt{W}), duplicates.
-          \item \texttt{test\_btree\_complet.py}: \textbf{4 / 4 OK} (0.358\,s) -- cascading splits, 39\,192 rows, invariant checker, 500-row CSV cross-check.
-        \end{itemize}
-      \end{block}
-      \begin{block}{Course Trace (\textit{Cours1-39.pdf}, slides 18--24)}
-        \scriptsize
-        \texttt{Niveau 0: ['R']}\\
-        \texttt{Niveau 1: ['G','M'] | ['U','X']}\\
-        \texttt{Niveau 2: 6 leaves} $\Rightarrow$ $h=3$, 9 pages, \textbf{0 errors}.
-      \end{block}
+    \begin{column}{0.57\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Source :} \textit{Base officielle des codes postaux} (\codesm{laposte-hexasmal}), La Poste sur \codesm{data.gouv.fr} (Licence Ouverte v2.0).
+        \item \textbf{Volume :} 39\,192 enregistrements ($\approx 1{,}48$\,Mo, encodage \codesm{cp1252}, séparateur \codesm{;}), 0 ligne mal formée.
+        \item \textbf{Clé retenue :} code commune INSEE (\codesm{\#Code\_commune\_INSEE}), plus sélectif que le code postal.
+      \end{itemize}
+      \vspace{0.15cm}
+      \scriptsize
+      \begin{tabular}{@{}lrrl@{}}
+        \toprule
+        \textbf{Colonne} & \textbf{Renseignées} & \textbf{Distinctes} & \textbf{Exemple} \\
+        \midrule
+        \texttt{\#Code\_commune\_INSEE} & 39\,192 & 35\,007 & \texttt{54395} \\
+        \texttt{Nom\_de\_la\_commune} & 39\,192 & 32\,715 & \texttt{NANCY} \\
+        \texttt{Code\_postal} & 39\,192 & 6\,328 & \texttt{54000} \\
+        \texttt{Libellé\_d\_acheminement} & 39\,192 & 32\,861 & \texttt{NANCY} \\
+        \texttt{Ligne\_5} & 4\,804 & 4\,548 & \textit{(lieu-dit)} \\
+        \bottomrule
+      \end{tabular}
     \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{exampleblock}{Full Dataset Demo ($n = 2$, \texttt{demo.py})}
+    \begin{column}{0.40\textwidth}
+      \begin{exampleblock}{Cas concret : clés répétées}
+        \footnotesize
+        2\,298 communes possèdent plusieurs codes postaux :
         \begin{itemize}
-          \item \textbf{39\,192 records} / \textbf{35\,007 INSEE keys}
-          \item Load time: \textbf{0.237\,s}
-          \item Height: \textbf{$h = 9$} (bounds: $[7, 9]$)
-          \item Pages: \textbf{17\,500} \;|\; Invariants: \textbf{0 errors}
-          \item \texttt{54395} (Nancy) $\to$ \texttt{['54000','54100']}
-          \item \texttt{57463} (Metz) $\to$ \texttt{['57000','57050','57070']}
-          \item \texttt{99999} $\to$ \texttt{None}
+          \item \textbf{Nancy} (\codesm{54395}) : 2 entrées (\codesm{54000}, \codesm{54100}).
+          \item \textbf{Metz} (\codesm{57463}) : 3 entrées (\codesm{57000}, \codesm{57050}, \codesm{57070}).
+          \item Commune \codesm{14371} : jusqu'à 22 entrées.
         \end{itemize}
+        \vspace{2pt}
+        $\Rightarrow$ Nécessité de conserver plusieurs enregistrements par clé.
       \end{exampleblock}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Part I -- Benchmarks \& Performance Analysis}
+% ======================================================================
+% SLIDE 4 — PROPRIÉTÉS DU B-ARBRE
+% ======================================================================
+\begin{frame}{Propriétés du B-arbre et structure d'une \texttt{Page}}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \footnotesize
+      Un B-arbre d'ordre $n$ (ici $n = 2$ par défaut) est un arbre de recherche multi-voies toujours équilibré respectant cinq invariants :
+      \begin{enumerate}
+        \item Au plus $2n = 4$ clés et $2n + 1 = 5$ enfants par page.
+        \item Au moins $n = 2$ clés par page hors racine ($\ge 1$ dans la racine).
+        \item Clés strictement croissantes dans chaque page.
+        \item Séparation stricte : $\text{enfants}[i] < k_i < \text{enfants}[i+1]$.
+        \item Toutes les feuilles à la même profondeur.
+      \end{enumerate}
+      \vspace{0.1cm}
+      \begin{block}{Encadrement de la hauteur ($K = 35\,007$, $n = 2$)}
+        \scriptsize
+        \[
+          7 = \lceil \log_{5}(K+1) \rceil \;\le\; h \;\le\; 1 + \left\lfloor \log_{3}\!\left(\frac{K+1}{2}\right) \right\rfloor = 9
+        \]
+      \end{block}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      \vspace{0.15cm}
+      \begin{tikzpicture}[
+        scale=0.78, transform shape,
+        font=\sffamily\scriptsize,
+        keybox/.style={rectangle, draw=idmcpetrol, fill=idmcbg, minimum width=1.28cm, minimum height=0.62cm, align=center, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+        ptrbox/.style={rectangle, draw=idmcpetrol!70, fill=white, minimum width=0.46cm, minimum height=0.62cm, align=center, font=\sffamily\tiny, text=idmcgris},
+        valbox/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!60, fill=idmcbanner, inner sep=2.5pt, font=\ttfamily\tiny, text=idmcpetrolfonce},
+        subbox/.style={rectangle, rounded corners=2pt, draw=idmcgris!70, dashed, fill=white, inner sep=2.5pt, font=\sffamily\tiny, text=idmcgris},
+        arr/.style={-{Stealth[length=4pt]}, draw=idmcpetrol, line width=0.6pt}
+      ]
+        \node[ptrbox] (p0) at (0,0) {$p_0$};
+        \node[keybox, right=0pt of p0] (k0) {$k_0$};
+        \node[ptrbox, right=0pt of k0] (p1) {$p_1$};
+        \node[keybox, right=0pt of p1] (k1) {$k_1$};
+        \node[ptrbox, right=0pt of k1] (p2) {$p_2$};
+        \node[keybox, right=0pt of p2] (k2) {$k_2$};
+        \node[ptrbox, right=0pt of k2] (p3) {$p_3$};
+        \node[keybox, right=0pt of p3] (k3) {$k_3$};
+        \node[ptrbox, right=0pt of k3] (p4) {$p_4$};
+        \node[above=4pt of k1.north east, font=\sffamily\scriptsize\bfseries, text=idmcpetrol] {\texttt{Page} d'ordre $n=2$};
+
+        \node[valbox, below=14pt of k0] (v0) {valeurs[0]};
+        \node[valbox, below=14pt of k1] (v1) {valeurs[1]};
+        \node[valbox, below=14pt of k2] (v2) {valeurs[2]};
+        \node[valbox, below=14pt of k3] (v3) {valeurs[3]};
+        \foreach \i in {0,1,2,3} {\draw[arr, draw=idmcpetrol!65] (k\i.south) -- (v\i.north);}
+
+        \node[subbox, below=36pt of p0, xshift=-0.1cm] (s0) {$< k_0$};
+        \node[subbox, below=36pt of p1] (s1) {$]k_0,k_1[$};
+        \node[subbox, below=36pt of p2] (s2) {$]k_1,k_2[$};
+        \node[subbox, below=36pt of p3] (s3) {$]k_2,k_3[$};
+        \node[subbox, below=36pt of p4, xshift=0.1cm] (s4) {$> k_3$};
+        \foreach \i in {0,1,2,3,4} {\draw[arr] (p\i.south) -- (s\i.north);}
+      \end{tikzpicture}
+      \vspace{0.22cm}
+      \begin{flushleft}
+        \scriptsize
+        \textbf{Attributs Python (\codesm{btree.py}) :}\\
+        \codesm{est\_feuille}, \codesm{cles}, \codesm{valeurs} (listes d'enregistrements) et \codesm{enfants}.
+      \end{flushleft}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ======================================================================
+% SLIDE 5 — RECHERCHE ET DOUBLONS
+% ======================================================================
+\begin{frame}[fragile]{Recherche itérative et gestion des doublons}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      Descente itérative depuis la racine (sans coût de pile récursive) :
+\begin{lstlisting}[language=Python]
+def rechercher(self, cle):
+    page = self.racine
+    while True:
+        i = 0
+        while i < len(page.cles) and cle > page.cles[i]:
+            i += 1
+        if i < len(page.cles) and page.cles[i] == cle:
+            return page.valeurs[i]
+        if page.est_feuille:
+            return None
+        page = page.enfants[i]
+\end{lstlisting}
+      \vspace{0.15cm}
+      \scriptsize
+      \textbf{Clés répétées :} si une clé existe déjà à l'insertion, l'enregistrement est ajouté à \codesm{page.valeurs[i]} sans dupliquer la clé dans \codesm{page.cles}.
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}[
+        scale=0.78, transform shape,
+        font=\sffamily\scriptsize,
+        page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbg, inner sep=3.5pt, font=\ttfamily\scriptsize},
+        hit/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
+        edge/.style={-{Stealth[length=4pt]}, draw=idmcgris!70, line width=0.6pt},
+        path/.style={-{Stealth[length=4.5pt]}, draw=idmcaccent, line width=1pt}
+      ]
+        \node[page, draw=idmcpetrol, line width=0.9pt] (root) at (0,0) {G \textbar{} M \textbar{} U};
+        \node[right=6pt of root, font=\sffamily\tiny\bfseries, text=idmcpetrolfonce] {\texttt{'O'} $\Rightarrow i=2$};
+        \node[page] (l0) at (-3.5,-1.35) {B \textbar{} D \textbar{} E};
+        \node[page] (l1) at (-1.45,-1.35) {H \textbar{} J};
+        \node[hit]  (l2) at (0.85,-1.35) {N \textbar{} \underline{O} \textbar{} R \textbar{} T};
+        \node[page] (l3) at (3.4,-1.35) {V \textbar{} X \textbar{} Y \textbar{} Z};
+        \draw[edge] (root.south west) -- (l0.north);
+        \draw[edge] ($(root.south)+(-0.25,0)$) -- (l1.north);
+        \draw[path] ($(root.south)+(0.25,0)$) -- node[right=1pt, font=\sffamily\tiny\bfseries, text=idmcaccent] {\texttt{enfants[2]}} (l2.north);
+        \draw[edge] (root.south east) -- (l3.north);
+      \end{tikzpicture}
+
+      \vspace{0.25cm}
+      \begin{tikzpicture}[
+        scale=0.78, transform shape,
+        font=\sffamily\scriptsize,
+        knode/.style={rectangle, draw=idmcpetrol, fill=idmcbanner, minimum width=1.6cm, minimum height=0.55cm, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+        rec/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!70, fill=idmcbg, align=left, inner sep=3.5pt, font=\ttfamily\tiny},
+        arr/.style={-{Stealth[length=4pt]}, draw=idmcpetrol, line width=0.7pt}
+      ]
+        \node[knode] (c0) at (0,0) {'54395'};
+        \node[knode, right=0pt of c0] (c1) {'57463'};
+        \node[rec, below left=12pt and -0.5cm of c0] (r0) {[\{'NANCY', '54000'\},\\ \phantom{[}\{'NANCY', '54100'\}]};
+        \node[rec, below right=12pt and -0.5cm of c1] (r1) {[\{'METZ', '57000'\},\\ \phantom{[}\{'METZ', '57050'\},\\ \phantom{[}\{'METZ', '57070'\}]};
+        \draw[arr] (c0.south) -- (r0.north);
+        \draw[arr] (c1.south) -- (r1.north);
+        \node[below=1pt of r0, font=\sffamily\tiny\itshape, text=idmcpetrol] {Nancy : 1 clé, 2 lignes};
+        \node[below=1pt of r1, font=\sffamily\tiny\itshape, text=idmcpetrol] {Metz : 1 clé, 3 lignes};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ======================================================================
+% SLIDE 6 — INSERTION ET DIVISION
+% ======================================================================
+\begin{frame}[fragile]{Insertion récursive et division avec promotion}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \scriptsize
+      Trois méthodes complémentaires dans \codesm{btree.py} :
+      \begin{itemize}
+        \item \codesm{inserer} : crée une nouvelle racine si une division atteint le sommet (seul cas où $h$ augmente).
+        \item \codesm{\_inserer\_recursif} : descend jusqu'à la feuille, insère, puis propage toute médiane promue.
+        \item \codesm{\_diviser\_page} : scinde à $2n+1$ clés autour de \codesm{milieu = n} :
+      \end{itemize}
+\begin{lstlisting}[language=Python]
+def _diviser_page(self, page):
+    milieu = self.ordre
+    cle_med = page.cles[milieu]
+    val_med = page.valeurs[milieu]
+    droite = Page(est_feuille=page.est_feuille)
+    droite.cles = page.cles[milieu + 1:]
+    droite.valeurs = page.valeurs[milieu + 1:]
+    page.cles = page.cles[:milieu]
+    page.valeurs = page.valeurs[:milieu]
+    if not page.est_feuille:
+        droite.enfants = page.enfants[milieu + 1:]
+        page.enfants = page.enfants[:milieu + 1]
+    return cle_med, val_med, droite
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}[
+        scale=0.72, transform shape,
+        font=\sffamily\scriptsize,
+        box/.style={rectangle, draw=idmcpetrol, fill=idmcbg, minimum width=0.62cm, minimum height=0.52cm, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+        med/.style={rectangle, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, minimum width=0.62cm, minimum height=0.52cm, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
+        page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+        arr/.style={-{Stealth[length=4pt]}, draw=idmcpetrol, line width=0.75pt},
+        promo/.style={-{Stealth[length=4.5pt]}, draw=idmcaccent, line width=1pt}
+      ]
+        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.2, 1.25) {1. Feuille saturée (5 clés)};
+        \node[box] (o0) at (-4.44,0) {N};
+        \node[box, right=0pt of o0] (o1) {O};
+        \node[med, right=0pt of o1] (o2) {R};
+        \node[box, right=0pt of o2] (o3) {S};
+        \node[box, right=0pt of o3] (o4) {T};
+        \draw[arr, line width=0.9pt] (-1.2,0) -- (0.2,0);
+        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (3.0, 1.25) {2. Promotion de 'R'};
+        \node[page, draw=idmcaccent, fill=idmcaccentbg, text=idmcaccent] (par) at (3.0, 0.65) {G \textbar{} M \textbar{} \underline{R} \textbar{} U};
+        \node[page] (gl) at (1.8, -0.55) {N \textbar{} O};
+        \node[page] (dr) at (4.2, -0.55) {S \textbar{} T};
+        \draw[promo] (o2.north) to[out=38, in=180] (par.west);
+        \draw[arr] ($(par.south)+(-0.3,0)$) -- (gl.north);
+        \draw[arr] ($(par.south)+(0.3,0)$) -- (dr.north);
+      \end{tikzpicture}
+
+      \vspace{0.2cm}
+      \begin{tikzpicture}[
+        scale=0.68, transform shape,
+        font=\sffamily\scriptsize,
+        box/.style={rectangle, draw=idmcpetrol, fill=idmcbg, minimum width=0.62cm, minimum height=0.52cm, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+        med/.style={rectangle, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, minimum width=0.62cm, minimum height=0.52cm, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
+        page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+        arr/.style={-{Stealth[length=4pt]}, draw=idmcpetrol, line width=0.75pt}
+      ]
+        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.2, 0.85) {Racine saturée (5 clés, 6 enfants)};
+        \node[box] (r0) at (-4.44,0) {G};
+        \node[box, right=0pt of r0] (r1) {M};
+        \node[med, right=0pt of r1] (r2) {R};
+        \node[box, right=0pt of r2] (r3) {U};
+        \node[box, right=0pt of r3] (r4) {X};
+        \draw[arr, line width=0.9pt] (-1.2,0) -- node[above=1pt, font=\sffamily\tiny\bfseries, text=idmcpetrol] {nouvelle racine} (0.4,0);
+        \node[page, draw=idmcaccent, fill=idmcaccentbg, text=idmcaccent] (nr) at (3.0, 0.65) {R};
+        \node[page] (nl) at (1.75, -0.45) {G \textbar{} M};
+        \node[page] (nd) at (4.25, -0.45) {U \textbar{} X};
+        \draw[arr] (nr.south west) -- (nl.north);
+        \draw[arr] (nr.south east) -- (nd.north);
+        \node[below=1pt of nl, font=\sffamily\tiny, text=idmcgris] {\texttt{enfants[:3]}};
+        \node[below=1pt of nd, font=\sffamily\tiny, text=idmcgris] {\texttt{enfants[3:]}};
+        \node[right=4pt of nr, font=\sffamily\tiny\bfseries, text=idmcaccent] {$h + 1$};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ======================================================================
+% SLIDE 7 — TESTS
+% ======================================================================
+\begin{frame}{Validation : 10 tests unitaires et démonstration réelle}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \card{10 / 10 tests Python réussis (\codesm{unittest})}{%
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{Suite noyau (6/6 OK, 0,001\,s) :} arbre vide, 1\textsuperscript{re} insertion, page non pleine, division racine, trace \codesm{O, S, W}, doublons Nancy (\codesm{54395}).
+          \item \textbf{Suite complète (4/4 OK, 0,358\,s) :} observations arbre vide, 500 clés mélangées ($h \ge 3$), doublons multi-niveaux, jeu complet 39\,192 lignes + contrôle 500 lignes CSV.
+        \end{itemize}
+      }
+      \vspace{0.12cm}
+      \begin{exampleblock}{Exécution de \texttt{demo.py} ($n = 2$, jeu complet)}
+        \scriptsize
+        \begin{itemize}
+          \item 39\,192 enregistrements / 35\,007 clés chargés en \textbf{0,237\,s}.
+          \item Hauteur \textbf{$h = 9$} (borne $[7,9]$), \textbf{17\,500 pages}, \textbf{0 erreur} d'invariant.
+          \item \codesm{'54395'} $\to$ \codesm{['54000','54100']} \;|\; \codesm{'57463'} $\to$ 3 CP \;|\; \codesm{'99999'} $\to$ \codesm{None}.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \centering
+      {\footnotesize\bfseries\color{idmcpetrolfonce}Arbre obtenu par \texttt{demo.py} après \texttt{O}, \texttt{S}, \texttt{W}}\\[6pt]
+      \begin{tikzpicture}[
+        scale=0.57, transform shape,
+        font=\sffamily\scriptsize,
+        root/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, minimum width=1.0cm, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
+        inode/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, minimum width=1.5cm, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+        leaf/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!75, fill=idmcbg, minimum width=1.45cm, inner sep=3pt, font=\ttfamily\scriptsize},
+        edge/.style={-{Stealth[length=4pt]}, draw=idmcpetrol!85, line width=0.65pt}
+      ]
+        \node[root]  (r)   at (0, 2.3)    {R};
+        \node[inode] (i1)  at (-3.1, 1.15) {G \textbar{} M};
+        \node[inode] (i2)  at (3.1, 1.15)  {U \textbar{} X};
+        \node[leaf] (f1) at (-5.4, 0) {B \textbar{} D \textbar{} E};
+        \node[leaf] (f2) at (-3.25, 0) {H \textbar{} J};
+        \node[leaf] (f3) at (-1.1, 0) {N \textbar{} O};
+        \node[leaf] (f4) at (1.1, 0)  {S \textbar{} T};
+        \node[leaf] (f5) at (3.25, 0) {V \textbar{} W};
+        \node[leaf] (f6) at (5.4, 0)  {Y \textbar{} Z};
+        \draw[edge] (r.south west) -- (i1.north);
+        \draw[edge] (r.south east) -- (i2.north);
+        \draw[edge] (i1.south west) -- (f1.north);
+        \draw[edge] (i1.south) -- (f2.north);
+        \draw[edge] (i1.south east) -- (f3.north);
+        \draw[edge] (i2.south west) -- (f4.north);
+        \draw[edge] (i2.south) -- (f5.north);
+        \draw[edge] (i2.south east) -- (f6.north);
+      \end{tikzpicture}
+      \par\vspace{6pt}
+      \scriptsize\color{idmcgris}
+      Hauteur $h = 3$, 9 pages, 0 erreur (\codesm{verifier\_proprietes()}).\\[6pt]
+      \begin{flushleft}
+        \textbf{Cinq invariants vérifiés automatiquement :} capacité $[n, 2n]$, ordre strict intra-page, bornes entre sous-arbres, nombre d'enfants $x+1$ et profondeur identique des feuilles.
+      \end{flushleft}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ======================================================================
+% SLIDE 8 — PERFORMANCES
+% ======================================================================
+\begin{frame}{Mesures de performances et interprétation nuancée}
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
       \centering
-      \includegraphics[width=0.92\textwidth]{../Rapport/figures/perf_scaling.pdf}
+      \includegraphics[width=0.78\textwidth]{../Rapport/figures/perf_scaling.pdf}
     \end{column}
     \begin{column}{0.49\textwidth}
       \centering
-      \includegraphics[width=0.92\textwidth]{../Rapport/figures/perf_orders.pdf}
+      \includegraphics[width=0.78\textwidth]{../Rapport/figures/perf_orders.pdf}
     \end{column}
   \end{columns}
-  \vspace{0.08cm}
-  \begin{block}{Key Experimental Takeaways (Python 3.15.2, Darwin \texttt{arm64})}
+  \vspace{0.06cm}
+  \begin{block}{Résultats mesurés en mémoire vive (Python 3.15.2, macOS \texttt{arm64}) vs théorie}
     \scriptsize
     \begin{itemize}
-      \item \textbf{$\approx 678\times$ speedup vs.\ sequential scan:} \textbf{2.46\,$\mu$s} at $n=2$ (and \textbf{2.28\,$\mu$s}, $\approx 732\times$, at $n=4$) vs.\ \textbf{1\,668.57\,$\mu$s} linear scan.
-      \item \textbf{50.01\% fill factor \& upper-bound $h=9$:} CSV arrives pre-sorted by INSEE code $\Rightarrow$ rightmost-leaf splits converge to theoretical minimum occupancy ($n / 2n = 50\%$).
-      \item \textbf{RAM vs.\ disk trade-off ($n=2 \to 32$):} pages drop $16\times$ ($17\,500 \to 1\,093$, $h: 9 \to 3$, major disk I/O win), while in-page linear scan raises Python RAM lookup latency at $n=32$ (4.10\,$\mu$s).
+      \item \textbf{Gain en recherche (RAM) :} \textbf{2,46\,$\mu$s} à $n=2$ (2,28\,$\mu$s à $n=4$) contre \textbf{1\,668,57\,$\mu$s} en parcours séquentiel ($\approx 678\times$ à $n=2$, $732\times$ à $n=4$).
+      \item \textbf{Remplissage mesuré de 50,01\,\% :} dû au tri natif du CSV La Poste (insertions croissantes à droite). Le taux théorique de $\approx 69\,\%$ en ordre aléatoire n'est pas mesuré ici.
+      \item \textbf{RAM vs disque ($n = 2 \to 32$) :} $h$ passe de $9$ à $3$ et les pages de $17\,500$ à $1\,093$ (gain disque théorique, non mesuré en RAM). En RAM Python, le balayage linéaire intra-page ralentit $n=32$ (4,10\,$\mu$s) ; \codesm{bisect} reste une hypothèse à vérifier.
     \end{itemize}
   \end{block}
 \end{frame}
 
 % ======================================================================
-% PARTIE II -- BASE DE DONNÉES DES CSE (FRANÇAIS)
+% SLIDE 9 — RECRUTEMENT UNIVERSITAIRE
 % ======================================================================
-\selectlanguage{french}
-\section{Partie II : Base de données des CSE}
-
-\begin{frame}{Partie II -- Contexte et règles de gestion clés (CSE)}
-  \begin{itemize}
-    \item \textbf{Identité unique (\texttt{Personne}) :} aucun doublon lorsqu'un MC/CR est membre de CSE et candidat PR, ou membre de plusieurs CSE ; grade historisé dans \texttt{HistoriqueGrade}.
-    \item \textbf{Conditions de candidature :} doctorat en cours avec \textbf{date prévisionnelle de soutenance} (ATER), doctorat obtenu (MC), HDR (PR) ; qualification CNU valable \textbf{4 ans}.
-    \item \textbf{Commission ordinaire vs formation restreinte PR :}
-      \begin{itemize}
-        \item Mandat de 4 ans : \textbf{24 titulaires} (12 \texttt{PR}/\texttt{DR} + 12 \texttt{MC}/\texttt{CR}, pas uniquement DR/CR, extérieurs présents) + suppléants de même collège + bureau (\texttt{PR}/\texttt{PR}/\texttt{MC}).
-        \item Formation restreinte PR : seuls les \textbf{12 \texttt{PR}/\texttt{DR}} rapportent et votent ($\le 12$ voix).
-      \end{itemize}
-    \item \textbf{Processus en 3 réunions chronologiques :} Présélection (2 rapporteurs, double avis négatif élimine, pas d'admission automatique) $<$ Audition $<$ Sélection/Classement (5 classés max, affectation successive après refus).
-    \item \textbf{Conservation 12 ans et confidentialité :} classements publics ; détail des votes réservé au président ; rapports cloisonnés par candidat et par CSE.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Partie II -- Schéma Entité-Association (\textit{Cours67-84.pdf})}
-  \centering
-  \includegraphics[width=0.95\textwidth,height=0.78\textheight,keepaspectratio]{../Rapport/figures/schema_ea.pdf}
-  \par\scriptsize Notation stricte du cours : 16 entités rectangulaires (identifiants soulignés), 26 associations ovales, cardinalités min,max.
-\end{frame}
-
-\begin{frame}{Partie II -- Passage au relationnel et formes normales}
-  \begin{itemize}
-    \item Méthode \textit{Cours124-142.pdf} (slides 132--137) : 16 entités + 26 associations $\to$ 20 fusions (cardinalité max 1) + 6 tables $n:m$/ternaire $\Rightarrow$ \textbf{22 relations métier}.
-    \item Implémentation physique PostgreSQL~14 : \textbf{23 tables physiques} (22 relations métier + table technique de sécurité \texttt{compte\_utilisateur}).
-  \end{itemize}
-  \vspace{0.2cm}
-  \begin{block}{Justification rigoureuse des formes normales (22/22 vérifiées)}
-    \begin{itemize}
-      \item \textbf{18 relations strictement en BCNF} (zéro DF transitive : pas de \texttt{\#IdCSE} dans \texttt{Poste}/\texttt{Reunion}, grade extrait dans \texttt{HistoriqueGrade}).
-      \item \textbf{3 relations} (\texttt{Qualification}, \texttt{Mandat}, \texttt{Reunion}) : attribut temporel dérivé (\texttt{DateFin}, \texttt{AnneeSession}) sécurisé par \texttt{CHECK}/trigger.
-      \item \textbf{\texttt{TourVote} :} \textbf{3FN} justifiée (conserve \texttt{\#IdReunion} pour traçabilité d'audit).
-    \end{itemize}
-  \end{block}
-\end{frame}
-
-\begin{frame}{Partie II -- Contraintes PL/pgSQL et anti-usurpation}
+\section{Partie II : Base CSE}
+\begin{frame}{Recrutement universitaire : besoins et règles de gestion}
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{block}{Déclencheurs métier (\texttt{02\_contraintes.sql})}
+    \begin{column}{0.49\textwidth}
+      \card{Acteurs, grades et candidatures}{%
+        \scriptsize
         \begin{itemize}
-          \item \texttt{fn\_verifier\_mandat\_complet} : 24 titulaires (12/12) + bureau complet
-          \item \texttt{trg\_verif\_traite\_poste} \& \texttt{tour\_vote} : 3 réunions en ordre chronologique
-          \item \texttt{trg\_verif\_candidature} : 2 rapporteurs obligatoires, diplôme/ATER, affectation successive
-          \item \texttt{trg\_maj\_elimination\_preselection} : élimination sur 2 négatifs, non auto-admission
-          \item \texttt{trg\_conservation\_*} : blocage \texttt{DELETE} $< 12$ ans sur 8 tables (votes inclus)
+          \item Une seule identité par personne ; corps (\codesm{Doctorant}, \codesm{ATER}, \codesm{MC}, \codesm{PR}, \codesm{CR}, \codesm{DR}) \textbf{historisé} sur 12 ans.
+          \item Cumul autorisé : un \codesm{MC} peut siéger en CSE et candidater en \codesm{PR}, ou siéger à Nancy et Grenoble.
+          \item Diplômes : doctorat en cours avec date prévisionnelle (\codesm{ATER}), doctorat obtenu (\codesm{MC}), HDR (\codesm{PR}).
+          \item Qualification CNU valable \textbf{4 ans} dans une section (ex. section 27 Informatique).
         \end{itemize}
-      \end{block}
+      }
     \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{block}{Confidentialité réelle anti-usurpation}
+    \begin{column}{0.49\textwidth}
+      \card{Commissions (CSE), campagnes et sécurité}{%
+        \scriptsize
         \begin{itemize}
-          \item \texttt{REVOKE ALL FROM PUBLIC}
-          \item Table protégée \texttt{compte\_utilisateur} (DBA seul)
-          \item Vues \texttt{SECURITY BARRIER} filtrées sur \texttt{session\_user} (non falsifiable)
-          \item 5 comptes \texttt{LOGIN NOSUPERUSER} testés par connexions \texttt{psql -U} distinctes
-          \item Tentatives \texttt{SET SESSION AUTHORIZATION} et \texttt{SET ROLE} rejetées
+          \item Mandat de \textbf{4 ans} : \textbf{24 titulaires} à parité (12 \codesm{PR}/\codesm{DR} + 12 \codesm{MC}/\codesm{CR}), pas uniquement \codesm{DR}/\codesm{CR}, extérieurs présents, bureau (\codesm{PR}/\codesm{PR}/\codesm{MC}) et suppléants.
+          \item \textbf{Formation restreinte PR :} seuls les 12 \codesm{PR}/\codesm{DR} évaluent et votent ($\le 12$ voix).
+          \item \textbf{3 réunions chronologiques :} Présélection (2 rapporteurs ; double avis négatif élimine, pas d'admission automatique) $<$ Audition $<$ Classement ($\le 5$ classés, cascade après refus).
+          \item \textbf{Conservation 12 ans} et cloisonnement strict des rapports et des votes.
         \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ======================================================================
+% SLIDE 10 — MODÈLE E/A
+% ======================================================================
+\begin{frame}{Modèle Entité-Association (16 entités, 26 associations)}
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.68\textheight,keepaspectratio]{../Rapport/figures/schema_ea.pdf}
+  \vspace{0.08cm}
+  \begin{flushleft}
+    \scriptsize
+    \textbf{Choix clés :} \codesm{HistoriqueGrade} séparé de \codesm{Personne} $\cdot$ aucun lien direct redondant \codesm{Poste}/\codesm{Reunion}--\,\codesm{CSE} $\cdot$ \codesm{Siege (24,n)} et formation restreinte \codesm{PR\_DR} $\cdot$ ternaire \codesm{Supplee} (rôles \textit{Titulaire}/\textit{Suppléant}) et double lien \codesm{RedigePar}/\codesm{PresentePar}.
+  \end{flushleft}
+\end{frame}
+
+% ======================================================================
+% SLIDE 11 — MODÈLE RELATIONNEL
+% ======================================================================
+\begin{frame}{Modèle relationnel et formes normales}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \card{Traduction en 22 relations métier}{%
+        \scriptsize
+        \begin{itemize}
+          \item 16 entités $\to$ 16 relations (identifiant en clé primaire).
+          \item 20 associations (max $1$) $\to$ absorbées en clés étrangères (ex. \codesm{IdRapporteur}, \codesm{IdPresentateur}).
+          \item 6 associations $n:m$ ou ternaire $\to$ tables propres (\codesm{EstAuteur}, \codesm{Siege}, \codesm{Supplee}, \codesm{TraitePoste}, \codesm{ParticipeReunion}, \codesm{ObtientVoix}).
+          \item + 1 table technique (\codesm{compte\_utilisateur}) = \textbf{23 tables physiques}.
+        \end{itemize}
+      }
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{block}{Normalisation (BCNF : tout déterminant de DF non triviale est une superclé)}
+        \scriptsize
+        \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.9cm}@{}}
+          \toprule
+          \textbf{Niveau} & \textbf{Relations et justification} \\
+          \midrule
+          \textbf{18 BCNF} & \codesm{Personne} (grade extrait), \codesm{Siege} (aucune DF partielle), \codesm{Supplee} (2 clés candidates), \codesm{Poste} (pas de \codesm{\#IdCSE} transitif), etc. \\
+          \textbf{3 dérivés} & \codesm{Mandat}, \codesm{Qualification}, \codesm{Reunion} : attribut temporel dérivé verrouillé par \codesm{CHECK}/trigger. \\
+          \textbf{1 en 3FN} & \codesm{TourVote} conserve \codesm{\#IdReunion} pour tracer directement la séance de classement. \\
+          \bottomrule
+        \end{tabular}
       \end{block}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Partie II -- Les 7 requêtes SQL et les 21 tests PostgreSQL 14}
-  \small
-  \begin{tabular}{llp{7.8cm}}
-    \toprule
-    \textbf{Req.} & \textbf{Opérateur clé} & \textbf{Résultat réel exécuté sous PostgreSQL 14.17} \\
-    \midrule
-    \texttt{a)} & \texttt{fn\_corps\_a\_date} + \texttt{STRING\_AGG} & 5 MC distincts candidats à Nancy (Benali, Dupont, Laurent, Martin, Roux) \\
-    \texttt{b)} & \texttt{INTERSECT} & 3 MC candidats à Nancy \textbf{et} Paris (Dupont, Laurent, Martin) \\
-    \texttt{c)} & Jointure \texttt{est\_auteur} & 3 publications 2018 de M. Georges Dupont (2021 exclue) \\
-    \texttt{d)} & \texttt{v\_composition\_cse} (mandat actif) & 54 lignes : 24 titulaires + suppléants à Nancy et Grenoble \\
-    \texttt{e)} & \texttt{INTERSECT} (mandat actif) & 4 membres simultanés Grenoble/Nancy (Bernard, Durand, Rousseau, Smaili) \\
-    \texttt{f)} & \texttt{v\_classements\_publics} & 2 classés Nancy 2018 (Idrissi \#1 MC, Roux \#1 PR) \\
-    \texttt{g)} & Fenêtre 5 ans glissants & 13 classés Nancy (2022--2026), dont cascade refus/acceptation 2022 \\
-    \bottomrule
-  \end{tabular}
-  \vspace{0.25cm}
-  \begin{exampleblock}{Validation reproductible (\texttt{run\_all\_pg14.sh})}
-    \textbf{21 / 21 tests automatisés réussis} (sans faux positif, instance isolée \texttt{mktemp -d}, 5 connexions authentifiées distinctes).
-  \end{exampleblock}
+% ======================================================================
+% SLIDE 12 — POSTGRESQL
+% ======================================================================
+\begin{frame}[fragile]{Implémentation PostgreSQL 14 : contraintes, triggers et droits}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \scriptsize
+      \textbf{Trois niveaux de protection (\codesm{01\_creation.sql}, \codesm{02\_contraintes.sql}) :}
+      \begin{enumerate}
+        \item \textbf{Déclaratif :} clés primaires/étrangères composites (\codesm{supplee}), \codesm{CHECK} (durée 4 ans, ATER, rang 1--5), index d'unicité partielle (1 grade actif, 1 rôle par bureau).
+        \item \textbf{Déclencheurs PL/pgSQL :} parité 12/12, formation restreinte PR, 3 réunions chronologiques, double avis négatif, conservation 12 ans sur 8 tables.
+        \item \textbf{Confidentialité :} \codesm{REVOKE ALL FROM PUBLIC}, table \codesm{compte\_utilisateur} (DBA seul), vues \codesm{SECURITY BARRIER} filtrées sur \codesm{session\_user}.
+      \end{enumerate}
+      \vspace{0.1cm}
+      \begin{exampleblock}{Validation automatisée (\texttt{run\_all\_pg14.sh})}
+        \scriptsize
+        \textbf{21 / 21 tests réussis} (18 métier + 3 sécurité sur 5 comptes \codesm{psql -U}, usurpation rejetée).
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+\begin{lstlisting}[style=sqlmini]
+-- Formation restreinte PR (fn_verif_rapport)
+IF v_type_poste = 'PR' AND v_college_rap <> 'PR_DR' THEN
+    RAISE EXCEPTION 'Formation restreinte PR.';
+END IF;
+
+-- Elimination sur double avis negatif
+IF v_nb_total = 2 AND v_nb_negatif = 2 THEN
+    UPDATE candidature SET admis_audition = FALSE
+     WHERE id_candidature = NEW.id_candidature;
+END IF;
+
+-- Confidentialite par compte connecte (session_user)
+CREATE VIEW v_mes_rapports_candidat
+  WITH (security_barrier = true) AS
+SELECT po.reference_poste, r.conclusion, r.commentaire
+FROM rapport r
+JOIN candidature ca       ON ca.id_candidature = r.id_candidature
+JOIN poste po             ON po.id_poste       = ca.id_poste
+JOIN compte_utilisateur u ON u.id_personne     = ca.id_personne
+WHERE u.nom_compte_pg = session_user;
+
+REVOKE ALL ON ALL TABLES IN SCHEMA cse FROM PUBLIC;
+GRANT SELECT ON v_mes_rapports_candidat TO role_candidat;
+GRANT SELECT ON v_mes_votes_president   TO role_president_cse;
+\end{lstlisting}
+    \end{column}
+  \end{columns}
 \end{frame}
 
-\selectlanguage{english}
-\begin{frame}{Conclusion \& Questions}
-  \begin{itemize}
-    \item \textbf{Part I (B-Tree, English):} all 9 \texttt{BArbre} methods and CSV loader completed and verified by \textbf{10/10 automated tests}; 39\,192 records (35\,007 keys) indexed in 0.237\,s ($h=9$, 17\,500 pages, 0 invariant errors, \textbf{2.46\,$\mu$s} lookup = \textbf{$\approx 678\times$ faster} than sequential scan).
-    \item \textbf{Part II (CSE Database, French):} fully modeled (16 entities, 26 associations, 22 business relations + 1 security table), deployed in PostgreSQL~14.17, verified by \textbf{21/21 automated tests} (real \texttt{session\_user} anti-spoofing) and all \textbf{7 SQL queries}.
-  \end{itemize}
-  \vfill
+% ======================================================================
+% SLIDE 13 — REQUÊTES ET RÉSULTATS
+% ======================================================================
+\begin{frame}{Les sept requêtes SQL et leurs résultats (données fictives)}
+  \scriptsize
+  Exécutées sous PostgreSQL~14.17 (\codesm{04\_requetes.sql}) sur un jeu d'essai fictif cohérent (59 personnes, 5 mandats complets, 2018--2026) :
+  \vspace{0.14cm}
+  \begin{center}
+  \begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{8.4cm}@{}}
+    \toprule
+    \textbf{Req.} & \textbf{Mécanisme SQL clé} & \textbf{Résultat obtenu sur les données fictives} \\
+    \midrule
+    \texttt{a)} & \codesm{fn\_corps\_a\_date} + \codesm{STRING\_AGG} & 5 MC candidats à Nancy (Benali, Dupont, Laurent, Martin, Roux) \\
+    \texttt{b)} & \codesm{INTERSECT} & 3 MC candidats à Nancy \textbf{et} à Paris (Dupont, Laurent, Martin) \\
+    \texttt{c)} & Jointure \codesm{est\_auteur} & 3 publications 2018 de M. Georges Dupont (article 2021 exclu) \\
+    \texttt{d)} & \codesm{v\_composition\_cse} (mandat actif) & \textbf{54 lignes} : Grenoble (24 tit. + 2 supp.) et Nancy (24 tit. + 4 supp.) \\
+    \texttt{e)} & \codesm{INTERSECT} (mandat actif) & 4 membres simultanés Grenoble/Nancy (Bernard, Durand, Rousseau, Smaili) \\
+    \texttt{f)} & \codesm{v\_classements\_publics} & 2 classés à Nancy en 2018 (Idrissi \#1 MC, Roux \#1 PR ; sans votes) \\
+    \texttt{g)} & Fenêtre glissante 5 ans & 13 classés à Nancy (2022--2026), dont affectation en cascade sur \codesm{NCY-2022-PR-01} après refus du rang 1 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.08cm}
+  {\centering\footnotesize\color{idmcgris}L'intégralité des 54 lignes de la requête \textit{d)} figure en Annexe~B du rapport et dans \codesm{resultats\_requetes.txt}.\par}
+\end{frame}
+
+% ======================================================================
+% SLIDE 14 — CONCLUSION
+% ======================================================================
+\section{Conclusion}
+\begin{frame}{Conclusion, limites et perspectives}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \card{Ce qui a été réalisé et vérifié}{%
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{Partie I (B-arbre Python) :} indexation fiable du fichier réel de La Poste, doublons gérés sans perte, 10/10 tests validés, écart mesuré face au parcours séquentiel et analyse critique RAM vs disque.
+          \item \textbf{Partie II (Base CSE PostgreSQL 14) :} modèle E/A et schéma relationnel normalisé (18 BCNF, 3 dérivés contrôlés, 1 en 3FN), déclencheurs métier, cloisonnement \codesm{session\_user}, 21/21 tests et 7 requêtes validés.
+        \end{itemize}
+      }
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \card{Limites actuelles et pistes d'évolution}{%
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{B-arbre :} ajouter la suppression avec rééquilibrage/fusion, tester expérimentalement l'apport de \codesm{bisect} intra-page, et explorer un stockage paginé ou un chaînage des feuilles (B$^+$-arbre).
+          \item \textbf{Base CSE :} mener une étude de charge (\codesm{EXPLAIN ANALYZE}) sur grand volume, ajouter des index ciblés et une journalisation d'audit des consultations confidentielles.
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+
+  \vspace{0.55cm}
   \centering
-  {\Large \textbf{Thank you for your attention -- Ready for live demonstration and questions.}}
+  {\large\bfseries\color{idmcpetrolfonce} Merci de votre attention}\\[4pt]
+  {\small\color{idmcgris} Disponible pour répondre à vos questions.}
 \end{frame}
 
 \end{document}

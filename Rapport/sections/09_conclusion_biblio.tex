@@ -19,12 +19,12 @@ Le projet a permis d'appliquer concrètement trois ensembles de méthodes :
 \subsection*{Limites actuelles et pistes d'amélioration}
 Plusieurs points restent hors du périmètre actuel et ouvrent des prolongements clairs :
 \begin{itemize}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}
-  \item \textbf{B-arbre Python :} le programme couvre recherche et insertion en RAM, sans suppression avec rééquilibrage ni persistance disque. Une recherche dichotomique intra-page (\code{bisect}) améliorerait les temps aux ordres élevés, et un chaînage des feuilles (B$^+$-arbre) accélérerait les recherches par intervalle.
+  \item \textbf{B-arbre Python :} le programme couvre recherche et insertion en RAM, sans suppression avec rééquilibrage ni persistance disque. Une recherche dichotomique intra-page (\code{bisect}) constitue une piste d'amélioration à vérifier expérimentalement aux ordres élevés, et un chaînage des feuilles (B$^+$-arbre) faciliterait les recherches par intervalle.
   \item \textbf{Base PostgreSQL :} la validation porte sur un jeu d'essai fictif sans benchmark de charge (\code{EXPLAIN ANALYZE}) ni interface web. Des index ciblés sur les clés étrangères les plus jointes et un journal d'audit des consultations confidentielles renforceraient un déploiement réel.
 \end{itemize}
 
 \subsection*{Cadre de réalisation et transparence}
-Ce travail a été mené individuellement : analyse du cahier des charges, modélisation, vérification ligne par ligne du code Python et SQL, et exécution locale de tous les tests, benchmarks et requêtes. Un assistant IA a été sollicité en appui pour organiser la démarche, relire les contraintes et les textes, mettre en forme le document LaTeX et automatiser le contrôle visuel ; chaque élément retenu a été relu, testé et validé localement.
+Ce travail a été mené individuellement. L'étudiant a piloté l'analyse du sujet, validé les choix de modélisation, relu les programmes Python et scripts SQL, et exécuté localement l'ensemble des tests, benchmarks et requêtes. Un assistant IA a été utilisé en appui pour la structuration, l'aide à la rédaction et à la révision du rapport LaTeX, l'accompagnement sur le code et les scripts de test, ainsi que l'automatisation du contrôle visuel ; chaque livrable a été vérifié et exécuté localement avant intégration.
 
 \section*{Bibliographie}
 \addcontentsline{toc}{section}{Bibliographie}

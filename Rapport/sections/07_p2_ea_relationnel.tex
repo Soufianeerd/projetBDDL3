@@ -181,7 +181,7 @@ Une \textit{dépendance fonctionnelle} (DF), notée $X \to Y$, indique qu'une m�
   \item en \textit{1FN}, chaque attribut contient une valeur atomique (les co-auteurs, grades successifs et réunions sont placés dans des relations séparées) ;
   \item en \textit{2FN}, tout attribut non clé dépend de l'ensemble de la clé primaire dans les tables à clé composite ;
   \item en \textit{3FN}, aucun attribut non clé ne dépend transitivement de la clé via un autre attribut non clé ;
-  \item en \textit{BCNF} (forme normale de Boyce-Codd), le déterminant de toute DF non triviale est une clé candidate.
+  \item en \textit{BCNF} (forme normale de Boyce-Codd), tout déterminant d'une dépendance fonctionnelle non triviale doit être une \textit{superclé} (c'est-à-dire contenir une clé candidate).
 \end{itemize}
 Sur nos 22 relations, 18 satisfont la BCNF, 3 conservent un attribut temporel calculable verrouillé par contrainte SQL, et \code{TourVote} reste en 3FN (tableau~\ref{tab:df-fn}).
 
@@ -194,7 +194,7 @@ Sur nos 22 relations, 18 satisfont la BCNF, 3 conservent un attribut temporel ca
     \toprule
     \textbf{Relation} & \textbf{DF non triviales principales et analyse} & \textbf{FN} & \textbf{Justification} \\
     \midrule
-    \code{Personne} & \code{IdPersonne} $\to$ \code{Nom}, \code{Prenom}, \code{Email}, \texttt{\#IdUniversite} ; \code{Email} $\to$ \code{IdPersonne} (2 clés candidates). & BCNF & Tout déterminant est clé candidate ; grade sorti dans \code{HistoriqueGrade}. \\
+    \code{Personne} & \code{IdPersonne} $\to$ \code{Nom}, \code{Prenom}, \code{Email}, \texttt{\#IdUniversite} ; \code{Email} $\to$ \code{IdPersonne} (2 clés candidates). & BCNF & Tout déterminant de DF non triviale est une superclé ; grade sorti dans \code{HistoriqueGrade}. \\
     \code{Siege} & (\texttt{\#IdMandat}, \texttt{\#IdPersonne}) $\to$ \code{StatutMembre}, \code{College}, \code{RoleBureau}. Aucune DF partielle. & BCNF & 2FN et BCNF vérifiées : statut et rôle dépendent du couple entier. \\
     \code{Supplee} & (\texttt{\#IdMandat}, \texttt{\#IdTitulaire}) $\to$ \texttt{\#IdSuppleant} et (\texttt{\#IdMandat}, \texttt{\#IdSuppleant}) $\to$ \texttt{\#IdTitulaire}. & BCNF & Bijection par mandat ; les deux couples sont clés candidates. \\
     \code{Poste} & \code{IdPoste} $\to$ \code{ReferencePoste}, \code{TypePoste}, \ldots, \texttt{\#IdMandat} ; \code{ReferencePoste} $\to$ \code{IdPoste}. & BCNF & L'absence de \texttt{\#IdCSE} évite la DF transitive \code{IdPoste} $\to$ \texttt{\#IdMandat} $\to$ \texttt{\#IdCSE}. \\

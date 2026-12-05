@@ -83,4 +83,17 @@
   - Fichiers temporaires LaTeX `.nav` et `.snm` retirés du suivi Git (`git rm --cached`) et exclus par `.gitignore`.
   - `README.md`, `PLAN.md`, `TESTS.md` et `AVANCEMENT.md` synchronisés à **100 %**.
 
-**État global : PROJET CLÔTURÉ ET VÉRIFIÉ À 100 % (Partie I : 10/10 tests Python ; Partie II : 21/21 tests PostgreSQL 14 ; Rapport 30 p. et Soutenance 14 slides compilés et inspectés).**
+## Séance 7 — Refonte éditoriale du rapport, audit global de cohérence et reconstruction de la soutenance (05/12/2026)
+- **Rapport LaTeX finalisé (`Rapport/main.pdf`, 25 pages, 0 erreur / 0 warning / 0 débordement)** :
+  - Mise en page compacte `article`, logos originaux IDMC et Université de Lorraine sur fond blanc, palette bleu pétrole `#005C64`, 6 schémas TikZ B-arbre, 2 vues E/A partielles, schéma E/A complet régénéré et présenté directement en paysage (`pdflscape`), 4 extraits PostgreSQL authentiques (`01_creation.sql`, `02_contraintes.sql`) et Annexe B contenant l'intégralité des 54 lignes de la requête `d)` (données fictives).
+  - Relecture intégrale des 9 sections : suppression totale des références pédagogiques au cours dans le corps du texte (sources académiques conservées en bibliographie), définitions posées avant usage, style naturel et sobre.
+  - Corrections de cohérence ciblées : définition rigoureuse de la BCNF (**tout déterminant d'une DF non triviale doit être une superclé**), distinction explicite entre taux mesuré (50,01 % sur CSV trié) et rappel théorique de la littérature (~69 % non mesuré ici), présentation de `bisect` comme hypothèse à vérifier, distinction RAM vs avantages théoriques sur disque, précision exacte sur la contribution personnelle et l'assistance IA, en-tête exact `Libellé_d_acheminement` vérifié sur le CSV.
+- **Audit global de cohérence vérifié sur preuves** :
+  - Réexécution live des 10/10 tests Python (`test_btree_etape1.py` + `test_btree_complet.py`) et contrôle programmatique du CSV (`1 555 485` octets, `39 192` lignes, `35 007` clés INSEE, `2 298` communes multi-lignes, Nancy/Metz/`14371`).
+  - Vérification croisée des sorties PostgreSQL 14.17 (`inventaire_tables.txt` : 23 tables physiques ; `resultats_requetes.txt` : 7 requêtes ; `resultats_tests.txt` : 21/21 tests).
+- **Soutenance entièrement reconstruite (`Soutenance/presentation.pdf`, 14 diapositives 16:9)** :
+  - Identité visuelle harmonisée avec le rapport (logos IDMC/UL, `#005C64` sur fond blanc, zéro référence aux slides/PDF du cours, zéro annonce de vidéo non demandée), réutilisant les vrais schémas TikZ, extraits Python/SQL, graphiques de benchmarks et `schema_ea.pdf`.
+  - Script oral bilingue complet (`Soutenance/SCRIPT_ORAL_COMPLET.md`) aligné sur les 14 diapositives pour une durée cible de **17 min 30** (version anglaise accessible + traduction française + 12 questions probables du jury avec réponses expliquées).
+  - Contrôle visuel complet par planches-contact dans `Rapport/.verification/` et `Soutenance/.verification/` (dossiers exclus par `.gitignore`).
+
+**État global : PROJET COHÉRENT, VÉRIFIÉ ET LIVRÉ (Partie I : 10/10 tests Python ; Partie II : 21/21 tests PostgreSQL 14 ; Rapport 25 p. ; Soutenance 14 slides 16:9 + script oral EN/FR 17 min 30).**

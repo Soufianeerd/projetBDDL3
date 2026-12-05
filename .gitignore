@@ -17,3 +17,4 @@ Documentation/
 *.pem
 pgdata/
 Rapport/.verification/
+Soutenance/.verification/
