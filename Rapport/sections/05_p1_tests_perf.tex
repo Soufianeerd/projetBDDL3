@@ -1,38 +1,38 @@
 \needspace{10\baselineskip}
-\section{Tests, résultats et analyse des performances}
+\section{Testing, Results, and Performance Analysis}
 
-\subsection{Validation par tests unitaires (10 / 10 réussis)}
-Deux suites de tests automatisés reposant sur \code{unittest} ont été exécutées sous Python~3.15.2 (macOS, \code{arm64}). Elles contrôlent d'abord les opérations de base sur de petits exemples, puis les divisions en cascade, les doublons et le chargement intégral du fichier CSV. Les 10 tests passent sans erreur (tableau~3).
+\subsection{Automated Unit Testing (10 / 10 Passed)}
+Two automated test suites built with Python's \code{unittest} framework were executed under Python~3.15.2 (macOS, \code{arm64}). They first validate core operations on small examples, then test cascading splits, multi-level duplicate keys, and full loading of the CSV dataset. All 10 tests pass with zero errors (Table~3).
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
   \footnotesize
-  \captionof{table}{Synthèse des 10 tests unitaires exécutés sous Python~3.15.2 (\code{unittest}).}
+  \captionof{table}{Summary of the 10 automated unit tests executed under Python~3.15.2 (\code{unittest}).}
   \begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}Xc@{}}
     \toprule
-    \textbf{Suite} & \textbf{Test} & \textbf{Scénario vérifié} & \textbf{Résultat} \\
+    \textbf{Suite} & \textbf{Test} & \textbf{Verified scenario} & \textbf{Result} \\
     \midrule
-    Noyau & Test 01 & Arbre vide : recherche sur clé absente (\code{None}) & OK \\
-    Noyau & Test 02 & Première insertion et recherche immédiate & OK \\
-    Noyau & Test 03 & Insertions dans une page non pleine (ordre maintenu) & OK \\
-    Noyau & Test 04 & Premier débordement et division de la racine & OK \\
-    Noyau & Test 05 & Insertions successives (\code{O}, \code{S}, \code{W}) : division feuille puis racine & OK \\
-    Noyau & Test 06 & Clé dupliquée (\code{54395}) : cumul des enregistrements & OK \\
+    Core & Test 01 & Empty tree: lookup of a missing key (\code{None}) & OK \\
+    Core & Test 02 & First insertion and immediate search & OK \\
+    Core & Test 03 & Insertions into a non-full page (order preserved) & OK \\
+    Core & Test 04 & First overflow and root split & OK \\
+    Core & Test 05 & Sequential insertions (\code{O}, \code{S}, \code{W}): leaf split then root split & OK \\
+    Core & Test 06 & Duplicate key (\code{54395}): accumulation of records & OK \\
     \midrule
-    Complet & Test 01 & Hauteur, comptage des pages et affichage sur arbre vide & OK \\
-    Complet & Test 02 & 500 clés mélangées : divisions en cascade ($h \ge 3$), invariants & OK \\
-    Complet & Test 03 & Clés dupliquées réparties sur un arbre multi-niveaux & OK \\
-    Complet & Test 04 & Chargement des 39\,192 lignes CSV, invariants, contrôle sur 500 lignes & OK \\
+    Full & Test 01 & Height, page count, and display on an empty tree & OK \\
+    Full & Test 02 & 500 shuffled keys: cascading splits ($h \ge 3$) and invariants & OK \\
+    Full & Test 03 & Duplicate keys distributed across a multi-level tree & OK \\
+    Full & Test 04 & Full 39,192-row CSV load, invariants, 500-row random cross-check & OK \\
     \midrule
-    \multicolumn{3}{@{}l}{\textbf{Bilan : 10 / 10 tests réussis} (noyau : 0,001\,s ; suite complète : 0,358\,s)} & \textbf{OK} \\
+    \multicolumn{3}{@{}l}{\textbf{Summary: 10 / 10 tests passed} (core suite: 0.001\,s; full suite: 0.343--0.358\,s)} & \textbf{OK} \\
     \bottomrule
   \end{tabularx}
 \end{minipage}
 \end{center}
 
-\subsection{Démonstration sur exemple réduit et sur le jeu de données complet}
-Avant d'indexer le fichier complet, le script \code{Partie-1-B-Arbre/demo.py} trace trois insertions successives (\code{O}, \code{S}, puis \code{W}) sur un petit arbre de lettres d'ordre $n = 2$. Ce scénario illustre les trois cas possibles : insertion directe dans une feuille libre (\code{O}), division d'une feuille avec promotion de \code{R} (\code{S}), puis division en cascade jusqu'à la racine (\code{W}, figure~\ref{fig:arbre-osw}). Le script charge ensuite le fichier des codes postaux et vérifie les recherches sur Nancy (\code{54395}), Metz (\code{57463}) et une clé inexistante (\code{99999}).
+\subsection{Step-by-Step Trace and Full Dataset Demonstration}
+Before indexing the full CSV file, \code{Partie-1-B-Arbre/demo.py} traces three successive insertions (\code{O}, \code{S}, and \code{W}) on a small letter B-tree of order $n = 2$. This scenario exercises all three insertion paths: direct insertion into a non-full leaf (\code{O}), leaf overflow and split with promotion of median key \code{R} (\code{S}), and cascading split up to the root (\code{W}, Figure~\ref{fig:arbre-osw}). The script then loads the complete postal-code dataset and demonstrates lookups for Nancy (\code{54395}), Metz (\code{57463}), and a missing key (\code{99999}).
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -66,64 +66,64 @@ Avant d'indexer le fichier complet, le script \code{Partie-1-B-Arbre/demo.py} tr
     \draw[edge] (i2.south) -- (f5.north);
     \draw[edge] (i2.south east) -- (f6.north);
 
-    \node[left=8pt of f1, font=\sffamily\tiny, text=idmcgris] {Niv. 2};
-    \node[font=\sffamily\tiny, text=idmcgris] at (-6.95, 1.15) {Niv. 1};
-    \node[font=\sffamily\tiny, text=idmcgris] at (-6.95, 2.3)  {Niv. 0};
+    \node[left=8pt of f1, font=\sffamily\tiny, text=idmcgris] {Level 2};
+    \node[font=\sffamily\tiny, text=idmcgris] at (-6.95, 1.15) {Level 1};
+    \node[font=\sffamily\tiny, text=idmcgris] at (-6.95, 2.3)  {Level 0};
   \end{tikzpicture}
-  \captionof{figure}{Arbre réel obtenu par \code{demo.py} après insertions successives de \code{O}, \code{S} et \code{W} ($n = 2$, hauteur $h = 3$, 9 pages, 0 erreur d'invariant).}
+  \captionof{figure}{Actual B-tree produced by \code{demo.py} after inserting \code{O}, \code{S}, and \code{W} ($n = 2$, height $h = 3$, 9 pages, 0 invariant errors).}
   \label{fig:arbre-osw}
 \end{minipage}
 \end{center}
 
 \begin{center}
 \begin{minipage}{\linewidth}
-\begin{lstlisting}[style=outputstyle,caption={Extrait de l'exécution réelle de \texttt{demo.py}.}]
--- Apres ajout de 'O' (feuille non pleine) --
-Niveau 0 : ['G', 'M', 'U']
-Niveau 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
--- Apres ajout de 'S' (division de feuille, la mediane R remonte) --
-Niveau 0 : ['G', 'M', 'R', 'U']
-Niveau 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'X', 'Y', 'Z']
--- Apres ajout de 'W' (division de la racine, nouvelle racine [R]) --
-Niveau 0 : ['R']
-Niveau 1 : ['G', 'M'] | ['U', 'X']
-Niveau 2 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'W'] | ['Y', 'Z']
-Proprietes valides : True (erreurs=0) | Hauteur=3 | Pages=9
+\begin{lstlisting}[style=outputstyle,caption={Excerpt from the actual execution of \texttt{demo.py}.}]
+-- After inserting 'O' (insertion into a non-full leaf) --
+Level 0 : ['G', 'M', 'U']
+Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
+-- After inserting 'S' (leaf overflow -> split, median key 'R' promoted to parent) --
+Level 0 : ['G', 'M', 'R', 'U']
+Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'X', 'Y', 'Z']
+-- After inserting 'W' (cascading split -> root split, new root ['R']) --
+Level 0 : ['R']
+Level 1 : ['G', 'M'] | ['U', 'X']
+Level 2 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'W'] | ['Y', 'Z']
+Structural invariants valid: True (errors=0) | Height=3 | Pages=9
 
-=== Chargement complet de codes_postaux_france.csv (n = 2) ===
-Enregistrements inseres  : 39192   | Cles INSEE distinctes : 35007
-Temps de chargement      : 0.2370 s | Hauteur : 9 | Pages : 17500 | Invariants : True (0 erreur)
-rechercher('54395') [Nancy] -> 2 enregistrement(s) : NANCY, CP=['54000', '54100']
-rechercher('57463') [Metz]  -> 3 enregistrement(s) : METZ, CP=['57000', '57050', '57070']
-rechercher('99999') [Inexistante] -> None (introuvable)
+=== Loading the complete public dataset (codes_postaux_france.csv, n = 2) ===
+Records inserted         : 39192   | Distinct INSEE keys : 35007
+Loading time             : 0.2398 s | Height : 9 | Pages : 17500 | Invariants : True (errors=0)
+rechercher('54395') [Nancy] -> 2 record(s): NANCY, postal codes=['54000', '54100']
+rechercher('57463') [Metz]  -> 3 record(s): METZ, postal codes=['57000', '57050', '57070']
+rechercher('99999') [Missing key] -> None (not found)
 \end{lstlisting}
 \end{minipage}
 \end{center}
 
 \needspace{18\baselineskip}
-\subsection{Mesures de performances}
-Le script \code{Partie-1-B-Arbre/benchmark.py} a évalué le programme en mémoire vive sur la même machine de test (Python~3.15.2, macOS \code{arm64}). Deux séries de mesures ont été relevées : la montée en charge à ordre fixe ($n = 2$), puis l'effet de l'ordre $n \in \{2, 4, 8, 16, 32\}$ sur la hauteur, le \textit{taux de remplissage} (proportion de clés stockées par rapport à la capacité maximale des pages allouées), le temps d'insertion et le temps moyen de recherche.
+\subsection{Performance Measurements}
+The script \code{Partie-1-B-Arbre/benchmark.py} evaluated the implementation in main memory (RAM) on the same test machine (Python~3.15.2, macOS \code{arm64}). Two experiments were run: scaling behavior at fixed order ($n = 2$), and the impact of order $n \in \{2, 4, 8, 16, 32\}$ on tree height, \textit{fill factor} (ratio of stored keys to total maximum key capacity across all allocated pages), insertion time, and average search time.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
   \footnotesize
-  \captionof{table}{Montée en charge du B-arbre à l'ordre $n = 2$ (au plus $4$ clés par page).}
+  \captionof{table}{B-tree scaling at order $n = 2$ (at most $4$ keys per page).}
   \begin{tabular}{@{}rrrrrrc@{}}
     \toprule
-    \textbf{Enreg.} & \textbf{Clés distinctes} & \textbf{Hauteur $h$} & \textbf{Pages} & \textbf{Remplissage} & \textbf{Insertion (s)} & \textbf{Valide} \\
+    \textbf{Records} & \textbf{Distinct keys} & \textbf{Height $h$} & \textbf{Pages} & \textbf{Fill factor} & \textbf{Insertion (s)} & \textbf{Valid} \\
     \midrule
-    1\,000 & 911 & 6 & 453 & 50,28\,\% & 0,0048 & Oui \\
-    5\,000 & 4\,513 & 8 & 2\,254 & 50,06\,\% & 0,0279 & Oui \\
-    10\,000 & 8\,921 & 8 & 4\,458 & 50,03\,\% & 0,0556 & Oui \\
-    20\,000 & 17\,822 & 9 & 8\,909 & 50,01\,\% & 0,1146 & Oui \\
-    \textbf{39\,192} & \textbf{35\,007} & \textbf{9} & \textbf{17\,500} & \textbf{50,01\,\%} & \textbf{0,2722} & \textbf{Oui} \\
+    1,000 & 911 & 6 & 453 & 50.28\% & 0.0048 & Yes \\
+    5,000 & 4,513 & 8 & 2,254 & 50.06\% & 0.0279 & Yes \\
+    10,000 & 8,921 & 8 & 4,458 & 50.03\% & 0.0556 & Yes \\
+    20,000 & 17,822 & 9 & 8,909 & 50.01\% & 0.1146 & Yes \\
+    \textbf{39,192} & \textbf{35,007} & \textbf{9} & \textbf{17,500} & \textbf{50.01\%} & \textbf{0.2722} & \textbf{Yes} \\
     \bottomrule
   \end{tabular}
   \vspace{2pt}
 
   \includegraphics[width=0.66\linewidth]{figures/perf_scaling.pdf}
-  \captionof{figure}{Évolution du temps d'insertion et de la hauteur du B-arbre selon le volume ($n = 2$).}
+  \captionof{figure}{Insertion time and B-tree height as a function of dataset size ($n = 2$).}
 \end{minipage}
 \end{center}
 
@@ -132,32 +132,32 @@ Le script \code{Partie-1-B-Arbre/benchmark.py} a évalué le programme en mémoi
   \centering
   \footnotesize
   \setlength{\tabcolsep}{5pt}
-  \captionof{table}{Impact de l'ordre $n$ sur le jeu complet (temps de recherche moyenné sur 2\,000 clés existantes et 2\,000 clés absentes $\times$ 5 répétitions).}
+  \captionof{table}{Impact of order $n$ on the complete dataset (search time averaged over 2,000 existing and 2,000 missing keys $\times$ 5 runs).}
   \begin{tabular}{@{}rrrrrrrr@{}}
     \toprule
-    \textbf{$n$} & \textbf{$2n$} & \textbf{Hauteur $h$} & \textbf{Pages} & \textbf{Rempl.} & \textbf{Insertion (s)} & \textbf{Trouvée ($\mu$s)} & \textbf{Absente ($\mu$s)} \\
+    \textbf{$n$} & \textbf{$2n$} & \textbf{Height $h$} & \textbf{Pages} & \textbf{Fill} & \textbf{Insertion (s)} & \textbf{Found ($\mu$s)} & \textbf{Missing ($\mu$s)} \\
     \midrule
-    2 & 4 & 9 & 17\,500 & 50,01\,\% & 0,2370 & 2,46 & 2,68 \\
-    4 & 8 & 7 & 8\,751 & 50,00\,\% & 0,2844 & 2,28 & 2,84 \\
-    8 & 16 & 5 & 4\,375 & 50,01\,\% & 0,2518 & 2,33 & 3,76 \\
-    16 & 32 & 4 & 2\,188 & 50,00\,\% & 0,3005 & 2,82 & 4,74 \\
-    32 & 64 & 3 & 1\,093 & 50,04\,\% & 0,4350 & 4,10 & 8,96 \\
+    2 & 4 & 9 & 17,500 & 50.01\% & 0.2370 & 2.46 & 2.68 \\
+    4 & 8 & 7 & 8,751 & 50.00\% & 0.2844 & 2.28 & 2.84 \\
+    8 & 16 & 5 & 4,375 & 50.01\% & 0.2518 & 2.33 & 3.76 \\
+    16 & 32 & 4 & 2,188 & 50.00\% & 0.3005 & 2.82 & 4.74 \\
+    32 & 64 & 3 & 1,093 & 50.04\% & 0.4350 & 4.10 & 8.96 \\
     \midrule
-    \multicolumn{6}{@{}l}{\textbf{Référence : balayage séquentiel linéaire (moyenne sur 200 clés)}} & \multicolumn{2}{r@{}}{\textbf{1\,668,57\,$\mu$s}} \\
+    \multicolumn{6}{@{}l}{\textbf{Baseline: linear sequential scan (mean over 200 keys)}} & \multicolumn{2}{r@{}}{\textbf{1,668.57\,$\mu$s}} \\
     \bottomrule
   \end{tabular}
   \vspace{2pt}
 
   \includegraphics[width=0.66\linewidth]{figures/perf_orders.pdf}
-  \captionof{figure}{Comparaison du temps moyen de recherche, de la hauteur et du nombre de pages selon l'ordre $n$.}
+  \captionof{figure}{Comparison of average search time, height, and page count across B-tree orders $n$.}
 \end{minipage}
 \end{center}
 
-\subsection{Interprétation nuancée : résultats mesurés et propriétés théoriques}
-Les mesures permettent de séparer ce qui dépend de notre exécution en mémoire vive de ce qui relève des propriétés générales d'un B-arbre :
+\subsection{Critical Interpretation: Experimental Results vs.\ Theoretical Properties}
+These measurements make it essential to distinguish observations specific to our in-memory Python prototype from general theoretical properties of B-trees:
 \begin{enumerate}
-  \item \textbf{Croissance logarithmique de la hauteur :} lorsque le volume passe de 1\,000 à 39\,192 lignes (soit un facteur proche de 39), la hauteur à $n = 2$ n'augmente que de 6 à 9 niveaux. Ce résultat rejoint la borne supérieure calculée précédemment ($h \le 9$).
-  \item \textbf{Effet du tri initial du fichier CSV :} le taux de remplissage mesuré reste voisin de 50,01\,\% pour tous les ordres testés. Ce résultat est lié au fait que le fichier de La Poste est déjà trié par code INSEE croissant (\code{01001} à \code{98833}). Chaque insertion atteint la feuille la plus à droite ; lors d'une division, la moitié gauche reste figée à $n$ clés (la moitié de $2n$), ce qui pousse la hauteur vers sa borne haute. À titre de rappel théorique — non mesuré expérimentalement dans ce projet —, la littérature sur les B-arbres montre qu'un ordre d'insertion aléatoire conduit en moyenne à un remplissage proche de 69\,\% ($\approx \ln 2$) et à une hauteur plus faible.
-  \item \textbf{Comparaison avec un parcours séquentiel :} dans notre environnement Python en mémoire vive, une recherche dans le B-arbre prend en moyenne 2,46\,$\mu$s à $n = 2$ (et 2,28\,$\mu$s à $n = 4$), contre 1\,668,57\,$\mu$s pour un balayage linéaire de la liste. Le gain observé atteint donc environ 678 fois à $n = 2$ (732 fois à $n = 4$). Ce facteur exact dépend du langage, de la machine et de la taille du fichier, mais il illustre l'écart entre une complexité $O(\log_{n+1} K)$ et un coût linéaire $O(N)$.
-  \item \textbf{Performances mesurées en mémoire vive et avantage théorique sur disque :} entre $n = 2$ et $n = 32$, la hauteur descend de 9 à 3 niveaux et le nombre de pages est divisé par 16 (de 17\,500 à 1\,093). Dans un SGBD stockant ses pages sur disque, un ordre élevé réduit en théorie fortement le nombre d'entrées-sorties disque — un bénéfice théorique non mesuré ici, car notre programme s'exécute entièrement en mémoire vive (RAM). En mémoire vive Python, où chaque page est parcourue par une boucle linéaire, des pages plus larges augmentent le nombre de comparaisons locales : le meilleur temps mesuré apparaît à $n = 4$ (2,28\,$\mu$s), puis remonte à $n = 32$ (4,10\,$\mu$s pour une clé présente, 8,96\,$\mu$s pour une clé absente). L'utilisation d'une recherche dichotomique intra-page (module \code{bisect}) constitue une hypothèse d'amélioration à vérifier expérimentalement, son gain réel dépendant du surcoût d'appel face au balayage de petites listes.
+  \item \textbf{Logarithmic height growth:} as the dataset grows from 1,000 to 39,192 records (nearly a $39\times$ increase), tree height at $n = 2$ increases only from 6 to 9 levels, matching the theoretical upper bound ($h \le 9$).
+  \item \textbf{Effect of native CSV sorting:} the measured fill factor remains close to 50.01\% across all tested orders. This happens because La Poste's CSV file is already sorted by ascending INSEE code (\code{01001} to \code{98833}). Every new insertion hits the rightmost leaf; upon splitting, the left half remains permanently at minimum capacity ($n$ out of $2n$ keys), pushing height to its upper bound. As a theoretical point of reference—not measured experimentally in this project—the B-tree literature shows that random insertion order yields an average fill factor near 69\% ($\approx \ln 2$) and a lower height.
+  \item \textbf{Comparison with sequential scan:} in our in-memory Python environment, a B-tree lookup averages 2.46\,$\mu$s at $n = 2$ (2.28\,$\mu$s at $n = 4$), versus 1,668.57\,$\mu$s for a linear list scan—an observed speedup of roughly $678\times$ at $n = 2$ ($732\times$ at $n = 4$). While the exact ratio depends on Python, hardware, and dataset size, it clearly illustrates the gap between $O(\log_{n+1} K)$ and $O(N)$.
+  \item \textbf{In-memory measurements vs.\ theoretical disk I/O advantage:} increasing $n$ from 2 to 32 cuts tree height from 9 to 3 levels and reduces the page count by a factor of 16 (from 17,500 to 1,093). In a disk-based DBMS, larger orders theoretically yield a major reduction in disk I/O operations—a theoretical property not directly measured here because our implementation runs entirely in RAM. In Python RAM, scanning wider pages linearly increases local comparisons: lookup time reaches its minimum at $n = 4$ (2.28\,$\mu$s) and then rises at $n = 32$ (4.10\,$\mu$s for an existing key, 8.96\,$\mu$s for a missing key). Replacing the linear intra-page loop with binary search (\code{bisect}) remains an experimental hypothesis to test, as its net benefit depends on function-call overhead on small lists.
 \end{enumerate}

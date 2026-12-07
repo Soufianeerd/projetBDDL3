@@ -201,7 +201,7 @@ class BArbre:
         profondeur = 0
         while niveau:
             contenu = " | ".join(str(p.cles) for p in niveau)
-            lignes.append(f"Niveau {profondeur} : {contenu}")
+            lignes.append(f"Level {profondeur} : {contenu}")
             niveau = [enfant for p in niveau for enfant in p.enfants]
             profondeur += 1
         return "\n".join(lignes)

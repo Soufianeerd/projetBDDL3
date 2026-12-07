@@ -1,9 +1,9 @@
-"""Génère deux graphiques vectoriels TikZ/PDF à partir des mesures RÉELLES
-de `Partie-1-B-Arbre/results_benchmark.txt` (aucune donnée inventée).
+"""Generates two vector TikZ/PDF charts from the REAL measurements in
+`Partie-1-B-Arbre/results_benchmark.txt` (zero fabricated data).
 
-Sorties :
-- Rapport/figures/perf_scaling.pdf : Temps d'insertion & hauteur vs volume (n = 2)
-- Rapport/figures/perf_orders.pdf  : Temps de recherche & hauteur vs ordre n (39 192 lignes)
+Outputs:
+- Rapport/figures/perf_scaling.pdf : Insertion time & height vs dataset size (n = 2)
+- Rapport/figures/perf_orders.pdf  : Average search time & height vs order n (39,192 records)
 """
 
 from __future__ import annotations
@@ -24,13 +24,13 @@ def parse_results(text: str) -> tuple[list[dict], list[dict], float]:
     linear_us = 0.0
     section = 0
     for line in text.splitlines():
-        if "Montée en charge" in line:
+        if "Montée en charge" in line or "Scaling" in line:
             section = 1
             continue
-        if "Impact de l'ordre" in line:
+        if "Impact de l'ordre" in line or "Impact of order" in line:
             section = 2
             continue
-        if "Référence" in line:
+        if "Référence" in line or "Reference" in line:
             section = 0
             m = re.search(r":\s*([0-9]+(?:\.[0-9]+)?)", line)
             if m:
@@ -75,7 +75,7 @@ def compile_tikz(tex_code: str, out_pdf: Path) -> None:
             stderr=subprocess.STDOUT,
         )
         out_pdf.write_bytes((Path(tmp) / "chart.pdf").read_bytes())
-    print(f"[OK] Graphique genere : {out_pdf}")
+    print(f"[OK] Chart generated: {out_pdf}")
 
 
 def build_scaling_tex(scaling: list[dict]) -> str:
@@ -86,7 +86,6 @@ def build_scaling_tex(scaling: list[dict]) -> str:
 
     coords = []
     points = []
-    # Positions de labels sans chevauchement pour l'axe linéaire 0..40 000
     callouts = [
         (3.45, 1.22, "right"),
         (2.45, 2.15, "above"),
@@ -98,7 +97,7 @@ def build_scaling_tex(scaling: list[dict]) -> str:
         x = x0 + x_span * (d["enreg"] / max_e)
         y = y0 + y_span * (d["insert_s"] / max_t)
         coords.append(f"({x:.2f},{y:.2f})")
-        enreg_lbl = f"{d['enreg']:,}".replace(",", "\\,")
+        enreg_lbl = f"{d['enreg']:,}"
         lbl = f"{enreg_lbl}: {d['insert_s']:.3f}\\,s ($h={d['hauteur']}$)"
         cx, cy, anchor = callouts[idx] if idx < len(callouts) else (x, y + 0.35, "above")
         points.append(
@@ -120,7 +119,7 @@ def build_scaling_tex(scaling: list[dict]) -> str:
     xticks = []
     for e_val in [0, 10000, 20000, 30000, 40000]:
         xg = x0 + x_span * (e_val / max_e)
-        e_fmt = f"{e_val:,}".replace(",", "\\,")
+        e_fmt = f"{e_val:,}"
         xticks.append(
             f"  \\draw ({xg:.2f},{y0 - 0.08:.2f}) -- ({xg:.2f},{y0:.2f});\n"
             f"  \\node[below,font=\\scriptsize] at ({xg:.2f},{y0 - 0.10:.2f}) {{{e_fmt}}};\n"
@@ -139,10 +138,10 @@ def build_scaling_tex(scaling: list[dict]) -> str:
 \begin{{document}}
 \centering
 \begin{{tikzpicture}}[x=1cm,y=1cm,font=\sffamily\footnotesize]
-  \node[font=\sffamily\bfseries,text=idmcpetrol] at (6.0,6.65) {{Temps d'insertion et hauteur selon le volume ($n = 2$, max 4 cl\'es/page)}};
+  \node[font=\sffamily\bfseries,text=idmcpetrol] at (6.0,6.65) {{Insertion time and tree height by dataset size ($n = 2$, max 4 keys/page)}};
 {"".join(grid_lines)}{"".join(xticks)}  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0 + x_span + 0.45:.2f},{y0:.2f});
-  \node[font=\sffamily\footnotesize] at (6.0,0.35) {{Taille du jeu de donn\'ees (nombre d'enregistrements)}};
-  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{Temps (s)}};
+  \node[font=\sffamily\footnotesize] at (6.0,0.35) {{Dataset size (number of records)}};
+  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{Time (s)}};
   \draw[idmcpetrol,very thick] {poly};
 {"".join(points)}\end{{tikzpicture}}
 \end{{document}}
@@ -168,7 +167,7 @@ def build_orders_tex(orders: list[dict], linear_us: float) -> str:
         xc = 2.25 + idx * 2.15
         h_ok = y_span * (d["rech_ok"] / max_us)
         h_ko = y_span * (d["rech_ko"] / max_us)
-        pages_fmt = f"{d['pages']:,}".replace(",", "\\,")
+        pages_fmt = f"{d['pages']:,}"
         bars.append(
             f"  \\fill[idmcpetrol] ({xc - 0.44:.2f},{y0:.2f}) rectangle ({xc - 0.04:.2f},{y0 + h_ok:.2f});\n"
             f"  \\fill[orange!80!black] ({xc + 0.04:.2f},{y0:.2f}) rectangle ({xc + 0.44:.2f},{y0 + h_ko:.2f});\n"
@@ -177,10 +176,10 @@ def build_orders_tex(orders: list[dict], linear_us: float) -> str:
             f"  \\node[below,font=\\scriptsize,align=center] at ({xc:.2f},{y0 - 0.08:.2f}) {{$n={d['n']}$\\\\$h={d['hauteur']}$ ({pages_fmt}\\,p.)}};\n"
         )
     speedup = int(round(linear_us / orders[0]["rech_ok"])) if (linear_us > 0 and orders) else 0
-    lin_fmt = f"{linear_us:,.2f}".replace(",", "\\,")
+    lin_fmt = f"{linear_us:,.2f}"
     baseline_note = (
         f"  \\node[right,font=\\scriptsize,text=gray!45!black] at (1.65,4.45) "
-        f"{{Balayage s\\'equentiel lin\\'eaire : {lin_fmt}\\,$\\mu$s ($\\approx {speedup}\\times$ plus lent \\`a $n=2$)}};\n"
+        f"{{Linear sequential scan: {lin_fmt}\\,$\\mu$s ($\\approx {speedup}\\times$ slower at $n=2$)}};\n"
         if linear_us > 0
         else ""
     )
@@ -196,13 +195,13 @@ def build_orders_tex(orders: list[dict], linear_us: float) -> str:
 \begin{{document}}
 \centering
 \begin{{tikzpicture}}[x=1cm,y=1cm,font=\sffamily\footnotesize]
-  \node[font=\sffamily\bfseries,text=idmcpetrol] at (6.45,6.85) {{Temps moyen de recherche ($\mu$s), hauteur et pages selon l'ordre $n$ (39\,192 lignes)}};
+  \node[font=\sffamily\bfseries,text=idmcpetrol] at (6.45,6.85) {{Average search time ($\mu$s), height, and page count by order $n$ (39,192 records)}};
 {"".join(grid_lines)}  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- (11.95,{y0:.2f});
-  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{$\mu$s / recherche}};
+  \draw[->,thick] ({x0:.2f},{y0:.2f}) -- ({x0:.2f},{y0 + y_span + 0.35:.2f}) node[above=2pt] {{$\mu$s / search}};
 {"".join(bars)}  \fill[idmcpetrol] (1.65,5.25) rectangle (2.00,5.50);
-  \node[right,font=\scriptsize] at (2.08,5.375) {{Cl\'e existante (moyenne sur 2\,000 cl\'es)}};
+  \node[right,font=\scriptsize] at (2.08,5.375) {{Existing key (mean over 2,000 keys)}};
   \fill[orange!80!black] (1.65,4.82) rectangle (2.00,5.07);
-  \node[right,font=\scriptsize] at (2.08,4.945) {{Cl\'e absente (moyenne sur 2\,000 cl\'es)}};
+  \node[right,font=\scriptsize] at (2.08,4.945) {{Missing key (mean over 2,000 keys)}};
 {baseline_note}\end{{tikzpicture}}
 \end{{document}}
 """
@@ -211,11 +210,11 @@ def build_orders_tex(orders: list[dict], linear_us: float) -> str:
 def main() -> None:
     if not RESULTS_FILE.exists():
         raise FileNotFoundError(
-            f"{RESULTS_FILE} introuvable : exécutez d'abord `python3 Partie-1-B-Arbre/benchmark.py`."
+            f"{RESULTS_FILE} not found: run `python3 Partie-1-B-Arbre/benchmark.py` first."
         )
     scaling, orders, linear_us = parse_results(RESULTS_FILE.read_text(encoding="utf-8"))
     if not scaling or not orders:
-        raise ValueError("Impossible d'extraire les tableaux de results_benchmark.txt.")
+        raise ValueError("Unable to extract tables from results_benchmark.txt.")
     compile_tikz(build_scaling_tex(scaling), FIG_DIR / "perf_scaling.pdf")
     compile_tikz(build_orders_tex(orders, linear_us), FIG_DIR / "perf_orders.pdf")
 

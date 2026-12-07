@@ -1,12 +1,12 @@
-\section*{Introduction générale}
-\addcontentsline{toc}{section}{Introduction générale}
+\section*{General Introduction}
+\addcontentsline{toc}{section}{General Introduction}
 
-Ce rapport présente un projet de bases de données réalisé en Licence~3 MIAGE à l'IDMC (Université de Lorraine), sous l'encadrement du Pr K.~Smaïli et d'A.~Laggoun. Bien que le sujet soit habituellement traité en groupe, l'ensemble du travail a été mené individuellement.
+This report presents a database project carried out in the third year of the MIAGE program (Licence~3) at IDMC, Université de Lorraine, under the supervision of Pr K.~Smaïli and A.~Laggoun. Although the assignment is normally completed in a team, the entire project was carried out individually.
 
-Un système de gestion de bases de données (SGBD) repose sur deux volets complémentaires : l'accès rapide aux données sur disque ou en mémoire grâce à des structures d'indexation, et la représentation fidèle d'un domaine métier sous forme de tables reliées et contraintes. Le rapport suit cette séparation en deux parties :
+A database management system (DBMS) rests on two complementary layers: fast data retrieval through physical indexing structures, and faithful representation of a business domain through related, constrained tables. This report follows that two-part structure:
 \begin{enumerate}
-  \item \textbf{Première partie — Implémentation et étude d'un B-arbre en Python :} à partir du fichier officiel des codes postaux français publié par La Poste, un B-arbre complet a été écrit en Python, vérifié par des tests automatisés et évalué par des campagnes de mesures.
-  \item \textbf{Deuxième partie — Base de données de gestion des CSE :} à partir du cahier des charges décrivant le recrutement des enseignants-chercheurs par les commissions de spécialistes (CSE), le domaine a été modélisé en Entité-Association, traduit en schéma relationnel normalisé, puis implémenté sous PostgreSQL~14 avec ses contraintes, ses déclencheurs, ses règles d'accès et les sept requêtes demandées.
+  \item \textbf{Part I — Implementation and Analysis of a B-tree in Python:} starting from the official French postal-code dataset published by La Poste, a complete B-tree index was implemented in standard Python, verified by automated unit tests, and evaluated through performance benchmarks.
+  \item \textbf{Part II — University Recruitment Database (CSE):} starting from the business specification describing faculty recruitment by French university specialist committees (CSE), the domain was modeled using an entity-relationship model, translated into a normalized relational model, and implemented in PostgreSQL~14 with integrity constraints, triggers, access control rules, and the seven required SQL queries.
 \end{enumerate}
 
-Tous les programmes Python, scripts SQL, jeux de tests et mesures présentés dans ce document ont été exécutés localement. Les données de la première partie sont des données publiques réelles ; celles de la seconde constituent un jeu d'essai fictif construit pour vérifier chaque règle de gestion.
+All Python programs, SQL scripts, test suites, and benchmark measurements reported here were executed and verified locally. The dataset used in Part~I consists of real public data, whereas the dataset in Part~II is a consistent fictitious test dataset designed to verify every business rule. To ensure full alignment with the executed code, existing Python and SQL identifiers are preserved unchanged throughout the report.

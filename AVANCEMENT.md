@@ -97,3 +97,23 @@
   - Contrôle visuel complet par planches-contact dans `Rapport/.verification/` et `Soutenance/.verification/` (dossiers exclus par `.gitignore`).
 
 **État global : PROJET COHÉRENT, VÉRIFIÉ ET LIVRÉ (Partie I : 10/10 tests Python ; Partie II : 21/21 tests PostgreSQL 14 ; Rapport 25 p. ; Soutenance 14 slides 16:9 + script oral EN/FR 17 min 30).**
+
+
+---
+
+## Séance finale — Version anglaise complète, démonstrations live EN, kit oral 18 min et fiches de révision (2026-12-07)
+
+- **Rapport LaTeX intégralement en anglais (`Rapport/main.tex` → `Rapport/main.pdf`) :**
+  - Traduction complète en anglais académique naturel de la couverture, table des matières, titres, 9 sections, schémas TikZ, tableaux, extraits commentés, conclusion, bibliographie et annexes (Annexe A + Annexe B 54 lignes), tout en conservant intacts tous les identifiants Python et SQL ainsi que les logos IDMC/UL et la charte `#005C64`.
+  - Régénération en anglais des graphiques vectoriels (`perf_scaling.pdf`, `perf_orders.pdf` via `plot_benchmarks.py`) et du schéma E/A paysage (`Rapport/figures/schema_ea.pdf` via `build_schema_ea.py`).
+  - Recompilation (`3` passes `pdflatex`) : **25 pages** (strictement $\le 50$), **0 erreur, 0 warning, 0 overfull box, 0 référence parasite au cours**. Contrôle visuel intégral sur les 5 planches-contact (`Rapport/.verification/sheet_1..5.png` et `planche_contact.png`).
+- **Diaporama Beamer 16:9 intégralement en anglais (`Soutenance/presentation.tex` → `Soutenance/presentation.pdf`) :**
+  - 14 diapositives harmonisées avec les 14 titres demandés, charte `#005C64` sur fond blanc, logos IDMC/UL, schémas et graphiques EN.
+  - Recompilation (`2` passes `pdflatex`) : **14 slides, 0 erreur, 0 warning, 0 overfull box**. Contrôle visuel complet dans `Soutenance/.verification/slides_sheet_1..3.png` et `slides_all.png`.
+- **Démonstrations en direct en anglais vérifiées localement :**
+  - Python (`Partie-1-B-Arbre/demo.py` + `btree.py` `Level`) : trace `O, S, W`, 39 192 enregistrements / 35 007 clés / $h=9$ / 17 500 pages / 0 erreur d'invariant, recherches Nancy/Metz/`99999`, **10 / 10 tests Python réussis**.
+  - PostgreSQL 14 (`Partie-2-Conception/sql/run_all_pg14.sh`, `04_requetes.sql`, `05_tests.sql`) : messages live en anglais, 23 tables physiques, 7 requêtes SQL, **21 / 21 tests PostgreSQL réussis** (dont anti-usurpation `session_user` sur 5 comptes `psql -U`).
+- **Kit oral anglais (`Soutenance/English/`) :** `ORAL_SCRIPT.md` (18 min exactes avec démos, transitions, commandes terminal, Q&A et fiche de secours), `TECHNICAL_VOCABULARY.md`, `LIVE_DEMO.md`, `JURY_QUESTIONS.md`, `SHORT_ANSWERS.md`, `MOCK_DEFENSE.md`.
+- **Fiches de révision écrites en français (`Soutenance/Revision/`) :** 11 fiches (`01_B_Arbres.md` à `11_Exercices_Corriges.md`) appuyées sur `Cours1-39.pdf`, `Cours67-84.pdf`, `Cours124-142.pdf` et `ExamBDD2012.pdf`, sans aucun contenu inventé attribué au professeur.
+
+**État global final : VERSION ANGLAISE COMPLÈTE VÉRIFIÉE ET PRÊTE POUR LIVRAISON (Rapport EN 25 p. | Slides EN 14 p. | Démos EN Python 10/10 + PostgreSQL 21/21 | Kit oral EN 18 min | 11 fiches révision FR).**

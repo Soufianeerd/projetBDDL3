@@ -1,25 +1,25 @@
-\section{Principes théoriques du B-arbre}
+\section{Theoretical Foundations of B-trees}
 
-\subsection{Intérêt du B-arbre pour l'indexation}
-Dans un fichier non indexé de $N$ lignes, retrouver un enregistrement demande un parcours séquentiel de coût moyen $O(N)$, ce qui devient vite lent lorsque le fichier grossit. Sur un tableau trié, la recherche dichotomique ramène ce coût à $O(\log_2 N)$, mais chaque insertion oblige à décaler une grande partie des éléments en mémoire.
+\subsection{Why B-trees Are Used for Indexing}
+In an unindexed file of $N$ records, locating a specific entry requires a sequential scan with an average cost of $O(N)$, which degrades rapidly as the dataset grows. In a sorted array, binary search reduces lookup time to $O(\log_2 N)$, but every insertion forces a large portion of the array to be shifted in memory.
 
-Le B-arbre, proposé par Bayer et McCreight, évite ces deux limites. Il s'agit d'un arbre de recherche multi-voies toujours équilibré : chaque nœud, appelé \textit{page}, rassemble plusieurs clés triées et dirige la recherche vers plusieurs sous-arbres. Contrairement à un arbre binaire de recherche simple qui dégénère en liste chaînée si les clés arrivent déjà triées (comme dans notre fichier CSV), un B-arbre maintient toutes ses feuilles à la même profondeur. Les recherches et les insertions restent ainsi en temps logarithmique, ce qui explique l'utilisation généralisée des B-arbres et de leurs variantes (B$^+$-arbres) comme index par défaut dans PostgreSQL, MySQL ou Oracle.
+The B-tree, introduced by Bayer and McCreight, overcomes both limitations. It is a self-balancing multi-way search tree: each node, called a \textit{page}, stores multiple sorted keys and routes searches toward multiple child subtrees. Unlike a standard binary search tree—which degenerates into a linked list when keys arrive in sorted order (as in our CSV file)—a B-tree guarantees that every leaf stays at the exact same depth. Both search and insertion therefore run in logarithmic time, which explains why B-trees and their variants (B$^+$-trees) serve as the default index structure in PostgreSQL, MySQL, and Oracle.
 
-\subsection{Définition, invariants et mécanisme de division}
-Un B-arbre est paramétré par son \textit{ordre $n$} (entier $n \ge 1$, fixé par défaut à $n = 2$ dans notre implémentation), qui détermine le nombre minimal de clés contenues dans une page hors racine. À tout instant, l'arbre doit vérifier cinq invariants :
+\subsection{Definition, Invariants, and Page Splitting}
+A B-tree is parameterized by its \textit{order $n$} (an integer $n \ge 1$, set to $n = 2$ by default in our implementation), which defines the minimum number of keys held by any non-root page. At all times, the tree must satisfy five structural invariants:
 \begin{enumerate}
-  \item \textbf{Capacité maximale :} une page contient au plus $2n$ clés ($4$ pour $n = 2$) et au plus $2n + 1$ enfants ($5$ pour $n = 2$).
-  \item \textbf{Remplissage minimal :} toute page autre que la racine contient au moins $n$ clés ($2$ pour $n = 2$) ; la racine non vide contient au moins une clé.
-  \item \textbf{Ordre interne :} dans chaque page, les clés sont rangées par ordre strictement croissant ($k_0 < k_1 < \dots < k_{x-1}$).
-  \item \textbf{Séparation des sous-arbres :} une page interne contenant $x$ clés possède exactement $x + 1$ enfants $p_0, \dots, p_x$. Toute clé présente dans $p_i$ est strictement inférieure à $k_i$, et toute clé présente dans $p_{i+1}$ est strictement supérieure à $k_i$.
-  \item \textbf{Profondeur uniforme :} toutes les feuilles se trouvent exactement au même niveau.
+  \item \textbf{Maximum capacity:} each page contains at most $2n$ keys ($4$ for $n = 2$) and at most $2n + 1$ child pointers ($5$ for $n = 2$).
+  \item \textbf{Minimum occupancy:} every page other than the root contains at least $n$ keys ($2$ for $n = 2$); a non-empty root contains at least one key.
+  \item \textbf{Intra-page ordering:} within each page, keys are stored in strictly ascending order ($k_0 < k_1 < \dots < k_{x-1}$).
+  \item \textbf{Subtree separation:} an internal page holding $x$ keys has exactly $x + 1$ children $p_0, \dots, p_x$. Every key in subtree $p_i$ is strictly less than $k_i$, and every key in subtree $p_{i+1}$ is strictly greater than $k_i$.
+  \item \textbf{Uniform leaf depth:} all leaf nodes lie at the exact same level.
 \end{enumerate}
 
-L'insertion descend depuis la racine jusqu'à la feuille correspondant à l'intervalle de la clé. Si l'ajout porte le nombre de clés de la page à $2n + 1$ (débordement), la page est scindée en deux moitiés de $n$ clés et sa \textit{clé médiane} (celle d'indice $n$) est remontée dans la page parente. Cette remontée, appelée \textit{promotion}, peut provoquer une division en cascade. Si la racine elle-même déborde, une nouvelle racine contenant uniquement la clé médiane est créée au-dessus des deux moitiés. Comme la hauteur n'augmente que par le haut, toutes les feuilles restent toujours à la même distance de la racine.
+Insertion descends from the root to the leaf matching the key's interval. If adding the new key raises the page's key count to $2n + 1$ (\textit{overflow}), the page undergoes a \textit{split} into two halves of $n$ keys each, and its \textit{median key} (at index $n$) is promoted into the parent page. This promotion may trigger a cascading split in the parent. If the root itself overflows, a new root containing only the median key is created above the two halves. Because tree height grows exclusively at the root, all leaves remain at equal distance from the root.
 
-\subsection{Encadrement théorique de la hauteur}
-La \textit{hauteur $h$} désigne le nombre de niveaux de pages traversés entre la racine et une feuille. Pour un B-arbre d'ordre $n$ stockant $K$ clés distinctes, les bornes de remplissage minimal et maximal imposent :
+\subsection{Theoretical Height Bounds}
+The \textit{height $h$} denotes the number of page levels traversed from the root down to a leaf. For a B-tree of order $n$ storing $K$ distinct keys, the minimum and maximum occupancy invariants bound $h$ as follows:
 \[
   \left\lceil \log_{2n+1}(K + 1) \right\rceil \;\le\; h \;\le\; 1 + \left\lfloor \log_{n+1}\!\left(\frac{K + 1}{2}\right) \right\rfloor.
 \]
-Appliqué aux 35\,007 codes INSEE distincts de notre jeu de données à l'ordre $n = 2$, cet encadrement garantit une hauteur comprise entre 7 et 9 niveaux. Retrouver une commune parmi près de 40\,000 lignes ne demande donc jamais plus de neuf pages visitées.
+Applied to the 35,007 distinct INSEE keys in our dataset at order $n = 2$, this bound guarantees a height between 7 and 9 levels. Finding any municipality among nearly 40,000 records therefore never requires visiting more than nine pages.

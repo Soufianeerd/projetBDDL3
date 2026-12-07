@@ -1,55 +1,55 @@
-\section{Présentation du jeu de données}
+\section{Public Dataset Overview}
 
-\subsection{Choix et provenance des données}
-Le sujet demande un jeu de données d'au moins 10\,000 enregistrements afin d'observer le comportement d'un B-arbre sur un volume réaliste. Le choix s'est porté sur la \textit{Base officielle des codes postaux} (\code{laposte-hexasmal}), publiée par La Poste sur le portail \code{data.gouv.fr} sous Licence Ouverte v2.0. Ce fichier CSV rassemble des données géographiques réelles, immédiatement exploitables et suffisamment variées pour tester aussi bien la montée en charge que les clés répétées.
+\subsection{Dataset Selection and Source}
+The project requires a dataset containing at least 10,000 records so that the behavior of a B-tree can be observed at a realistic scale. We selected the \textit{Base officielle des codes postaux} (\code{laposte-hexasmal}), published by La Poste on the French open-data portal \code{data.gouv.fr} under Open Licence v2.0 (Etalab). This CSV file provides real geographic records that are directly usable and well suited for testing both scaling behavior and duplicate keys.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
   \small
-  \captionof{table}{Caractéristiques générales du fichier de données public collecté.}
+  \captionof{table}{General characteristics of the public dataset collected for Part~I.}
   \begin{tabularx}{\linewidth}{@{}lX@{}}
     \toprule
-    \textbf{Caractéristique} & \textbf{Valeur} \\
+    \textbf{Property} & \textbf{Value} \\
     \midrule
-    Nom du jeu de données & Base officielle des codes postaux (\code{laposte-hexasmal}) \\
-    Producteur & La Poste (portail \code{data.gouv.fr}) — Licence Ouverte v2.0 (Etalab) \\
-    Fichier local & \code{Partie-1-B-Arbre/data/codes_postaux_france.csv} \\
-    Taille et format & 1\,555\,485 octets ($\approx 1{,}48$\,Mo), encodage \code{cp1252}, séparateur point-virgule (\code{;}) \\
-    Volume exact & 39\,192 enregistrements (seuil minimal : 10\,000), aucune ligne mal formée \\
+    Dataset name & Official French Postal Code Database (\code{laposte-hexasmal}) \\
+    Publisher & La Poste (\code{data.gouv.fr} portal) — Open Licence v2.0 (Etalab) \\
+    Local file & \code{Partie-1-B-Arbre/data/codes_postaux_france.csv} \\
+    Size and format & 1,555,485 bytes ($\approx 1.48$\,MB), \code{cp1252} encoding, semicolon delimiter (\code{;}) \\
+    Exact volume & 39,192 records (minimum threshold: 10,000), zero malformed rows \\
     \bottomrule
   \end{tabularx}
 \end{minipage}
 \end{center}
 
-\subsection{Structure des colonnes et choix de la clé d'indexation}
-Chaque ligne du fichier décrit une entrée postale répartie sur cinq colonnes (tableau~2). Un contrôle préalable du fichier a vérifié qu'aucune ligne n'est tronquée et que le code commune INSEE comme le code postal sont renseignés sur l'ensemble des 39\,192 lignes.
+\subsection{Column Structure and Choice of Index Key}
+Each row in the CSV file describes a postal entry spread across five columns (Table~2). An initial inspection confirmed that no row is truncated and that both the INSEE municipality code and the postal code are populated across all 39,192 records.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
   \small
-  \captionof{table}{Structure et cardinalité des colonnes de \code{codes_postaux_france.csv}.}
+  \captionof{table}{Column structure and cardinality of \code{codes_postaux_france.csv}.}
   \begin{tabular}{@{}lrrl@{}}
     \toprule
-    \textbf{Colonne} & \textbf{Lignes renseignées} & \textbf{Valeurs distinctes} & \textbf{Exemple} \\
+    \textbf{Column} & \textbf{Non-empty rows} & \textbf{Distinct values} & \textbf{Example} \\
     \midrule
-    \texttt{\#Code\_commune\_INSEE} & 39\,192 & 35\,007 & \code{54395} \\
-    \code{Nom_de_la_commune} & 39\,192 & 32\,715 & \code{NANCY} \\
-    \code{Code_postal} & 39\,192 & 6\,328 & \code{54000} \\
-    \texttt{Libellé\_d\_acheminement} & 39\,192 & 32\,861 & \code{NANCY} \\
-    \code{Ligne_5} & 4\,804 & 4\,548 & \textit{(lieu-dit éventuel)} \\
+    \texttt{\#Code\_commune\_INSEE} & 39,192 & 35,007 & \code{54395} \\
+    \code{Nom_de_la_commune} & 39,192 & 32,715 & \code{NANCY} \\
+    \code{Code_postal} & 39,192 & 6,328 & \code{54000} \\
+    \texttt{Libellé\_d\_acheminement} & 39,192 & 32,861 & \code{NANCY} \\
+    \code{Ligne_5} & 4,804 & 4,548 & \textit{(hamlet / locality)} \\
     \bottomrule
   \end{tabular}
 \end{minipage}
 \end{center}
 
-Deux identifiants géographiques coexistent dans ce fichier : le \textit{code postal}, utilisé par La Poste pour le tri du courrier (souvent partagé par plusieurs communes voisines), et le \textit{code commune INSEE}, identifiant administratif officiel à cinq caractères attribué à chaque commune française.
+Two geographic identifiers coexist in this dataset: the \textit{postal code}, used by La Poste for mail routing (frequently shared by several neighboring municipalities), and the \textit{INSEE municipality code}, an official five-character administrative identifier assigned to each French municipality.
 
-Le code commune INSEE (\texttt{\#Code\_commune\_INSEE}) a été retenu comme clé d'indexation car il offre la meilleure sélectivité du fichier : 35\,007 clés distinctes, contre seulement 6\,328 codes postaux. Cette clé reste néanmoins non unique sur une partie du jeu de données, puisque 2\,298 communes apparaissent sur plusieurs lignes :
+The INSEE municipality code (\texttt{\#Code\_commune\_INSEE}) was chosen as the index key because it offers the highest selectivity in the file: 35,007 distinct keys, compared to only 6,328 distinct postal codes. However, this key is still not strictly unique across all rows, since 2,298 municipalities appear on multiple lines:
 \begin{itemize}
-  \item \textbf{Nancy (\code{54395})} possède deux lignes correspondant aux codes postaux \code{54000} et \code{54100} ;
-  \item \textbf{Metz (\code{57463})} en regroupe trois, associés aux codes postaux \code{57000}, \code{57050} et \code{57070} ;
-  \item certaines communes nouvelles issues de fusions, comme \code{14371}, comptent jusqu'à 22 entrées distinctes.
+  \item \textbf{Nancy (\code{54395})} has two records corresponding to postal codes \code{54000} and \code{54100};
+  \item \textbf{Metz (\code{57463})} has three records associated with postal codes \code{57000}, \code{57050}, and \code{57070};
+  \item some merged municipalities, such as \code{14371}, account for up to 22 distinct records.
 \end{itemize}
-Un index qui n'associerait qu'un seul enregistrement à chaque clé écraserait silencieusement une partie des données de Nancy ou de Metz. Le B-arbre a donc été conçu pour rattacher à chaque clé la liste complète de ses enregistrements, tout en gardant des clés strictement uniques et triées dans chaque page.
+An index storing only a single record per key would silently overwrite part of the entries for Nancy or Metz. The B-tree was therefore designed to attach a complete list of records to each distinct key, while keeping keys strictly unique and sorted inside every page.

@@ -1,14 +1,14 @@
-\section{Conception et implémentation en Python}
+\section{Design and Implementation in Python}
 
-\subsection{Organisation du programme, structure d'une \texttt{Page} et doublons}
-Le programme a été écrit en Python~3 standard, sans bibliothèque externe. La logique de l'index (\code{Partie-1-B-Arbre/btree.py}) est séparée de la lecture du fichier CSV (\code{Partie-1-B-Arbre/loader.py}), afin que le B-arbre reste réutilisable avec n'importe quel type de clé comparable (lettres, entiers ou codes INSEE).
+\subsection{Program Architecture, \texttt{Page} Structure, and Duplicate Keys}
+The implementation uses standard Python~3 with no external libraries. The index logic (\code{Partie-1-B-Arbre/btree.py}) is decoupled from CSV ingestion (\code{Partie-1-B-Arbre/loader.py}), keeping the B-tree reusable for any comparable key type (letters, integers, or INSEE codes).
 
-Une \code{Page} rassemble quatre attributs :
+A \code{Page} node holds four attributes:
 \begin{itemize}
-  \item \code{est_feuille} : booléen distinguant une feuille d'une page interne ;
-  \item \code{cles} : liste triée des clés uniques portées par la page ;
-  \item \code{valeurs} : liste parallèle où \code{valeurs[i]} regroupe tous les enregistrements associés à \code{cles[i]} ;
-  \item \code{enfants} : liste des sous-arbres (vide sur une feuille), où \code{enfants[0]} couvre les clés strictement inférieures à $k_0$ et \code{enfants[i + 1]} celles qui dépassent $k_i$ (figure~\ref{fig:page-structure}).
+  \item \code{est_feuille}: boolean distinguishing a leaf from an internal node;
+  \item \code{cles}: sorted list of distinct keys stored in the page;
+  \item \code{valeurs}: parallel list where \code{valeurs[i]} holds all records attached to \code{cles[i]};
+  \item \code{enfants}: list of child subtrees (empty for a leaf), where \code{enfants[0]} covers keys strictly less than $k_0$ and \code{enfants[i + 1]} covers keys greater than $k_i$ (Figure~\ref{fig:page-structure}).
 \end{itemize}
 
 \begin{center}
@@ -22,7 +22,7 @@ Une \code{Page} rassemble quatre attributs :
     subbox/.style={rectangle, rounded corners=2pt, draw=idmcgris!70, dashed, fill=white, inner sep=3pt, font=\sffamily\tiny, text=idmcgris},
     arr/.style={-{Stealth[length=4pt]}, draw=idmcpetrol, line width=0.6pt}
   ]
-    % Rangée principale de la page (alternance pointeur / clé)
+    % Main page row (alternating child pointers and keys)
     \node[ptrbox] (p0) at (0,0) {$p_0$};
     \node[keybox, right=0pt of p0] (k0) {$k_0$};
     \node[ptrbox, right=0pt of k0] (p1) {$p_1$};
@@ -33,29 +33,29 @@ Une \code{Page} rassemble quatre attributs :
     \node[keybox, right=0pt of p3] (k3) {$k_3$};
     \node[ptrbox, right=0pt of k3] (p4) {$p_4$};
 
-    \node[above=3pt of k1.north east, font=\sffamily\scriptsize\bfseries, text=idmcpetrol] {\texttt{Page} d'ordre $n = 2$ (au plus $2n = 4$ clés et $2n+1 = 5$ enfants)};
+    \node[above=3pt of k1.north east, font=\sffamily\scriptsize\bfseries, text=idmcpetrol] {\texttt{Page} of order $n = 2$ (at most $2n = 4$ keys and $2n+1 = 5$ children)};
 
-    % Valeurs associées en dessous
+    % Associated record lists
     \node[valbox, below=14pt of k0] (v0) {valeurs[0]};
     \node[valbox, below=14pt of k1] (v1) {valeurs[1]};
     \node[valbox, below=14pt of k2] (v2) {valeurs[2]};
     \node[valbox, below=14pt of k3] (v3) {valeurs[3]};
     \foreach \i in {0,1,2,3} {\draw[arr, draw=idmcpetrol!65] (k\i.south) -- (v\i.north);}
 
-    % Sous-arbres enfants
+    % Child subtrees
     \node[subbox, below=36pt of p0, xshift=-0.1cm] (s0) {$< k_0$};
-    \node[subbox, below=36pt of p1] (s1) {$]k_0, k_1[$};
-    \node[subbox, below=36pt of p2] (s2) {$]k_1, k_2[$};
-    \node[subbox, below=36pt of p3] (s3) {$]k_2, k_3[$};
+    \node[subbox, below=36pt of p1] (s1) {$(k_0, k_1)$};
+    \node[subbox, below=36pt of p2] (s2) {$(k_1, k_2)$};
+    \node[subbox, below=36pt of p3] (s3) {$(k_2, k_3)$};
     \node[subbox, below=36pt of p4, xshift=0.1cm] (s4) {$> k_3$};
     \foreach \i in {0,1,2,3,4} {\draw[arr] (p\i.south) -- (s\i.north);}
   \end{tikzpicture}
-  \captionof{figure}{Organisation interne d'une \code{Page} d'ordre $n = 2$ : clés ordonnées (\code{cles}), listes d'enregistrements (\code{valeurs}) et pointeurs vers les sous-arbres (\code{enfants[0..4]}).}
+  \captionof{figure}{Internal layout of a \code{Page} of order $n = 2$: sorted keys (\code{cles}), record lists (\code{valeurs}), and subtree pointers (\code{enfants[0..4]}).}
   \label{fig:page-structure}
 \end{minipage}
 \end{center}
 
-Stocker une liste dans \code{valeurs[i]} règle directement le cas des communes à codes postaux multiples (figure~\ref{fig:doublons-nancy-metz}). Quand la première ligne de Nancy (\code{54395}, \code{54000}) est insérée, la clé \code{'54395'} est ajoutée dans \code{page.cles}. À l'arrivée de la seconde ligne (\code{54395}, \code{54100}), l'algorithme repère la clé déjà présente et se contente d'ajouter le dictionnaire à \code{page.valeurs[i]}. Le même mécanisme regroupe les trois codes postaux de Metz (\code{57000}, \code{57050}, \code{57070}) sous la clé unique \code{'57463'}, sans provoquer de division inutile ni briser l'ordre strict.
+Storing a list inside \code{valeurs[i]} handles municipalities with multiple postal codes directly (Figure~\ref{fig:doublons-nancy-metz}). When the first row for Nancy (\code{54395}, \code{54000}) is inserted, key \code{'54395'} is placed in \code{page.cles}. When the second row (\code{54395}, \code{54100}) arrives, the algorithm detects the existing key and appends the record dictionary to \code{page.valeurs[i]}. The same mechanism groups Metz's three postal codes (\code{57000}, \code{57050}, \code{57070}) under the single key \code{'57463'}, avoiding unnecessary splits and preserving strict intra-page ordering.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -76,17 +76,17 @@ Stocker une liste dans \code{valeurs[i]} règle directement le cas des communes 
     \draw[arr] (c0.south) -- (r0.north);
     \draw[arr] (c1.south) -- (r1.north);
 
-    \node[below=2pt of r0, font=\sffamily\tiny\itshape, text=idmcpetrol] {Nancy : 1 clé, 2 enregistrements};
-    \node[below=2pt of r1, font=\sffamily\tiny\itshape, text=idmcpetrol] {Metz : 1 clé, 3 enregistrements};
+    \node[below=2pt of r0, font=\sffamily\tiny\itshape, text=idmcpetrol] {Nancy: 1 key, 2 records};
+    \node[below=2pt of r1, font=\sffamily\tiny\itshape, text=idmcpetrol] {Metz: 1 key, 3 records};
   \end{tikzpicture}
-  \captionof{figure}{Gestion des clés répétées sur Nancy (\code{54395}) et Metz (\code{57463}) : chaque clé unique dans \code{page.cles} renvoie vers la liste de ses enregistrements dans \code{page.valeurs}.}
+  \captionof{figure}{Handling duplicate keys for Nancy (\code{54395}) and Metz (\code{57463}): each unique key in \code{page.cles} points to its full list of records in \code{page.valeurs}.}
   \label{fig:doublons-nancy-metz}
 \end{minipage}
 \end{center}
 
 \begin{center}
 \begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Python,caption={Définition des classes \texttt{Page} et \texttt{BArbre} dans \texttt{btree.py}.}]
+\begin{lstlisting}[language=Python,caption={Definition of the \texttt{Page} and \texttt{BArbre} classes in \texttt{btree.py}.}]
 class Page:
     def __init__(self, est_feuille: bool = True) -> None:
         self.est_feuille: bool = est_feuille
@@ -105,8 +105,8 @@ class BArbre:
 \end{minipage}
 \end{center}
 
-\subsection{Recherche itérative (\texttt{rechercher})}
-La méthode \code{rechercher(cle)} parcourt l'arbre de manière itérative à l'aide d'une boucle \code{while}, ce qui évite le coût d'appels récursifs successifs. Sur la page courante, elle fait avancer l'indice \code{i} tant que la clé cherchée dépasse \code{page.cles[i]}. Si la clé correspond à \code{page.cles[i]}, la liste \code{page.valeurs[i]} est renvoyée immédiatement. Sinon, la recherche s'arrête sur \code{None} s'il s'agit d'une feuille, ou poursuit dans le sous-arbre \code{page.enfants[i]} (figure~\ref{fig:recherche-o}).
+\subsection{Iterative Search (\texttt{rechercher})}
+The \code{rechercher(cle)} method traverses the tree iteratively using a \code{while} loop, avoiding recursive call-stack overhead. Inside the current page, index \code{i} advances while the target key exceeds \code{page.cles[i]}. On an exact match, \code{page.valeurs[i]} is returned immediately. Otherwise, the search returns \code{None} if the page is a leaf, or descends into \code{page.enfants[i]} (Figure~\ref{fig:recherche-o}).
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -119,7 +119,7 @@ La méthode \code{rechercher(cle)} parcourt l'arbre de manière itérative à l'
     path/.style={-{Stealth[length=5pt]}, draw=idmcaccent, line width=1.1pt}
   ]
     \node[page, draw=idmcpetrol, line width=0.9pt] (root) at (0,0) {G \;\textbar\; M \;\textbar\; U};
-    \node[right=10pt of root, font=\sffamily\scriptsize, text=idmcpetrolfonce, align=left] {Recherche de \textbf{\texttt{'O'}} : \texttt{'O' > 'G'}, \texttt{'O' > 'M'}, \texttt{'O' < 'U'} $\Rightarrow i = 2$};
+    \node[right=10pt of root, font=\sffamily\scriptsize, text=idmcpetrolfonce, align=left] {Search for \textbf{\texttt{'O'}}: \texttt{'O' > 'G'}, \texttt{'O' > 'M'}, \texttt{'O' < 'U'} $\Rightarrow i = 2$};
 
     \node[page] (l0) at (-4.2,-1.55) {B \textbar{} D \textbar{} E};
     \node[page] (l1) at (-1.8,-1.55) {H \textbar{} J};
@@ -131,16 +131,16 @@ La méthode \code{rechercher(cle)} parcourt l'arbre de manière itérative à l'
     \draw[path] ($(root.south)+(0.35,0)$) -- node[right=2pt, font=\sffamily\tiny\bfseries, text=idmcaccent] {\texttt{enfants[2]}} (l2.north);
     \draw[edge] (root.south east) -- (l3.north);
 
-    \node[below=3pt of l2, font=\sffamily\scriptsize\bfseries, text=idmcaccent] {Clé trouvée à $i = 1$ $\rightarrow$ retour de \texttt{page.valeurs[1]}};
+    \node[below=3pt of l2, font=\sffamily\scriptsize\bfseries, text=idmcaccent] {Key found at $i = 1$ $\rightarrow$ return \texttt{page.valeurs[1]}};
   \end{tikzpicture}
-  \captionof{figure}{Déroulement de \code{rechercher('O')} : comparaison locale dans la racine puis descente dans \code{enfants[2]}.}
+  \captionof{figure}{Execution of \code{rechercher('O')}: local scan in the root followed by descent into \code{enfants[2]}.}
   \label{fig:recherche-o}
 \end{minipage}
 \end{center}
 
 \begin{center}
 \begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Python,caption={Méthode \texttt{rechercher} dans \texttt{btree.py}.}]
+\begin{lstlisting}[language=Python,caption={The \texttt{rechercher} method in \texttt{btree.py}.}]
 def rechercher(self, cle: Any) -> list[Any] | None:
     page = self.racine
     while True:
@@ -156,14 +156,14 @@ def rechercher(self, cle: Any) -> list[Any] | None:
 \end{minipage}
 \end{center}
 
-\subsection{Insertion et division de page (\texttt{inserer}, \texttt{\_inserer\_recursif}, \texttt{\_diviser\_page})}
-Contrairement à la recherche, l'insertion doit pouvoir remonter une division d'un enfant vers son parent. Elle est découpée en trois méthodes qui séparent le cas particulier de la racine, la descente récursive et la coupure d'une page saturée.
+\subsection{Insertion and Page Splitting (\texttt{inserer}, \texttt{\_inserer\_recursif}, \texttt{\_diviser\_page})}
+Unlike search, insertion must propagate page splits back up from a child to its parent. It is divided into three methods separating the root case, recursive descent, and splitting an overflowing page.
 
 \begin{center}
 \begin{minipage}{\linewidth}
-\subsubsection*{Point d'entrée : \texttt{inserer}}
-La méthode \code{inserer} lance la descente depuis la racine via \code{_inserer_recursif}. Si une division remonte jusqu'au sommet, elle crée une nouvelle page interne contenant uniquement la clé médiane et pointant vers l'ancienne racine à gauche et la nouvelle moitié à droite (figure~\ref{fig:nouvelle-racine}).
-\begin{lstlisting}[language=Python,caption={Méthode \texttt{inserer} dans \texttt{btree.py}.}]
+\subsubsection*{Entry Point: \texttt{inserer}}
+The \code{inserer} method starts descent from the root via \code{_inserer_recursif}. If a split reaches the top of the tree, it allocates a new internal root holding only the promoted median key, with the previous root on the left and the newly created half on the right (Figure~\ref{fig:nouvelle-racine}).
+\begin{lstlisting}[language=Python,caption={The \texttt{inserer} method in \texttt{btree.py}.}]
 def inserer(self, cle: Any, enregistrement: Any = None) -> None:
     promotion = self._inserer_recursif(self.racine, cle, enregistrement)
     if promotion is not None:
@@ -179,9 +179,9 @@ def inserer(self, cle: Any, enregistrement: Any = None) -> None:
 
 \begin{center}
 \begin{minipage}{\linewidth}
-\subsubsection*{Descente et remontée : \texttt{\_inserer\_recursif}}
-La méthode cherche d'abord l'indice \code{i} dans la page courante. Si la clé existe déjà, l'enregistrement est ajouté à \code{page.valeurs[i]} sans modifier la structure. Sur une feuille, la nouvelle clé est insérée à la position \code{i}. Sur une page interne, l'appel descend dans \code{page.enfants[i]} ; si l'enfant s'est divisé, la médiane promue est insérée en \code{i} et la page droite en \code{i + 1}. Enfin, dès que \code{len(page.cles) > self.max_cles}, la page est scindée par \code{_diviser_page}.
-\begin{lstlisting}[language=Python,caption={Méthode \texttt{\_inserer\_recursif} dans \texttt{btree.py}.}]
+\subsubsection*{Descent and Promotion: \texttt{\_inserer\_recursif}}
+This method locates index \code{i} in the current page. If the key already exists, the record is appended to \code{page.valeurs[i]} without altering tree structure. On a leaf, the new key is inserted at position \code{i}. On an internal page, recursion descends into \code{page.enfants[i]}; if that child splits, the promoted median key is inserted at \code{i} and the new right page at \code{i + 1}. Finally, whenever \code{len(page.cles) > self.max_cles}, the page is split by \code{_diviser_page}.
+\begin{lstlisting}[language=Python,caption={The \texttt{\_inserer\_recursif} method in \texttt{btree.py}.}]
 def _inserer_recursif(self, page: Page, cle: Any, enregistrement: Any):
     i = 0
     while i < len(page.cles) and cle > page.cles[i]:
@@ -208,9 +208,9 @@ def _inserer_recursif(self, page: Page, cle: Any, enregistrement: Any):
 
 \begin{center}
 \begin{minipage}{\linewidth}
-\subsubsection*{Gestion du débordement : \texttt{\_diviser\_page}}
-Quand une page atteint $2n + 1$ clés, \code{_diviser_page} extrait la clé médiane d'indice \code{milieu = self.ordre} et la renvoie au parent. Les $n$ clés inférieures restent dans la page d'origine, les $n$ clés supérieures forment une nouvelle page droite et, dans le cas d'une page interne, les $2n + 2$ pointeurs enfants sont répartis en deux groupes de $n + 1$ pointeurs (figure~\ref{fig:division-feuille}).
-\begin{lstlisting}[language=Python,caption={Méthode \texttt{\_diviser\_page} dans \texttt{btree.py}.}]
+\subsubsection*{Handling Overflow: \texttt{\_diviser\_page}}
+When a page reaches $2n + 1$ keys, \code{_diviser_page} extracts the median key at index \code{milieu = self.ordre} and returns it to the parent. The $n$ smaller keys remain in the original page, the $n$ larger keys move to a newly allocated right page, and—for an internal node—the $2n + 2$ child pointers are split into two groups of $n + 1$ pointers (Figure~\ref{fig:division-feuille}).
+\begin{lstlisting}[language=Python,caption={The \texttt{\_diviser\_page} method in \texttt{btree.py}.}]
 def _diviser_page(self, page: Page) -> tuple[Any, list[Any], Page]:
     milieu = self.ordre
     cle_mediane = page.cles[milieu]
@@ -243,30 +243,30 @@ def _diviser_page(self, page: Page) -> tuple[Any, list[Any], Page]:
     arr/.style={-{Stealth[length=4.5pt]}, draw=idmcpetrol, line width=0.75pt},
     promo/.style={-{Stealth[length=5pt]}, draw=idmcaccent, line width=1pt}
   ]
-    % Gauche : page en débordement (5 clés)
-    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.5, 1.35) {1. Débordement ($2n + 1 = 5$ clés)};
+    % Left: overflowing leaf (5 keys)
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.5, 1.35) {1. Overflow ($2n + 1 = 5$ keys)};
     \node[box] (o0) at (-4.94,0) {N};
     \node[box, right=0pt of o0] (o1) {O};
     \node[med, right=0pt of o1] (o2) {R};
     \node[box, right=0pt of o2] (o3) {S};
     \node[box, right=0pt of o3] (o4) {T};
-    \node[below=2pt of o2, font=\sffamily\tiny\bfseries, text=idmcaccent] {médiane (\texttt{milieu = 2})};
+    \node[below=2pt of o2, font=\sffamily\tiny\bfseries, text=idmcaccent] {median (\texttt{milieu = 2})};
 
-    % Flèche de transformation
+    % Transformation arrow
     \draw[arr, line width=1pt] (-1.2,0) -- node[above=2pt, font=\sffamily\tiny\bfseries, text=idmcpetrol] {\texttt{\_diviser\_page}} (0.4,0);
 
-    % Droite : parent + 2 moitiés
-    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (3.6, 1.35) {2. Promotion au parent et séparation};
+    % Right: parent + 2 halves
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (3.6, 1.35) {2. Promotion to parent and split};
     \node[page, draw=idmcaccent, fill=idmcaccentbg, text=idmcaccent] (par) at (3.6, 0.72) {G \;\textbar\; M \;\textbar\; \underline{R} \;\textbar\; U};
     \node[page] (gl) at (2.15, -0.55) {N \;\textbar\; O};
     \node[page] (dr) at (5.05, -0.55) {S \;\textbar\; T};
     \draw[promo] (o2.north) to[out=38, in=180] (par.west);
     \draw[arr] ($(par.south)+(-0.35,0)$) -- (gl.north);
     \draw[arr] ($(par.south)+(0.35,0)$) -- (dr.north);
-    \node[below=2pt of gl, font=\sffamily\tiny, text=idmcgris] {gauche \texttt{[:2]}};
-    \node[below=2pt of dr, font=\sffamily\tiny, text=idmcgris] {droite \texttt{[3:]}};
+    \node[below=2pt of gl, font=\sffamily\tiny, text=idmcgris] {left \texttt{[:2]}};
+    \node[below=2pt of dr, font=\sffamily\tiny, text=idmcgris] {right \texttt{[3:]}};
   \end{tikzpicture}
-  \captionof{figure}{Division d'une feuille après ajout de \code{'S'} : la clé médiane \code{'R'} remonte au parent et la page se scinde en deux pages de $n = 2$ clés.}
+  \captionof{figure}{Splitting a leaf after inserting \code{'S'}: the median key \code{'R'} moves up to the parent and the page splits into two pages of $n = 2$ keys.}
   \label{fig:division-feuille}
 \end{minipage}
 \end{center}
@@ -281,18 +281,18 @@ def _diviser_page(self, page: Page) -> tuple[Any, list[Any], Page]:
     page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, inner sep=4pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
     arr/.style={-{Stealth[length=4.5pt]}, draw=idmcpetrol, line width=0.75pt}
   ]
-    % Avant : racine pleine qui déborde (5 clés, 6 enfants)
-    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.8, 0.9) {Racine en débordement (5 clés, 6 enfants)};
+    % Before: overflowing root (5 keys, 6 children)
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.8, 0.9) {Overflowing root (5 keys, 6 children)};
     \node[box] (r0) at (-5.16,0) {G};
     \node[box, right=0pt of r0] (r1) {M};
     \node[med, right=0pt of r1] (r2) {R};
     \node[box, right=0pt of r2] (r3) {U};
     \node[box, right=0pt of r3] (r4) {X};
-    \node[below=3pt of r2, font=\sffamily\tiny, text=idmcgris] {6 pointeurs enfants $p_0 \dots p_5$};
+    \node[below=3pt of r2, font=\sffamily\tiny, text=idmcgris] {6 child pointers $p_0 \dots p_5$};
 
-    \draw[arr, line width=1pt] (-1.4,0) -- node[above=2pt, font=\sffamily\tiny\bfseries, text=idmcpetrol] {nouvelle racine} (0.5,0);
+    \draw[arr, line width=1pt] (-1.4,0) -- node[above=2pt, font=\sffamily\tiny\bfseries, text=idmcpetrol] {new root} (0.5,0);
 
-    % Après : nouvelle racine [R], hauteur +1
+    % After: new root [R], height +1
     \node[page, draw=idmcaccent, fill=idmcaccentbg, text=idmcaccent] (nr) at (3.6, 0.72) {R};
     \node[page] (nl) at (2.05, -0.45) {G \;\textbar\; M};
     \node[page] (nd) at (5.15, -0.45) {U \;\textbar\; X};
@@ -300,28 +300,28 @@ def _diviser_page(self, page: Page) -> tuple[Any, list[Any], Page]:
     \draw[arr] (nr.south east) -- (nd.north);
     \node[below=2pt of nl, font=\sffamily\tiny, text=idmcgris] {\texttt{enfants[:3]} ($p_0, p_1, p_2$)};
     \node[below=2pt of nd, font=\sffamily\tiny, text=idmcgris] {\texttt{enfants[3:]} ($p_3, p_4, p_5$)};
-    \node[right=8pt of nr, font=\sffamily\tiny\bfseries, text=idmcaccent] {hauteur $+1$};
+    \node[right=8pt of nr, font=\sffamily\tiny\bfseries, text=idmcaccent] {height $+1$};
   \end{tikzpicture}
-  \captionof{figure}{Création d'une nouvelle racine dans \code{inserer} : seule opération augmentant la hauteur de l'arbre, ce qui maintient toutes les feuilles à profondeur égale.}
+  \captionof{figure}{Creating a new root in \code{inserer}: the only operation that increases tree height, preserving uniform leaf depth.}
   \label{fig:nouvelle-racine}
 \end{minipage}
 \end{center}
 
-\subsection{Méthodes d'observation et chargement du fichier CSV}
-Cinq méthodes complètent \code{BArbre} pour observer la structure construite et vérifier ses invariants :
+\subsection{Observation Methods and CSV Loader}
+Five additional methods on \code{BArbre} allow inspecting the constructed index and auditing its invariants:
 \begin{itemize}
-  \item \code{parcours_ordonne()} : réalise un parcours infixe (visite alternée des enfants et des clés) pour restituer toutes les clés dans l'ordre croissant ;
-  \item \code{hauteur()} : renvoie \code{0} sur un arbre vide, sinon suit la branche la plus à gauche (\code{enfants[0]}) jusqu'à une feuille ;
-  \item \code{compter_pages()} : compte récursivement le nombre total de pages allouées ;
-  \item \code{afficher()} : effectue un parcours en largeur afin d'afficher l'arbre niveau par niveau (\code{Niveau 0}, \code{Niveau 1}, \dots) ;
-  \item \code{verifier_proprietes()} : contrôle sur chaque page la capacité ($n \le \text{nb\_cles} \le 2n$ hors racine), l'ordre croissant interne, le respect des intervalles entre sous-arbres, le nombre exact d'enfants et l'égalité des profondeurs des feuilles.
+  \item \code{parcours_ordonne()}: performs an in-order traversal (alternating subtrees and keys) to return all keys in strictly ascending order;
+  \item \code{hauteur()}: returns \code{0} on an empty tree, otherwise follows the leftmost branch (\code{enfants[0]}) down to a leaf;
+  \item \code{compter_pages()}: recursively counts the total number of allocated pages;
+  \item \code{afficher()}: performs a breadth-first traversal to print the tree level by level (\code{Level 0}, \code{Level 1}, \dots);
+  \item \code{verifier_proprietes()}: audits every page for capacity bounds ($n \le \text{key count} \le 2n$ outside the root), strict intra-page sorting, subtree interval bounds, exact child count ($x + 1$), and uniform leaf depth.
 \end{itemize}
 
-Dans \code{Partie-1-B-Arbre/loader.py}, la fonction \code{charger_csv} lit le fichier avec \code{csv.DictReader} (encodage \code{cp1252}, séparateur \code{;}), extrait le code INSEE de chaque ligne et l'insère avec son dictionnaire complet dans le B-arbre :
+In \code{Partie-1-B-Arbre/loader.py}, the \code{charger_csv} function reads the CSV file using \code{csv.DictReader} (\code{cp1252} encoding, semicolon delimiter), extracts each row's INSEE code, and inserts it together with the full record dictionary into the B-tree:
 
 \begin{center}
 \begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Python,caption={Chargement du fichier CSV dans \texttt{loader.py}.}]
+\begin{lstlisting}[language=Python,caption={CSV loading function in \texttt{loader.py}.}]
 def charger_csv(
     chemin: str | Path = CHEMIN_CSV_DEFAUT,
     colonne_cle: str = "#Code_commune_INSEE",

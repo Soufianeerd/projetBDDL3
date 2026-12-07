@@ -1,15 +1,15 @@
 #!/bin/zsh
-# Script portable et sûr d'exécution des 5 scripts SQL + tests d'authentification
-# multi-comptes (anti-usurpation session_user) sous PostgreSQL 14.
+# Portable, safe execution script for the 5 SQL scripts + multi-account
+# confidentiality tests (session_user anti-spoofing) under PostgreSQL 14.
 #
-# Utilisation :
+# Usage:
 #   ./run_all_pg14.sh
-#       -> démarre une instance isolée éphémère (mktemp -d), exécute 01 -> 05 avec
-#          ON_ERROR_STOP=1, puis lance des connexions psql réellement authentifiées
-#          sous 5 comptes PostgreSQL distincts (T-DB19..T-DB21), enregistre les sorties
-#          réelles et nettoie uniquement ce répertoire temporaire.
-#   ./run_all_pg14.sh --use-existing-db <nom_bdd>
-#       -> exécute sur un serveur PostgreSQL déjà démarré sans créer d'instance.
+#       -> starts an isolated ephemeral PostgreSQL instance (mktemp -d),
+#          runs 01 -> 05 with ON_ERROR_STOP=1, then executes real authenticated
+#          psql connections under 5 distinct accounts (T-DB19..T-DB21), saves
+#          authentic outputs, and cleans up the temporary directory.
+#   ./run_all_pg14.sh --use-existing-db <db_name>
+#       -> runs against an already running PostgreSQL server without initdb.
 
 set -euo pipefail
 
@@ -39,110 +39,112 @@ cleanup() {
 trap cleanup EXIT
 
 if [[ -n "$USE_EXISTING_DB" ]]; then
-    echo "=== Mode serveur existant : base '$USE_EXISTING_DB' ==="
+    echo "=== Existing server mode: database '$USE_EXISTING_DB' ==="
     DB_NAME="$USE_EXISTING_DB"
 else
+    echo "=== 0. Initializing ephemeral PostgreSQL 14 instance ==="
     WORK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/pg_cse_l3_XXXXXX")"
     PGDATA="$WORK_TMP/pgdata"
     initdb -D "$PGDATA" --encoding=UTF8 --locale=C -A trust > "$WORK_TMP/init.log" 2>&1 || { cat "$WORK_TMP/init.log"; exit 1; }
     pg_ctl -D "$PGDATA" -l "$WORK_TMP/server.log" -o "-h '' -k $WORK_TMP" start > /dev/null || { cat "$WORK_TMP/server.log"; exit 1; }
     psql -h "$WORK_TMP" -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE $DB_NAME;" > /dev/null
     PSQL_HOST_ARGS=(-h "$WORK_TMP")
+    echo "[OK] Database '$DB_NAME' initialized."
 fi
 
-echo "=== 1. Exécution 01_creation.sql ==="
+echo "=== 1. Running 01_creation.sql (schema & 23 physical tables) ==="
 psql "${PSQL_HOST_ARGS[@]}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$SQL_DIR/01_creation.sql" > /dev/null
-echo "[OK] 01_creation.sql exécuté sans erreur."
+echo "[OK] 01_creation.sql executed with zero errors."
 
-echo "=== 2. Exécution 02_contraintes.sql ==="
+echo "=== 2. Running 02_contraintes.sql (constraints, triggers, views & roles) ==="
 psql "${PSQL_HOST_ARGS[@]}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$SQL_DIR/02_contraintes.sql" > /dev/null
-echo "[OK] 02_contraintes.sql exécuté sans erreur."
+echo "[OK] 02_contraintes.sql executed with zero errors."
 
-echo "=== 3. Exécution 03_insertion.sql ==="
+echo "=== 3. Running 03_insertion.sql (fictitious test dataset) ==="
 psql "${PSQL_HOST_ARGS[@]}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$SQL_DIR/03_insertion.sql" > /dev/null
-echo "[OK] 03_insertion.sql exécuté sans erreur."
+echo "[OK] 03_insertion.sql executed with zero errors."
 
-echo "=== 4. Exécution 04_requetes.sql ==="
+echo "=== 4. Running 04_requetes.sql (7 required SQL queries) ==="
 psql "${PSQL_HOST_ARGS[@]}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$SQL_DIR/04_requetes.sql" | tee "$OUT_REQUETES"
 
-echo "=== 5. Exécution 05_tests.sql (T-DB01..T-DB18) ==="
+echo "=== 5. Running 05_tests.sql (business rule tests T-DB01..T-DB18) ==="
 psql "${PSQL_HOST_ARGS[@]}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$SQL_DIR/05_tests.sql" 2>&1 | tee "$OUT_TESTS"
 
 echo "" | tee -a "$OUT_TESTS"
-echo "=== 6. Tests réels de confidentialité et anti-usurpation par comptes authentifiés (T-DB19..T-DB21) ===" | tee -a "$OUT_TESTS"
+echo "=== 6. Confidentiality and anti-spoofing tests via authenticated accounts (T-DB19..T-DB21) ===" | tee -a "$OUT_TESTS"
 
-# T-DB19a : Connexion réelle sous u_cand_dupont (id=51) — ses 4 rapports, pas de votes, usurpation impossible
+# T-DB19a: Real connection as u_cand_dupont (id=51) — own 4 reports, no votes, spoofing rejected
 psql "${PSQL_HOST_ARGS[@]}" -U u_cand_dupont -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL' 2>&1 | tee -a "$OUT_TESTS"
 DO $$
 DECLARE v_cnt INT; v_rejete BOOLEAN;
 BEGIN
-    IF session_user <> 'u_cand_dupont' THEN RAISE EXCEPTION 'Session inattendue : %', session_user; END IF;
+    IF session_user <> 'u_cand_dupont' THEN RAISE EXCEPTION 'Unexpected session_user: %', session_user; END IF;
     SELECT COUNT(*) INTO v_cnt FROM cse.v_mes_rapports_candidat;
-    IF v_cnt <> 4 THEN RAISE EXCEPTION 'ÉCHEC T-DB19a : u_cand_dupont attendu 4 rapports, vu %', v_cnt; END IF;
+    IF v_cnt <> 4 THEN RAISE EXCEPTION 'FAIL T-DB19a: u_cand_dupont expected 4 reports, saw %', v_cnt; END IF;
 
-    -- Tentative d'usurpation par SET SESSION AUTHORIZATION -> DOIT ÉCHOUER
+    -- Attempt identity spoofing via SET SESSION AUTHORIZATION -> MUST FAIL
     v_rejete := FALSE;
     BEGIN EXECUTE 'SET SESSION AUTHORIZATION u_pres_nancy';
     EXCEPTION WHEN insufficient_privilege THEN v_rejete := TRUE; END;
-    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB19-usurpation : SET SESSION AUTHORIZATION autorisé !'; END IF;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'FAIL T-DB19-spoofing: SET SESSION AUTHORIZATION allowed!'; END IF;
 
-    -- Tentative d'usurpation par SET ROLE -> DOIT ÉCHOUER
+    -- Attempt privilege escalation via SET ROLE -> MUST FAIL
     v_rejete := FALSE;
     BEGIN EXECUTE 'SET ROLE role_president_cse';
     EXCEPTION WHEN insufficient_privilege THEN v_rejete := TRUE; END;
-    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB19-role : SET ROLE president autorisé !'; END IF;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'FAIL T-DB19-role: SET ROLE president allowed!'; END IF;
 
-    -- Tentative de lecture/modification de compte_utilisateur ou obtient_voix -> DOIT ÉCHOUER
+    -- Attempt reading compte_utilisateur or votes -> MUST FAIL
     v_rejete := FALSE;
     BEGIN PERFORM 1 FROM cse.compte_utilisateur LIMIT 1;
     EXCEPTION WHEN insufficient_privilege THEN v_rejete := TRUE; END;
-    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB19-table : lecture compte_utilisateur autorisée !'; END IF;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'FAIL T-DB19-table: reading compte_utilisateur allowed!'; END IF;
 
     v_rejete := FALSE;
     BEGIN PERFORM 1 FROM cse.v_mes_votes_president LIMIT 1;
     EXCEPTION WHEN insufficient_privilege THEN v_rejete := TRUE; END;
-    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB19-votes : lecture votes autorisée !'; END IF;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'FAIL T-DB19-votes: reading votes allowed!'; END IF;
 
-    RAISE NOTICE '[OK] T-DB19a (session_user=u_cand_dupont) : 4 rapports propres visibles ; usurpation, compte_utilisateur et votes refusés.';
+    RAISE NOTICE '[OK] T-DB19a (session_user=u_cand_dupont): 4 own reports visible; spoofing, compte_utilisateur, and votes denied.';
 END $$;
 SQL
 
-# T-DB19b : Connexion réelle sous un AUTRE candidat (u_cand_laurent, id=52) -> voit uniquement SES 3 rapports (2 Nancy + 1 Paris)
+# T-DB19b: Real connection as ANOTHER candidate (u_cand_laurent, id=52) -> sees only her 3 own reports
 psql "${PSQL_HOST_ARGS[@]}" -U u_cand_laurent -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL' 2>&1 | tee -a "$OUT_TESTS"
 DO $$
 DECLARE v_cnt INT;
 BEGIN
     SELECT COUNT(*) INTO v_cnt FROM cse.v_mes_rapports_candidat;
-    IF v_cnt <> 3 THEN RAISE EXCEPTION 'ÉCHEC T-DB19b : u_cand_laurent attendu 3 rapports, vu %', v_cnt; END IF;
-    RAISE NOTICE '[OK] T-DB19b (session_user=u_cand_laurent) : cloisonnement entre candidats vérifié (3 rapports propres uniquement : 2 Nancy + 1 Paris).';
+    IF v_cnt <> 3 THEN RAISE EXCEPTION 'FAIL T-DB19b: u_cand_laurent expected 3 reports, saw %', v_cnt; END IF;
+    RAISE NOTICE '[OK] T-DB19b (session_user=u_cand_laurent): candidate isolation verified (only 3 own reports: 2 Nancy + 1 Paris).';
 END $$;
 SQL
 
-# T-DB20 : Connexion réelle sous u_membre_dubois (id=15, membre CSE Nancy) -> 32 rapports Nancy, 0 accès votes
+# T-DB20: Real connection as u_membre_dubois (id=15, Nancy CSE member) -> 32 Nancy reports, 0 vote access
 psql "${PSQL_HOST_ARGS[@]}" -U u_membre_dubois -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL' 2>&1 | tee -a "$OUT_TESTS"
 DO $$
 DECLARE v_cnt INT; v_rejete BOOLEAN;
 BEGIN
     SELECT COUNT(*) INTO v_cnt FROM cse.v_mes_rapports_membre_cse;
-    IF v_cnt <> 32 THEN RAISE EXCEPTION 'ÉCHEC T-DB20 : attendu 32 rapports Nancy, vu %', v_cnt; END IF;
+    IF v_cnt <> 32 THEN RAISE EXCEPTION 'FAIL T-DB20: expected 32 Nancy reports, saw %', v_cnt; END IF;
 
     v_rejete := FALSE;
     BEGIN PERFORM 1 FROM cse.v_mes_votes_president LIMIT 1;
     EXCEPTION WHEN insufficient_privilege THEN v_rejete := TRUE; END;
-    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB20-votes : membre non-président a lu les votes !'; END IF;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'FAIL T-DB20-votes: non-president member read votes!'; END IF;
 
-    RAISE NOTICE '[OK] T-DB20 (session_user=u_membre_dubois) : 32 rapports de sa CSE visibles ; accès aux votes refusé.';
+    RAISE NOTICE '[OK] T-DB20 (session_user=u_membre_dubois): 32 committee reports visible; vote access denied.';
 END $$;
 SQL
 
-# T-DB21a & b : Connexions réelles sous u_pres_nancy (id=1) et u_pres_grenoble (id=29)
+# T-DB21a & b: Real connections as u_pres_nancy (id=1) and u_pres_grenoble (id=29)
 psql "${PSQL_HOST_ARGS[@]}" -U u_pres_nancy -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL' 2>&1 | tee -a "$OUT_TESTS"
 DO $$
 DECLARE v_cnt INT;
 BEGIN
     SELECT COUNT(*) INTO v_cnt FROM cse.v_mes_votes_president;
-    IF v_cnt <> 14 THEN RAISE EXCEPTION 'ÉCHEC T-DB21a : u_pres_nancy attendu 14 lignes de votes, vu %', v_cnt; END IF;
-    RAISE NOTICE '[OK] T-DB21a (session_user=u_pres_nancy) : accès autorisé aux 14 résultats de votes de la CSE de Nancy.';
+    IF v_cnt <> 14 THEN RAISE EXCEPTION 'FAIL T-DB21a: u_pres_nancy expected 14 vote rows, saw %', v_cnt; END IF;
+    RAISE NOTICE '[OK] T-DB21a (session_user=u_pres_nancy): authorized access to all 14 vote records of the Nancy CSE.';
 END $$;
 SQL
 
@@ -151,19 +153,19 @@ DO $$
 DECLARE v_cnt INT; v_rejete BOOLEAN;
 BEGIN
     SELECT COUNT(*) INTO v_cnt FROM cse.v_mes_votes_president;
-    IF v_cnt <> 0 THEN RAISE EXCEPTION 'ÉCHEC T-DB21b : u_pres_grenoble ne doit voir aucun vote de Nancy (vu %).', v_cnt; END IF;
+    IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL T-DB21b: u_pres_grenoble must see 0 Nancy votes (saw %).', v_cnt; END IF;
 
     v_rejete := FALSE;
     BEGIN EXECUTE 'SET SESSION AUTHORIZATION u_pres_nancy';
     EXCEPTION WHEN insufficient_privilege THEN v_rejete := TRUE; END;
-    IF NOT v_rejete THEN RAISE EXCEPTION 'ÉCHEC T-DB21b-usurpation : u_pres_grenoble a usurpé u_pres_nancy !'; END IF;
+    IF NOT v_rejete THEN RAISE EXCEPTION 'FAIL T-DB21b-spoofing: u_pres_grenoble spoofed u_pres_nancy!'; END IF;
 
-    RAISE NOTICE '[OK] T-DB21b (session_user=u_pres_grenoble) : 0 vote de Nancy visible ; usurpation de u_pres_nancy refusée.';
-    RAISE NOTICE '=== BILAN GLOBAL TESTS BDD : 21 / 21 TESTS RÉUSSIS (DONT ANTI-USURPATION RÉELLE) ===';
+    RAISE NOTICE '[OK] T-DB21b (session_user=u_pres_grenoble): 0 Nancy votes visible; spoofing u_pres_nancy denied.';
+    RAISE NOTICE '=== GLOBAL DATABASE TEST SUMMARY: 21 / 21 TESTS PASSED (INCLUDING REAL ANTI-SPOOFING) ===';
 END $$;
 SQL
 
-echo "=== Inventaire des tables et volumes insérés ==="
+echo "=== Physical table inventory and row counts (23 tables) ==="
 psql "${PSQL_HOST_ARGS[@]}" -d "$DB_NAME" -v ON_ERROR_STOP=1 -c "
 SELECT table_name,
        (xpath('/row/cnt/text()', query_to_xml(format('SELECT count(*) AS cnt FROM cse.%I', table_name), false, true, '')))[1]::text::int AS nb_lignes

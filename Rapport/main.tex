@@ -3,7 +3,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[french]{babel}
+\usepackage[english]{babel}
 \usepackage[margin=2.2cm,headheight=15pt,headsep=14pt,footskip=24pt]{geometry}
 \usepackage[protrusion=true,expansion=true]{microtype}
 \usepackage[skip=5.5pt plus 1.5pt minus 1pt,indent=0pt]{parskip}
@@ -21,7 +21,7 @@
 \usepackage{listings}
 \usepackage[font=small,labelfont={bf,up,color=idmcpetrol},textfont=normalfont,skip=5pt,hypcap=false]{caption}
 \AtBeginDocument{%
-  \renewcommand{\tablename}{Tableau}%
+  \renewcommand{\tablename}{Table}%
   \renewcommand{\figurename}{Figure}%
   \DeclareFontShape{T1}{lmr}{bx}{sc}{<->ssub*lmr/bx/n}{}%
 }
@@ -30,7 +30,7 @@
 \usepackage{hyperref}
 
 % ======================================================================
-% PALETTE IDMC (BLEU PÉTROLE OFFICIEL #005C64 SUR FOND BLANC PUR)
+% IDMC PALETTE (OFFICIAL PETROL BLUE #005C64 ON PURE WHITE BACKGROUND)
 % ======================================================================
 \definecolor{idmcpetrol}{HTML}{005C64}
 \definecolor{idmcpetrolfonce}{HTML}{004248}
@@ -47,12 +47,12 @@
   linkcolor=idmcpetrol,
   urlcolor=idmcpetrol,
   citecolor=idmcpetrol,
-  pdftitle={Projet de Base de Données -- L3 MIAGE},
+  pdftitle={Database Project -- L3 MIAGE},
   pdfauthor={Soufiane EL RHADI}
 }
 
 % ======================================================================
-% RÈGLES TYPOGRAPHIQUES STRICTES (SANS \sloppy)
+% STRICT TYPOGRAPHIC RULES (WITHOUT \sloppy)
 % ======================================================================
 \raggedbottom
 \widowpenalty=10000
@@ -62,14 +62,14 @@
 \tolerance=800
 \emergencystretch=1.2em
 
-% Coupure propre des chemins et identifiants longs (sans étirer les espaces)
+% Clean line breaks for long file paths and identifiers
 \makeatletter
 \g@addto@macro{\UrlBreaks}{\do\/\do\_\do\-\do\.}
 \makeatother
 \Urlmuskip=0mu plus 1mu
 \newcommand{\code}[1]{{\ttfamily\small\nolinkurl{#1}}}
 
-% Équivalents natifs de needspace et FloatBarrier (compatibles TeX Live Basic)
+% Native equivalents of needspace and FloatBarrier (TeX Live Basic compatible)
 \makeatletter
 \newcommand{\needspace}[1]{%
   \par\penalty-100\begingroup
@@ -84,7 +84,7 @@
 }
 \makeatother
 
-% Espacements compacts et propres pour les listes
+% Compact, clean list spacing
 \makeatletter
 \def\@listi{%
   \leftmargin\leftmargini
@@ -105,7 +105,7 @@
 \makeatother
 
 % ======================================================================
-% HIÉRARCHIE DES TITRES ET BANDEAUX DE PARTIES (SOBRE ET COMPACT)
+% HEADING HIERARCHY AND PART BANNERS (CLEAN AND COMPACT)
 % ======================================================================
 \newcommand{\partiebanner}[2]{%
   \FloatBarrier
@@ -151,9 +151,9 @@
 \AddToHook{cmd/subsubsection/before}{\needspace{4\baselineskip}}
 
 % ======================================================================
-% LISTINGS PYTHON / SQL / SORTIES (SOBRE, LISIBLE, FOND TEINTÉ, SANS COUPURE)
+% PYTHON / SQL / OUTPUT LISTINGS (CLEAN, READABLE, NEVER SPLIT)
 % ======================================================================
-\renewcommand{\lstlistingname}{Extrait}
+\renewcommand{\lstlistingname}{Listing}
 \lstset{
   basicstyle=\ttfamily\footnotesize,
   keywordstyle=\color{idmcpetrol}\bfseries,
@@ -200,11 +200,11 @@
 }
 
 % ======================================================================
-% EN-TÊTES ET PIEDS DE PAGE
+% HEADERS AND FOOTERS
 % ======================================================================
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\textcolor{idmcgris}{L3 MIAGE 2026--2027 -- Projet de Base de Données}}
+\fancyhead[L]{\small\textcolor{idmcgris}{L3 MIAGE 2026--2027 -- Database Project}}
 \fancyhead[R]{\small\textcolor{idmcpetrol}{Université de Lorraine -- IDMC}}
 \fancyfoot[C]{\small\textcolor{idmcgris}{\thepage}}
 \renewcommand{\headrulewidth}{0.6pt}
@@ -217,7 +217,7 @@
 \begin{document}
 
 % ======================================================================
-% PAGE DE GARDE (FOND BLANC, LOGOS ORIGINAUX IDMC ET UNIVERSITÉ DE LORRAINE)
+% COVER PAGE (WHITE BACKGROUND, ORIGINAL IDMC AND UL LOGOS)
 % ======================================================================
 \hypersetup{pageanchor=false}
 \begin{titlepage}
@@ -242,9 +242,9 @@
   \vspace{2.1cm}
 
   {\color{idmcpetrol}\rule{\linewidth}{1.4pt}}\\[0.65cm]
-  {\Huge \textbf{\color{idmcpetrol}Projet de Base de Données} \par}
+  {\Huge \textbf{\color{idmcpetrol}Database Project} \par}
   \vspace{0.45cm}
-  {\Large B-arbre sur données réelles et conception d'une base de données de gestion des CSE \par}
+  {\Large B-tree Indexing on Real Public Data and Relational Database Design for University Recruitment Committees (CSE) \par}
   \vspace{0.35cm}
   {\color{idmcpetrol}\rule{\linewidth}{1.4pt}}
 
@@ -253,21 +253,21 @@
   \begin{flushleft}
     \large
     \begin{tabular}{@{}ll}
-      {\color{idmcpetrol}\textbf{Étudiant :}} & Soufiane EL RHADI \\[5pt]
-      {\color{idmcpetrol}\textbf{Formation :}} & Licence 3 MIAGE \\[5pt]
-      {\color{idmcpetrol}\textbf{Année universitaire :}} & 2026--2027 \\[5pt]
-      {\color{idmcpetrol}\textbf{Enseignants :}} & Pr K. Smaïli et A. Laggoun \\
+      {\color{idmcpetrol}\textbf{Student:}} & Soufiane EL RHADI \\[5pt]
+      {\color{idmcpetrol}\textbf{Program:}} & Licence 3 MIAGE \\[5pt]
+      {\color{idmcpetrol}\textbf{Academic year:}} & 2026--2027 \\[5pt]
+      {\color{idmcpetrol}\textbf{Instructors:}} & Pr K. Smaïli and A. Laggoun \\
     \end{tabular}
   \end{flushleft}
 
   \vfill
 
-  {\large \color{idmcgris}Décembre 2026\par}
+  {\large \color{idmcgris}December 2026\par}
 \end{titlepage}
 \hypersetup{pageanchor=true}
 
 % ======================================================================
-% TABLE DES MATIÈRES (COMPACTE SUR UNE PAGE)
+% TABLE OF CONTENTS (COMPACT ON ONE PAGE)
 % ======================================================================
 \pagenumbering{arabic}
 \setcounter{page}{1}
@@ -275,29 +275,29 @@
 \clearpage
 
 % ======================================================================
-% INTRODUCTION GÉNÉRALE
+% GENERAL INTRODUCTION
 % ======================================================================
 \input{sections/01_intro}
 
 % ======================================================================
-% PREMIÈRE PARTIE : B-ARBRE EN PYTHON
+% PART I: B-TREE IN PYTHON
 % ======================================================================
-\partiebanner{Première partie}{Implémentation et étude d'un B-arbre en Python}
+\partiebanner{Part I}{Implementation and Analysis of a B-tree in Python}
 \input{sections/02_p1_dataset}
 \input{sections/03_p1_theory}
 \input{sections/04_p1_design_impl}
 \input{sections/05_p1_tests_perf}
 
 % ======================================================================
-% DEUXIÈME PARTIE : BASE DE DONNÉES DES CSE
+% PART II: UNIVERSITY RECRUITMENT DATABASE (CSE)
 % ======================================================================
-\partiebanner{Deuxième partie}{Conception et implémentation d'une base de données pour les CSE}
+\partiebanner{Part II}{Design and Implementation of a University Recruitment Database (CSE)}
 \input{sections/06_p2_analyse}
 \input{sections/07_p2_ea_relationnel}
 \input{sections/08_p2_sql_contraintes}
 
 % ======================================================================
-% CONCLUSION, BIBLIOGRAPHIE ET ANNEXE
+% CONCLUSION, BIBLIOGRAPHY AND APPENDICES
 % ======================================================================
 \input{sections/09_conclusion_biblio}
 

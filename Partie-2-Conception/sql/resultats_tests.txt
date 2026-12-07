@@ -1,31 +1,31 @@
 SET
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB01 : Parité 12/12, bureau complet, universitaires et extérieurs vérifiés sur les 5 mandats.
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB02 : Double avis négatif exclut automatiquement de l'audition (RG-16).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB03 : Doublon de candidature rejeté (UNIQUE).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB04 : Rang > 5 rejeté (CHECK).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB05 : Grade bureau invalide rejeté (RG-12).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB06 : Suppléant de collège incompatible rejeté (RG-13).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB07 : Rapporteur MC sur poste PR rejeté (formation restreinte RG-11).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB08 : 3e rapport sur une candidature rejeté (RG-16).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB09 : Dépassement du plafond 12 voix sur poste PR rejeté (RG-11).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB10 : Classement d'un candidat éliminé rejeté (RG-16).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB11 : Conservation 12 ans vérifiée sur poste, tour_vote et obtient_voix (RG-19).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB12 : Éligibilité HDR et date prévisionnelle de soutenance ATER vérifiées (RG-07).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB13 : Historisation des grades (MC->PR) et rejet de chevauchement vérifiés.
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB14 : Poste hors mandat (RG-09) et mandat incomplet < 24 titulaires (RG-10) rejetés.
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB15 : Non-membre de CSE refusé en réunion (RG-15).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB16 : Présélection non automatique, 2 rapporteurs obligatoires et blocage double négatif vérifiés.
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB17 : Ordre chronologique et obligation des 3 réunions vérifiés (RG-14).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  [OK] T-DB18 : Affectation successive après refus vérifiée sans faux positif (RG-18).
-psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:290: NOTICE:  === BILAN TESTS MÉTIER INTERNES : 18 / 18 TESTS RÉUSSIS ===
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB01: 12/12 parity, complete board, university staff, and external members verified across all 5 mandates.
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB02: Double negative review automatically eliminates candidate from audition (RG-16).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB03: Duplicate application rejected (UNIQUE).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB04: Ranking position > 5 rejected (CHECK).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB05: Invalid board member rank rejected (RG-12).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB06: Substitute from incompatible college rejected (RG-13).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB07: MC reviewer on PR position rejected (restricted panel RG-11).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB08: 3rd review report on one application rejected (RG-16).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB09: Exceeding 12-vote cap on PR position rejected (RG-11).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB10: Ranking of an eliminated candidate rejected (RG-16).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB11: 12-year retention enforced on poste, tour_vote, and obtient_voix (RG-19).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB12: HDR eligibility and planned ATER defense date enforced (RG-07).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB13: Rank history (MC -> PR) and non-overlapping periods verified.
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB14: Out-of-mandate position (RG-09) and incomplete mandate < 24 titulars (RG-10) rejected.
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB15: Non-CSE member refused from meeting (RG-15).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB16: Non-automatic preselection, 2 required reviewers, and double-negative lock verified.
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB17: Strict meeting chronology and 3 mandatory meetings enforced (RG-14).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  [OK] T-DB18: Cascade appointment after refusal verified with zero false positives (RG-18).
+psql:/Users/soufianeelrhadi/Desktop/Projet-BDD-L3/Partie-2-Conception/sql/05_tests.sql:288: NOTICE:  === INTERNAL BUSINESS RULE TESTS SUMMARY: 18 / 18 TESTS PASSED ===
 DO
 
-=== T-DB19..T-DB21 : Vérification anti-usurpation via comptes PostgreSQL authentifiés ===
-Les tests T-DB19 (u_cand_dupont vs u_cand_laurent), T-DB20 (u_membre_dubois) et
-T-DB21 (u_pres_nancy vs u_pres_grenoble + tentatives d'usurpation) sont exécutés
-en connexions psql séparées (psql -U <compte>) par run_all_pg14.sh.
+=== T-DB19..T-DB21: Anti-spoofing and confidentiality via authenticated PostgreSQL accounts ===
+Tests T-DB19 (u_cand_dupont vs u_cand_laurent), T-DB20 (u_membre_dubois), and
+T-DB21 (u_pres_nancy vs u_pres_grenoble + spoofing attempts) run via separate
+authenticated psql sessions (psql -U <account>) in run_all_pg14.sh.
 
-=== Vue affectation successive des postes (dont NCY-2022-PR-01 après refus rang 1) ===
+=== Cascade position assignment view (including NCY-2022-PR-01 after rank-1 refusal) ===
  reference_poste | type_poste | annee_recrutement | rang_classement |    candidat    | decision_candidat | statut_affectation  
 -----------------+------------+-------------------+-----------------+----------------+-------------------+---------------------
  NCY-2026-PR-01  | PR         |              2026 |               1 | Dupont Georges | Accepte           | Affecte
@@ -37,7 +37,7 @@ en connexions psql séparées (psql -U <compte>) par run_all_pg14.sh.
 (6 rows)
 
 
-=== Vue statistiques nationales ===
+=== Recruitment summary statistics view ===
  ville | num_section_cnu | intitule_discipline | annee_recrutement | type_poste | nb_postes | nb_candidatures | nb_auditionnes | nb_classes 
 -------+-----------------+---------------------+-------------------+------------+-----------+-----------------+----------------+------------
  Nancy |              27 | Informatique        |              2026 | ATER       |         1 |               1 |              1 |          1
@@ -53,15 +53,15 @@ en connexions psql séparées (psql -U <compte>) par run_all_pg14.sh.
 (10 rows)
 
 
-=== 6. Tests réels de confidentialité et anti-usurpation par comptes authentifiés (T-DB19..T-DB21) ===
-NOTICE:  [OK] T-DB19a (session_user=u_cand_dupont) : 4 rapports propres visibles ; usurpation, compte_utilisateur et votes refusés.
+=== 6. Confidentiality and anti-spoofing tests via authenticated accounts (T-DB19..T-DB21) ===
+NOTICE:  [OK] T-DB19a (session_user=u_cand_dupont): 4 own reports visible; spoofing, compte_utilisateur, and votes denied.
 DO
-NOTICE:  [OK] T-DB19b (session_user=u_cand_laurent) : cloisonnement entre candidats vérifié (3 rapports propres uniquement : 2 Nancy + 1 Paris).
+NOTICE:  [OK] T-DB19b (session_user=u_cand_laurent): candidate isolation verified (only 3 own reports: 2 Nancy + 1 Paris).
 DO
-NOTICE:  [OK] T-DB20 (session_user=u_membre_dubois) : 32 rapports de sa CSE visibles ; accès aux votes refusé.
+NOTICE:  [OK] T-DB20 (session_user=u_membre_dubois): 32 committee reports visible; vote access denied.
 DO
-NOTICE:  [OK] T-DB21a (session_user=u_pres_nancy) : accès autorisé aux 14 résultats de votes de la CSE de Nancy.
+NOTICE:  [OK] T-DB21a (session_user=u_pres_nancy): authorized access to all 14 vote records of the Nancy CSE.
 DO
-NOTICE:  [OK] T-DB21b (session_user=u_pres_grenoble) : 0 vote de Nancy visible ; usurpation de u_pres_nancy refusée.
-NOTICE:  === BILAN GLOBAL TESTS BDD : 21 / 21 TESTS RÉUSSIS (DONT ANTI-USURPATION RÉELLE) ===
+NOTICE:  [OK] T-DB21b (session_user=u_pres_grenoble): 0 Nancy votes visible; spoofing u_pres_nancy denied.
+NOTICE:  === GLOBAL DATABASE TEST SUMMARY: 21 / 21 TESTS PASSED (INCLUDING REAL ANTI-SPOOFING) ===
 DO

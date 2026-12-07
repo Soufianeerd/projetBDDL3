@@ -1,13 +1,13 @@
 -- =============================================================================
--- 04_requetes.sql — Les sept requêtes SQL obligatoires de l'énoncé (a à g)
--- Périmètres temporels dynamiques et historisation des grades vérifiés.
+-- 04_requetes.sql — The seven required SQL queries (a to g)
+-- Dynamic temporal windows and rank history verified.
 -- =============================================================================
 
 SET search_path TO cse, public;
 
-\echo '=== Requête a) Maîtres de conférences qui se présentent à Nancy ==='
--- Utilise `fn_corps_a_date(p.id_personne, ca.date_depot) = ''MC''` (grade effectif
--- au moment du dépôt de candidature, grâce à `historique_grade`).
+\echo '=== Query a) Associate Professors (MC) applying in Nancy ==='
+-- Uses `fn_corps_a_date(p.id_personne, ca.date_depot) = ''MC''` (actual rank
+-- at application date, tracked via `historique_grade`).
 SELECT
     p.id_personne,
     p.nom,
@@ -26,7 +26,7 @@ GROUP BY p.id_personne, p.nom, p.prenom
 ORDER BY p.nom, p.prenom;
 
 \echo ''
-\echo '=== Requête b) Maîtres de conférences qui se présentent à Nancy ET à Paris ==='
+\echo '=== Query b) Associate Professors (MC) applying in BOTH Nancy and Paris ==='
 SELECT p.id_personne, p.nom, p.prenom
 FROM personne p
 JOIN candidature ca ON ca.id_personne = p.id_personne
@@ -49,7 +49,7 @@ WHERE fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC'
 ORDER BY nom, prenom;
 
 \echo ''
-\echo '=== Requête c) Publications de M. Georges Dupont parues en 2018 ==='
+\echo '=== Query c) Publications of Mr. Georges Dupont published in 2018 ==='
 SELECT
     pub.id_publication,
     pub.titre,
@@ -66,8 +66,8 @@ WHERE p.nom = 'Dupont'
 ORDER BY pub.id_publication;
 
 \echo ''
-\echo '=== Requête d) Composition des CSE de Nancy et de Grenoble (mandat actif courant) ==='
--- Périmètre temporel dynamique : mandat en cours à CURRENT_DATE (sans date codée en dur).
+\echo '=== Query d) Composition of Nancy and Grenoble CSE committees (current active mandate) ==='
+-- Dynamic temporal scope: active mandate at CURRENT_DATE (no hard-coded date).
 SELECT
     ville,
     code_cse,
@@ -93,8 +93,8 @@ ORDER BY ville, statut_membre DESC, college DESC,
          nom, prenom;
 
 \echo ''
-\echo '=== Requête e) Membres participant simultanément aux CSE de Grenoble et de Nancy (mandat actif) ==='
--- Périmètre temporel dynamique : garantit la participation simultanée sur les mandats actifs.
+\echo '=== Query e) Members sitting on BOTH Grenoble and Nancy CSE committees (active mandate) ==='
+-- Dynamic temporal scope: ensures simultaneous membership on active mandates.
 SELECT p.id_personne, p.nom, p.prenom, fn_corps_a_date(p.id_personne, CURRENT_DATE) AS corps_actuel
 FROM personne p
 JOIN siege s      ON s.id_personne   = p.id_personne
@@ -115,7 +115,7 @@ WHERE u.ville = 'Nancy'
 ORDER BY nom, prenom;
 
 \echo ''
-\echo '=== Requête f) Classement de la CSE de Nancy en 2018 ==='
+\echo '=== Query f) Ranking of the Nancy CSE committee in 2018 ==='
 SELECT
     code_cse,
     annee_recrutement,
@@ -131,8 +131,8 @@ WHERE ville = 'Nancy'
 ORDER BY reference_poste, rang_classement;
 
 \echo ''
-\echo '=== Requête g) Classement de la CSE de Nancy pour les cinq dernières années ==='
--- Périmètre temporel dynamique : 5 années civiles inclusives (en 2026 : 2022 à 2026).
+\echo '=== Query g) Ranking of the Nancy CSE committee over the last five years ==='
+-- Dynamic temporal scope: 5 inclusive calendar years (in 2026: 2022 to 2026).
 SELECT
     code_cse,
     annee_recrutement,

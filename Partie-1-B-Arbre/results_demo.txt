@@ -1,30 +1,30 @@
-=== 1. Trace exacte du cours (Cours1-39.pdf, slides 18-24, n = 2) ===
--- Etat initial (slide 18) --
-Niveau 0 : ['G', 'M', 'U']
-Niveau 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
--- Apres ajout de 'O' (slide 19 : feuille non pleine) --
-Niveau 0 : ['G', 'M', 'U']
-Niveau 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
--- Apres ajout de 'S' (slides 20-22 : division feuille, mediane R remonte) --
-Niveau 0 : ['G', 'M', 'R', 'U']
-Niveau 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'X', 'Y', 'Z']
--- Apres ajout de 'W' (slides 23-24 : division racine, nouvelle racine [R]) --
-Niveau 0 : ['R']
-Niveau 1 : ['G', 'M'] | ['U', 'X']
-Niveau 2 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'W'] | ['Y', 'Z']
-Proprietes valides : True (erreurs=0) | Hauteur=3 | Pages=9
+=== 1. Step-by-step B-tree trace (order n = 2, max 4 keys/page) ===
+-- Initial B-tree structure --
+Level 0 : ['G', 'M', 'U']
+Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
+-- After inserting 'O' (insertion into a non-full leaf) --
+Level 0 : ['G', 'M', 'U']
+Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
+-- After inserting 'S' (leaf overflow -> split, median key 'R' promoted to parent) --
+Level 0 : ['G', 'M', 'R', 'U']
+Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'X', 'Y', 'Z']
+-- After inserting 'W' (cascading split -> root split, new root ['R']) --
+Level 0 : ['R']
+Level 1 : ['G', 'M'] | ['U', 'X']
+Level 2 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'W'] | ['Y', 'Z']
+Structural invariants valid: True (errors=0) | Height=3 | Pages=9
 
-=== 2. Chargement complet du dataset public (codes_postaux_france.csv, n = 2) ===
-Date d'execution         : 2026-12-04T19:19:28
-Enregistrements inseres  : 39192
-Cles INSEE distinctes    : 35007
-Enregistrements verifies : 39192 (parcours ordonne strictement trie)
-Temps de chargement      : 0.2370 s
-Hauteur du B-arbre       : 9
-Nombre total de pages    : 17500
-Invariants B-arbre       : True (erreurs=0)
+=== 2. Loading the complete public dataset (codes_postaux_france.csv, n = 2) ===
+Execution timestamp      : 2026-12-07T19:47:08
+Records inserted         : 39192
+Distinct INSEE keys      : 35007
+Verified records         : 39192 (strictly sorted in-order traversal)
+Loading time             : 0.2398 s
+B-tree height            : 9
+Total number of pages    : 17500
+Structural invariants    : True (errors=0)
 
-=== 3. Recherches de demonstration ===
-  rechercher('54395') [Nancy] -> 2 enregistrement(s) : NANCY, CP=['54000', '54100']
-  rechercher('57463') [Metz] -> 3 enregistrement(s) : METZ, CP=['57000', '57050', '57070']
-  rechercher('99999') [Cle inexistante] -> None (introuvable)
+=== 3. Live search queries ===
+  rechercher('54395') [Nancy] -> 2 record(s): NANCY, postal codes=['54000', '54100']
+  rechercher('57463') [Metz] -> 3 record(s): METZ, postal codes=['57000', '57050', '57070']
+  rechercher('99999') [Missing key] -> None (not found)

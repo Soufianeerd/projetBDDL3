@@ -3,7 +3,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[french]{babel}
+\usepackage[english]{babel}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
@@ -15,7 +15,7 @@
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
 
 % ======================================================================
-% IDENTITÉ VISUELLE IDMC — BLEU PÉTROLE #005C64 SUR FOND BLANC PUR
+% IDMC VISUAL IDENTITY — PETROL BLUE #005C64 ON PURE WHITE BACKGROUND
 % ======================================================================
 \definecolor{idmcpetrol}{HTML}{005C64}
 \definecolor{idmcpetrolfonce}{HTML}{004248}
@@ -59,13 +59,13 @@
   \ifnum\value{framenumber}>1
   {\color{idmcpetrol!30}\hrule height 0.5pt}%
   \begin{beamercolorbox}[wd=\paperwidth,ht=0.45cm,dp=0.18cm,leftskip=0.6cm,rightskip=0.6cm]{normal text}%
-    \scriptsize\color{idmcgris}Projet de Base de Données — L3 MIAGE (IDMC, Université de Lorraine)%
+    \scriptsize\color{idmcgris}Database Project — L3 MIAGE (IDMC, Université de Lorraine)%
     \hfill\textbf{\color{idmcpetrol}\insertframenumber{} / \inserttotalframenumber}%
   \end{beamercolorbox}%
   \fi
 }
 
-% Style listings sobre (identique au rapport)
+% Clean listings style (matching the report)
 \lstset{
   basicstyle=\ttfamily\fontsize{6.4}{7.6}\selectfont,
   keywordstyle=\color{idmcpetrol}\bfseries,
@@ -95,7 +95,7 @@
 \newcommand{\code}[1]{{\ttfamily\small\color{idmcpetrolfonce}#1}}
 \newcommand{\codesm}[1]{{\ttfamily\scriptsize\color{idmcpetrolfonce}#1}}
 
-% Carte sobre avec filet gauche pétrole
+% Clean card component
 \newcommand{\card}[2]{%
   \begin{beamercolorbox}[wd=\linewidth,rounded=true,sep=6pt]{block body}%
     {\small\bfseries\color{idmcpetrolfonce}#1}\par\vspace{3pt}%
@@ -106,7 +106,7 @@
 \begin{document}
 
 % ======================================================================
-% SLIDE 1 — PAGE DE GARDE
+% SLIDE 1 — DATABASE PROJECT — TITLE PAGE
 % ======================================================================
 \begin{frame}[plain]
   \vspace*{0.2cm}
@@ -123,9 +123,9 @@
   \vspace{0.9cm}
   {\color{idmcpetrol}\hrule height 1.6pt}
   \vspace{0.45cm}
-  {\LARGE\bfseries\color{idmcpetrolfonce} Projet de Base de Données\par}
+  {\LARGE\bfseries\color{idmcpetrolfonce} Database Project\par}
   \vspace{0.22cm}
-  {\large\color{idmcgris} Indexation par B-arbre sur données réelles et base de données de gestion des CSE\par}
+  {\large\color{idmcgris} B-tree Indexing on Real Public Data and University Recruitment Database (CSE)\par}
   \vspace{0.45cm}
   {\color{idmcpetrol}\hrule height 1.6pt}
 
@@ -134,49 +134,49 @@
     \begin{column}{0.55\textwidth}
       \small
       \begin{tabular}{@{}ll@{}}
-        \textbf{\color{idmcpetrol}Étudiant :} & Soufiane EL RHADI \\[3pt]
-        \textbf{\color{idmcpetrol}Formation :} & Licence 3 MIAGE — IDMC \\[3pt]
-        \textbf{\color{idmcpetrol}Enseignants :} & Pr K. Smaïli et A. Laggoun \\
+        \textbf{\color{idmcpetrol}Student:} & Soufiane EL RHADI \\[3pt]
+        \textbf{\color{idmcpetrol}Program:} & Licence 3 MIAGE — IDMC \\[3pt]
+        \textbf{\color{idmcpetrol}Instructors:} & Pr K. Smaïli and A. Laggoun \\
       \end{tabular}
     \end{column}
     \begin{column}{0.40\textwidth}
       \raggedleft
       \small
-      \textbf{\color{idmcpetrol}Année universitaire :} 2026--2027\\[3pt]
-      {\color{idmcgris}Soutenance — Décembre 2026}
+      \textbf{\color{idmcpetrol}Academic year:} 2026--2027\\[3pt]
+      {\color{idmcgris}Oral Defense — December 2026}
     \end{column}
   \end{columns}
 \end{frame}
 
 % ======================================================================
-% SLIDE 2 — OBJECTIFS
+% SLIDE 2 — PROJECT OBJECTIVES
 % ======================================================================
 \section{Introduction}
-\begin{frame}{Objectifs et organisation du projet}
+\begin{frame}{Project Objectives}
   \small
-  Un SGBD articule deux niveaux complémentaires : l'indexation physique pour accélérer l'accès aux données, et la modélisation relationnelle contrainte pour garantir leur intégrité. Ce projet, réalisé individuellement, couvre ces deux volets.
+  A DBMS combines two complementary layers: physical tree indexing for fast lookup, and constrained relational modeling for business-data integrity. This project was carried out individually across both layers.
 
   \vspace{0.18cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \card{Partie I — B-arbre en Python}{%
+      \card{Part I — Python B-tree Index}{%
         \footnotesize
         \begin{itemize}
-          \item Collecter un jeu de données public ($\ge 10\,000$ lignes) : codes postaux de La Poste.
-          \item Programmer un B-arbre d'ordre $n$ en Python standard (\codesm{btree.py}, \codesm{loader.py}).
-          \item Gérer les clés répétées sans perte de données.
-          \item Valider les invariants par tests automatisés et mesurer les performances.
+          \item Collect a real public dataset ($\ge 10,000$ rows): La Poste French postal codes.
+          \item Implement an order-$n$ B-tree in standard Python (\codesm{btree.py}, \codesm{loader.py}).
+          \item Preserve duplicate keys without data loss.
+          \item Validate invariants with automated tests and run performance benchmarks.
         \end{itemize}
       }
     \end{column}
     \begin{column}{0.48\textwidth}
-      \card{Partie II — Base relationnelle CSE (PostgreSQL 14)}{%
+      \card{Part II — CSE Relational Database (PostgreSQL 14)}{%
         \footnotesize
         \begin{itemize}
-          \item Analyser les 20 règles de gestion du recrutement universitaire (ATER, MC, PR).
-          \item Concevoir le schéma Entité-Association puis le modèle relationnel normalisé.
-          \item Appliquer contraintes, déclencheurs PL/pgSQL et contrôle d'accès par compte.
-          \item Exécuter les 7 requêtes et 21 tests sur un jeu de données fictif.
+          \item Analyze 20 business rules for university recruitment committees (\code{ATER}, \code{MC}, \code{PR}).
+          \item Design the entity-relationship model and normalized relational schema.
+          \item Enforce constraints, PL/pgSQL triggers, and account-based confidentiality.
+          \item Execute 7 SQL queries and 21 automated tests on a fictitious dataset.
         \end{itemize}
       }
     \end{column}
@@ -185,69 +185,69 @@
   \vspace{0.16cm}
   \centering
   \scriptsize\color{idmcgris}
-  Tous les programmes, scripts SQL, tests et résultats présentés ont été exécutés et vérifiés localement.
+  All Python programs, SQL scripts, automated tests, and measurements were executed and verified locally.
 \end{frame}
 
 % ======================================================================
-% SLIDE 3 — JEU DE DONNÉES
+% SLIDE 3 — PUBLIC DATASET: FRENCH POSTAL CODES
 % ======================================================================
-\section{Partie I : B-arbre}
-\begin{frame}{Jeu de données public : codes postaux de France}
+\section{Part I: B-tree}
+\begin{frame}{Public Dataset: French Postal Codes}
   \begin{columns}[T]
     \begin{column}{0.57\textwidth}
       \footnotesize
       \begin{itemize}
-        \item \textbf{Source :} \textit{Base officielle des codes postaux} (\codesm{laposte-hexasmal}), La Poste sur \codesm{data.gouv.fr} (Licence Ouverte v2.0).
-        \item \textbf{Volume :} 39\,192 enregistrements ($\approx 1{,}48$\,Mo, encodage \codesm{cp1252}, séparateur \codesm{;}), 0 ligne mal formée.
-        \item \textbf{Clé retenue :} code commune INSEE (\codesm{\#Code\_commune\_INSEE}), plus sélectif que le code postal.
+        \item \textbf{Source:} \textit{Base officielle des codes postaux} (\codesm{laposte-hexasmal}), La Poste on \codesm{data.gouv.fr} (Open Licence v2.0).
+        \item \textbf{Volume:} 39,192 records ($\approx 1.48$\,MB, \codesm{cp1252}, delimiter \codesm{;}), 0 malformed rows.
+        \item \textbf{Index key:} INSEE municipality code (\codesm{\#Code\_commune\_INSEE}), far more selective than postal code.
       \end{itemize}
       \vspace{0.15cm}
       \scriptsize
       \begin{tabular}{@{}lrrl@{}}
         \toprule
-        \textbf{Colonne} & \textbf{Renseignées} & \textbf{Distinctes} & \textbf{Exemple} \\
+        \textbf{Column} & \textbf{Non-empty} & \textbf{Distinct} & \textbf{Example} \\
         \midrule
-        \texttt{\#Code\_commune\_INSEE} & 39\,192 & 35\,007 & \texttt{54395} \\
-        \texttt{Nom\_de\_la\_commune} & 39\,192 & 32\,715 & \texttt{NANCY} \\
-        \texttt{Code\_postal} & 39\,192 & 6\,328 & \texttt{54000} \\
-        \texttt{Libellé\_d\_acheminement} & 39\,192 & 32\,861 & \texttt{NANCY} \\
-        \texttt{Ligne\_5} & 4\,804 & 4\,548 & \textit{(lieu-dit)} \\
+        \texttt{\#Code\_commune\_INSEE} & 39,192 & 35,007 & \texttt{54395} \\
+        \texttt{Nom\_de\_la\_commune} & 39,192 & 32,715 & \texttt{NANCY} \\
+        \texttt{Code\_postal} & 39,192 & 6,328 & \texttt{54000} \\
+        \texttt{Libellé\_d\_acheminement} & 39,192 & 32,861 & \texttt{NANCY} \\
+        \texttt{Ligne\_5} & 4,804 & 4,548 & \textit{(locality)} \\
         \bottomrule
       \end{tabular}
     \end{column}
     \begin{column}{0.40\textwidth}
-      \begin{exampleblock}{Cas concret : clés répétées}
+      \begin{exampleblock}{Real-World Case: Duplicate Keys}
         \footnotesize
-        2\,298 communes possèdent plusieurs codes postaux :
+        2,298 municipalities share multiple postal codes:
         \begin{itemize}
-          \item \textbf{Nancy} (\codesm{54395}) : 2 entrées (\codesm{54000}, \codesm{54100}).
-          \item \textbf{Metz} (\codesm{57463}) : 3 entrées (\codesm{57000}, \codesm{57050}, \codesm{57070}).
-          \item Commune \codesm{14371} : jusqu'à 22 entrées.
+          \item \textbf{Nancy} (\codesm{54395}): 2 records (\codesm{54000}, \codesm{54100}).
+          \item \textbf{Metz} (\codesm{57463}): 3 records (\codesm{57000}, \codesm{57050}, \codesm{57070}).
+          \item Municipality \codesm{14371}: up to 22 records.
         \end{itemize}
         \vspace{2pt}
-        $\Rightarrow$ Nécessité de conserver plusieurs enregistrements par clé.
+        $\Rightarrow$ Each key stores a list of records to avoid silent data loss.
       \end{exampleblock}
     \end{column}
   \end{columns}
 \end{frame}
 
 % ======================================================================
-% SLIDE 4 — PROPRIÉTÉS DU B-ARBRE
+% SLIDE 4 — B-TREE STRUCTURE AND PROPERTIES
 % ======================================================================
-\begin{frame}{Propriétés du B-arbre et structure d'une \texttt{Page}}
+\begin{frame}{B-tree Structure and Properties}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \footnotesize
-      Un B-arbre d'ordre $n$ (ici $n = 2$ par défaut) est un arbre de recherche multi-voies toujours équilibré respectant cinq invariants :
+      A B-tree of order $n$ (default $n = 2$) is a balanced multi-way search tree maintaining five structural invariants:
       \begin{enumerate}
-        \item Au plus $2n = 4$ clés et $2n + 1 = 5$ enfants par page.
-        \item Au moins $n = 2$ clés par page hors racine ($\ge 1$ dans la racine).
-        \item Clés strictement croissantes dans chaque page.
-        \item Séparation stricte : $\text{enfants}[i] < k_i < \text{enfants}[i+1]$.
-        \item Toutes les feuilles à la même profondeur.
+        \item At most $2n = 4$ keys and $2n + 1 = 5$ children per page.
+        \item At least $n = 2$ keys per non-root page ($\ge 1$ in non-empty root).
+        \item Keys strictly sorted inside each page.
+        \item Strict separation: $\text{enfants}[i] < k_i < \text{enfants}[i+1]$.
+        \item All leaf pages at the exact same depth.
       \end{enumerate}
       \vspace{0.1cm}
-      \begin{block}{Encadrement de la hauteur ($K = 35\,007$, $n = 2$)}
+      \begin{block}{Theoretical Height Bounds ($K = 35,007$, $n = 2$)}
         \scriptsize
         \[
           7 = \lceil \log_{5}(K+1) \rceil \;\le\; h \;\le\; 1 + \left\lfloor \log_{3}\!\left(\frac{K+1}{2}\right) \right\rfloor = 9
@@ -275,7 +275,7 @@
         \node[ptrbox, right=0pt of k2] (p3) {$p_3$};
         \node[keybox, right=0pt of p3] (k3) {$k_3$};
         \node[ptrbox, right=0pt of k3] (p4) {$p_4$};
-        \node[above=4pt of k1.north east, font=\sffamily\scriptsize\bfseries, text=idmcpetrol] {\texttt{Page} d'ordre $n=2$};
+        \node[above=4pt of k1.north east, font=\sffamily\scriptsize\bfseries, text=idmcpetrol] {\texttt{Page} of order $n=2$};
 
         \node[valbox, below=14pt of k0] (v0) {valeurs[0]};
         \node[valbox, below=14pt of k1] (v1) {valeurs[1]};
@@ -284,30 +284,30 @@
         \foreach \i in {0,1,2,3} {\draw[arr, draw=idmcpetrol!65] (k\i.south) -- (v\i.north);}
 
         \node[subbox, below=36pt of p0, xshift=-0.1cm] (s0) {$< k_0$};
-        \node[subbox, below=36pt of p1] (s1) {$]k_0,k_1[$};
-        \node[subbox, below=36pt of p2] (s2) {$]k_1,k_2[$};
-        \node[subbox, below=36pt of p3] (s3) {$]k_2,k_3[$};
+        \node[subbox, below=36pt of p1] (s1) {$(k_0,k_1)$};
+        \node[subbox, below=36pt of p2] (s2) {$(k_1,k_2)$};
+        \node[subbox, below=36pt of p3] (s3) {$(k_2,k_3)$};
         \node[subbox, below=36pt of p4, xshift=0.1cm] (s4) {$> k_3$};
         \foreach \i in {0,1,2,3,4} {\draw[arr] (p\i.south) -- (s\i.north);}
       \end{tikzpicture}
       \vspace{0.22cm}
       \begin{flushleft}
         \scriptsize
-        \textbf{Attributs Python (\codesm{btree.py}) :}\\
-        \codesm{est\_feuille}, \codesm{cles}, \codesm{valeurs} (listes d'enregistrements) et \codesm{enfants}.
+        \textbf{Python attributes (\codesm{btree.py}):}\\
+        \codesm{est\_feuille}, \codesm{cles}, \codesm{valeurs} (lists of records), and \codesm{enfants}.
       \end{flushleft}
     \end{column}
   \end{columns}
 \end{frame}
 
 % ======================================================================
-% SLIDE 5 — RECHERCHE ET DOUBLONS
+% SLIDE 5 — SEARCH ALGORITHM AND DUPLICATE KEYS
 % ======================================================================
-\begin{frame}[fragile]{Recherche itérative et gestion des doublons}
+\begin{frame}[fragile]{Search Algorithm and Duplicate Keys}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
       \footnotesize
-      Descente itérative depuis la racine (sans coût de pile récursive) :
+      Iterative descent from the root (no recursion stack overhead):
 \begin{lstlisting}[language=Python]
 def rechercher(self, cle):
     page = self.racine
@@ -323,7 +323,7 @@ def rechercher(self, cle):
 \end{lstlisting}
       \vspace{0.15cm}
       \scriptsize
-      \textbf{Clés répétées :} si une clé existe déjà à l'insertion, l'enregistrement est ajouté à \codesm{page.valeurs[i]} sans dupliquer la clé dans \codesm{page.cles}.
+      \textbf{Duplicate keys:} if a key already exists during insertion, the new record is appended to \codesm{page.valeurs[i]} without duplicating the key in \codesm{page.cles}.
     \end{column}
     \begin{column}{0.52\textwidth}
       \centering
@@ -361,25 +361,25 @@ def rechercher(self, cle):
         \node[rec, below right=12pt and -0.5cm of c1] (r1) {[\{'METZ', '57000'\},\\ \phantom{[}\{'METZ', '57050'\},\\ \phantom{[}\{'METZ', '57070'\}]};
         \draw[arr] (c0.south) -- (r0.north);
         \draw[arr] (c1.south) -- (r1.north);
-        \node[below=1pt of r0, font=\sffamily\tiny\itshape, text=idmcpetrol] {Nancy : 1 clé, 2 lignes};
-        \node[below=1pt of r1, font=\sffamily\tiny\itshape, text=idmcpetrol] {Metz : 1 clé, 3 lignes};
+        \node[below=1pt of r0, font=\sffamily\tiny\itshape, text=idmcpetrol] {Nancy: 1 key, 2 records};
+        \node[below=1pt of r1, font=\sffamily\tiny\itshape, text=idmcpetrol] {Metz: 1 key, 3 records};
       \end{tikzpicture}
     \end{column}
   \end{columns}
 \end{frame}
 
 % ======================================================================
-% SLIDE 6 — INSERTION ET DIVISION
+% SLIDE 6 — INSERTION AND PAGE SPLITTING
 % ======================================================================
-\begin{frame}[fragile]{Insertion récursive et division avec promotion}
+\begin{frame}[fragile]{Insertion and Page Splitting}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
       \scriptsize
-      Trois méthodes complémentaires dans \codesm{btree.py} :
+      Three complementary methods in \codesm{btree.py}:
       \begin{itemize}
-        \item \codesm{inserer} : crée une nouvelle racine si une division atteint le sommet (seul cas où $h$ augmente).
-        \item \codesm{\_inserer\_recursif} : descend jusqu'à la feuille, insère, puis propage toute médiane promue.
-        \item \codesm{\_diviser\_page} : scinde à $2n+1$ clés autour de \codesm{milieu = n} :
+        \item \codesm{inserer}: creates a new root if a split reaches the top (only operation that increases $h$).
+        \item \codesm{\_inserer\_recursif}: descends to leaf, inserts, and propagates promoted medians upward.
+        \item \codesm{\_diviser\_page}: splits an overflowing page ($2n+1$ keys) around \codesm{milieu = n}:
       \end{itemize}
 \begin{lstlisting}[language=Python]
 def _diviser_page(self, page):
@@ -408,14 +408,14 @@ def _diviser_page(self, page):
         arr/.style={-{Stealth[length=4pt]}, draw=idmcpetrol, line width=0.75pt},
         promo/.style={-{Stealth[length=4.5pt]}, draw=idmcaccent, line width=1pt}
       ]
-        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.2, 1.25) {1. Feuille saturée (5 clés)};
+        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.2, 1.25) {1. Overflowing leaf (5 keys)};
         \node[box] (o0) at (-4.44,0) {N};
         \node[box, right=0pt of o0] (o1) {O};
         \node[med, right=0pt of o1] (o2) {R};
         \node[box, right=0pt of o2] (o3) {S};
         \node[box, right=0pt of o3] (o4) {T};
         \draw[arr, line width=0.9pt] (-1.2,0) -- (0.2,0);
-        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (3.0, 1.25) {2. Promotion de 'R'};
+        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (3.0, 1.25) {2. Promotion of 'R'};
         \node[page, draw=idmcaccent, fill=idmcaccentbg, text=idmcaccent] (par) at (3.0, 0.65) {G \textbar{} M \textbar{} \underline{R} \textbar{} U};
         \node[page] (gl) at (1.8, -0.55) {N \textbar{} O};
         \node[page] (dr) at (4.2, -0.55) {S \textbar{} T};
@@ -433,13 +433,13 @@ def _diviser_page(self, page):
         page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
         arr/.style={-{Stealth[length=4pt]}, draw=idmcpetrol, line width=0.75pt}
       ]
-        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.2, 0.85) {Racine saturée (5 clés, 6 enfants)};
+        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.2, 0.85) {Overflowing root (5 keys, 6 children)};
         \node[box] (r0) at (-4.44,0) {G};
         \node[box, right=0pt of r0] (r1) {M};
         \node[med, right=0pt of r1] (r2) {R};
         \node[box, right=0pt of r2] (r3) {U};
         \node[box, right=0pt of r3] (r4) {X};
-        \draw[arr, line width=0.9pt] (-1.2,0) -- node[above=1pt, font=\sffamily\tiny\bfseries, text=idmcpetrol] {nouvelle racine} (0.4,0);
+        \draw[arr, line width=0.9pt] (-1.2,0) -- node[above=1pt, font=\sffamily\tiny\bfseries, text=idmcpetrol] {new root} (0.4,0);
         \node[page, draw=idmcaccent, fill=idmcaccentbg, text=idmcaccent] (nr) at (3.0, 0.65) {R};
         \node[page] (nl) at (1.75, -0.45) {G \textbar{} M};
         \node[page] (nd) at (4.25, -0.45) {U \textbar{} X};
@@ -454,33 +454,33 @@ def _diviser_page(self, page):
 \end{frame}
 
 % ======================================================================
-% SLIDE 7 — TESTS
+% SLIDE 7 — VALIDATION AND LIVE PYTHON DEMONSTRATION
 % ======================================================================
-\begin{frame}{Validation : 10 tests unitaires et démonstration réelle}
+\begin{frame}{Validation and Live Python Demonstration}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \card{10 / 10 tests Python réussis (\codesm{unittest})}{%
+      \card{10 / 10 Python Unit Tests Passed (\codesm{unittest})}{%
         \scriptsize
         \begin{itemize}
-          \item \textbf{Suite noyau (6/6 OK, 0,001\,s) :} arbre vide, 1\textsuperscript{re} insertion, page non pleine, division racine, trace \codesm{O, S, W}, doublons Nancy (\codesm{54395}).
-          \item \textbf{Suite complète (4/4 OK, 0,358\,s) :} observations arbre vide, 500 clés mélangées ($h \ge 3$), doublons multi-niveaux, jeu complet 39\,192 lignes + contrôle 500 lignes CSV.
+          \item \textbf{Core suite (6/6 OK, 0.001\,s):} empty tree, first insertion, non-full page, root split, \codesm{O, S, W} trace, Nancy duplicate key (\codesm{54395}).
+          \item \textbf{Full suite (4/4 OK, 0.34--0.36\,s):} empty-tree observations, 500 shuffled keys ($h \ge 3$), multi-level duplicates, full 39,192-row CSV load + 500-row cross-check.
         \end{itemize}
       }
-      \vspace{0.12cm}
-      \begin{exampleblock}{Exécution de \texttt{demo.py} ($n = 2$, jeu complet)}
+      \vspace{0.08cm}
+      \begin{exampleblock}{Live Run: \texttt{demo.py} ($n = 2$, full dataset)}
         \scriptsize
         \begin{itemize}
-          \item 39\,192 enregistrements / 35\,007 clés chargés en \textbf{0,237\,s}.
-          \item Hauteur \textbf{$h = 9$} (borne $[7,9]$), \textbf{17\,500 pages}, \textbf{0 erreur} d'invariant.
-          \item \codesm{'54395'} $\to$ \codesm{['54000','54100']} \;|\; \codesm{'57463'} $\to$ 3 CP \;|\; \codesm{'99999'} $\to$ \codesm{None}.
+          \item 39,192 records / 35,007 keys loaded in \textbf{$\approx$ 0.24\,s}.
+          \item Height \textbf{$h = 9$} (bounds $[7,9]$), \textbf{17,500 pages}, \textbf{0 errors}.
+          \item \codesm{'54395'} $\to$ \codesm{['54000','54100']} \;|\; \codesm{'57463'} $\to$ 3 PCs \;|\; \codesm{'99999'} $\to$ \codesm{None}.
         \end{itemize}
       \end{exampleblock}
     \end{column}
     \begin{column}{0.50\textwidth}
       \centering
-      {\footnotesize\bfseries\color{idmcpetrolfonce}Arbre obtenu par \texttt{demo.py} après \texttt{O}, \texttt{S}, \texttt{W}}\\[6pt]
+      {\footnotesize\bfseries\color{idmcpetrolfonce}B-tree Produced by \texttt{demo.py} After \texttt{O}, \texttt{S}, \texttt{W}}\\[4pt]
       \begin{tikzpicture}[
-        scale=0.57, transform shape,
+        scale=0.54, transform shape,
         font=\sffamily\scriptsize,
         root/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, minimum width=1.0cm, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
         inode/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, minimum width=1.5cm, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
@@ -505,20 +505,20 @@ def _diviser_page(self, page):
         \draw[edge] (i2.south) -- (f5.north);
         \draw[edge] (i2.south east) -- (f6.north);
       \end{tikzpicture}
-      \par\vspace{6pt}
+      \par\vspace{3pt}
       \scriptsize\color{idmcgris}
-      Hauteur $h = 3$, 9 pages, 0 erreur (\codesm{verifier\_proprietes()}).\\[6pt]
+      Height $h = 3$, 9 pages, 0 errors (\codesm{verifier\_proprietes()}).\\[3pt]
       \begin{flushleft}
-        \textbf{Cinq invariants vérifiés automatiquement :} capacité $[n, 2n]$, ordre strict intra-page, bornes entre sous-arbres, nombre d'enfants $x+1$ et profondeur identique des feuilles.
+        \textbf{Five invariants checked automatically:} capacity $[n, 2n]$, strict intra-page order, subtree bounds, child count $x+1$, and uniform leaf depth.
       \end{flushleft}
     \end{column}
   \end{columns}
 \end{frame}
 
 % ======================================================================
-% SLIDE 8 — PERFORMANCES
+% SLIDE 8 — PERFORMANCE ANALYSIS
 % ======================================================================
-\begin{frame}{Mesures de performances et interprétation nuancée}
+\begin{frame}{Performance Analysis}
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
       \centering
@@ -530,41 +530,41 @@ def _diviser_page(self, page):
     \end{column}
   \end{columns}
   \vspace{0.06cm}
-  \begin{block}{Résultats mesurés en mémoire vive (Python 3.15.2, macOS \texttt{arm64}) vs théorie}
+  \begin{block}{In-Memory Measurements (Python 3.15.2, macOS \texttt{arm64}) vs.\ Theory}
     \scriptsize
     \begin{itemize}
-      \item \textbf{Gain en recherche (RAM) :} \textbf{2,46\,$\mu$s} à $n=2$ (2,28\,$\mu$s à $n=4$) contre \textbf{1\,668,57\,$\mu$s} en parcours séquentiel ($\approx 678\times$ à $n=2$, $732\times$ à $n=4$).
-      \item \textbf{Remplissage mesuré de 50,01\,\% :} dû au tri natif du CSV La Poste (insertions croissantes à droite). Le taux théorique de $\approx 69\,\%$ en ordre aléatoire n'est pas mesuré ici.
-      \item \textbf{RAM vs disque ($n = 2 \to 32$) :} $h$ passe de $9$ à $3$ et les pages de $17\,500$ à $1\,093$ (gain disque théorique, non mesuré en RAM). En RAM Python, le balayage linéaire intra-page ralentit $n=32$ (4,10\,$\mu$s) ; \codesm{bisect} reste une hypothèse à vérifier.
+      \item \textbf{Search speedup (RAM):} \textbf{2.46\,$\mu$s} at $n=2$ (2.28\,$\mu$s at $n=4$) vs.\ \textbf{1,668.57\,$\mu$s} sequential scan ($\approx 678\times$ at $n=2$, $732\times$ at $n=4$).
+      \item \textbf{Measured 50.01\% fill factor:} caused by La Poste's natively sorted CSV (rightmost splits). The theoretical $\approx 69\%$ random-order fill factor was not measured here.
+      \item \textbf{RAM vs.\ disk ($n = 2 \to 32$):} $h$ drops from $9$ to $3$ and pages from $17,500$ to $1,093$ (theoretical disk I/O gain, not measured in RAM). In Python RAM, linear intra-page scanning slows $n=32$ (4.10\,$\mu$s); \codesm{bisect} remains a hypothesis to test.
     \end{itemize}
   \end{block}
 \end{frame}
 
 % ======================================================================
-% SLIDE 9 — RECRUTEMENT UNIVERSITAIRE
+% SLIDE 9 — UNIVERSITY RECRUITMENT SYSTEM
 % ======================================================================
-\section{Partie II : Base CSE}
-\begin{frame}{Recrutement universitaire : besoins et règles de gestion}
+\section{Part II: CSE Database}
+\begin{frame}{University Recruitment System}
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
-      \card{Acteurs, grades et candidatures}{%
+      \card{Actors, Academic Ranks, and Applications}{%
         \scriptsize
         \begin{itemize}
-          \item Une seule identité par personne ; corps (\codesm{Doctorant}, \codesm{ATER}, \codesm{MC}, \codesm{PR}, \codesm{CR}, \codesm{DR}) \textbf{historisé} sur 12 ans.
-          \item Cumul autorisé : un \codesm{MC} peut siéger en CSE et candidater en \codesm{PR}, ou siéger à Nancy et Grenoble.
-          \item Diplômes : doctorat en cours avec date prévisionnelle (\codesm{ATER}), doctorat obtenu (\codesm{MC}), HDR (\codesm{PR}).
-          \item Qualification CNU valable \textbf{4 ans} dans une section (ex. section 27 Informatique).
+          \item Single identity per person; academic rank (\codesm{Doctorant}, \codesm{ATER}, \codesm{MC}, \codesm{PR}, \codesm{CR}, \codesm{DR}) \textbf{tracked over 12 years}.
+          \item Multi-role support: an \codesm{MC} can sit on a CSE while applying for \codesm{PR}, or sit on both Nancy and Grenoble CSEs.
+          \item Degrees: ongoing PhD with planned defense date (\codesm{ATER}), awarded PhD (\codesm{MC}), awarded HDR (\codesm{PR}).
+          \item CNU qualification valid \textbf{4 years} per discipline section (e.g., section 27 Computer Science).
         \end{itemize}
       }
     \end{column}
     \begin{column}{0.49\textwidth}
-      \card{Commissions (CSE), campagnes et sécurité}{%
+      \card{Committees (CSE), Campaigns, and Privacy}{%
         \scriptsize
         \begin{itemize}
-          \item Mandat de \textbf{4 ans} : \textbf{24 titulaires} à parité (12 \codesm{PR}/\codesm{DR} + 12 \codesm{MC}/\codesm{CR}), pas uniquement \codesm{DR}/\codesm{CR}, extérieurs présents, bureau (\codesm{PR}/\codesm{PR}/\codesm{MC}) et suppléants.
-          \item \textbf{Formation restreinte PR :} seuls les 12 \codesm{PR}/\codesm{DR} évaluent et votent ($\le 12$ voix).
-          \item \textbf{3 réunions chronologiques :} Présélection (2 rapporteurs ; double avis négatif élimine, pas d'admission automatique) $<$ Audition $<$ Classement ($\le 5$ classés, cascade après refus).
-          \item \textbf{Conservation 12 ans} et cloisonnement strict des rapports et des votes.
+          \item \textbf{4-year mandate:} \textbf{24 titulars} with strict parity (12 \codesm{PR}/\codesm{DR} + 12 \codesm{MC}/\codesm{CR}), university staff required, external members, 3-member board (\codesm{PR}/\codesm{PR}/\codesm{MC}), and substitutes.
+          \item \textbf{Restricted PR panel:} only the 12 \codesm{PR}/\codesm{DR} titulars review and vote ($\le 12$ votes).
+          \item \textbf{3 chronological meetings:} Preselection (2 reviewers; 2 negative reviews eliminate, no automatic admission) $<$ Audition $<$ Ranking ($\le 5$ ranked, cascade offers after refusal).
+          \item \textbf{12-year retention} and strict isolation of review reports and vote counts.
         \end{itemize}
       }
     \end{column}
@@ -572,44 +572,44 @@ def _diviser_page(self, page):
 \end{frame}
 
 % ======================================================================
-% SLIDE 10 — MODÈLE E/A
+% SLIDE 10 — ENTITY-RELATIONSHIP MODEL
 % ======================================================================
-\begin{frame}{Modèle Entité-Association (16 entités, 26 associations)}
+\begin{frame}{Entity-Relationship Model}
   \centering
-  \includegraphics[width=0.98\textwidth,height=0.68\textheight,keepaspectratio]{../Rapport/figures/schema_ea.pdf}
+  \includegraphics[width=0.98\textwidth,height=0.65\textheight,keepaspectratio]{../Rapport/figures/schema_ea.pdf}
   \vspace{0.08cm}
   \begin{flushleft}
     \scriptsize
-    \textbf{Choix clés :} \codesm{HistoriqueGrade} séparé de \codesm{Personne} $\cdot$ aucun lien direct redondant \codesm{Poste}/\codesm{Reunion}--\,\codesm{CSE} $\cdot$ \codesm{Siege (24,n)} et formation restreinte \codesm{PR\_DR} $\cdot$ ternaire \codesm{Supplee} (rôles \textit{Titulaire}/\textit{Suppléant}) et double lien \codesm{RedigePar}/\codesm{PresentePar}.
+    \textbf{16 entities, 26 relationships — key choices:} \codesm{HistoriqueGrade} separated from \codesm{Personne} $\cdot$ no redundant direct link \codesm{Poste}/\codesm{Reunion}--\,\codesm{CSE} $\cdot$ \codesm{Siege (24,n)} with restricted \codesm{PR\_DR} subset $\cdot$ ternary \codesm{Supplee} (\textit{Titular}/\textit{Substitute}) and dual links \codesm{RedigePar}/\codesm{PresentePar}.
   \end{flushleft}
 \end{frame}
 
 % ======================================================================
-% SLIDE 11 — MODÈLE RELATIONNEL
+% SLIDE 11 — RELATIONAL MODEL AND NORMALIZATION
 % ======================================================================
-\begin{frame}{Modèle relationnel et formes normales}
+\begin{frame}{Relational Model and Normalization}
   \begin{columns}[T]
     \begin{column}{0.45\textwidth}
-      \card{Traduction en 22 relations métier}{%
+      \card{Translation to 22 Business Relations}{%
         \scriptsize
         \begin{itemize}
-          \item 16 entités $\to$ 16 relations (identifiant en clé primaire).
-          \item 20 associations (max $1$) $\to$ absorbées en clés étrangères (ex. \codesm{IdRapporteur}, \codesm{IdPresentateur}).
-          \item 6 associations $n:m$ ou ternaire $\to$ tables propres (\codesm{EstAuteur}, \codesm{Siege}, \codesm{Supplee}, \codesm{TraitePoste}, \codesm{ParticipeReunion}, \codesm{ObtientVoix}).
-          \item + 1 table technique (\codesm{compte\_utilisateur}) = \textbf{23 tables physiques}.
+          \item 16 entities $\to$ 16 relations (identifier becomes primary key).
+          \item 20 relationships (max $1$) $\to$ merged as foreign keys (e.g., \codesm{IdRapporteur}, \codesm{IdPresentateur}).
+          \item 6 many-to-many or ternary relationships $\to$ dedicated tables (\codesm{EstAuteur}, \codesm{Siege}, \codesm{Supplee}, \codesm{TraitePoste}, \codesm{ParticipeReunion}, \codesm{ObtientVoix}).
+          \item + 1 technical table (\codesm{compte\_utilisateur}) = \textbf{23 physical PostgreSQL tables}.
         \end{itemize}
       }
     \end{column}
     \begin{column}{0.53\textwidth}
-      \begin{block}{Normalisation (BCNF : tout déterminant de DF non triviale est une superclé)}
+      \begin{block}{Normalization (BCNF: every determinant of a non-trivial FD is a superkey)}
         \scriptsize
         \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.9cm}@{}}
           \toprule
-          \textbf{Niveau} & \textbf{Relations et justification} \\
+          \textbf{Level} & \textbf{Relations and Justification} \\
           \midrule
-          \textbf{18 BCNF} & \codesm{Personne} (grade extrait), \codesm{Siege} (aucune DF partielle), \codesm{Supplee} (2 clés candidates), \codesm{Poste} (pas de \codesm{\#IdCSE} transitif), etc. \\
-          \textbf{3 dérivés} & \codesm{Mandat}, \codesm{Qualification}, \codesm{Reunion} : attribut temporel dérivé verrouillé par \codesm{CHECK}/trigger. \\
-          \textbf{1 en 3FN} & \codesm{TourVote} conserve \codesm{\#IdReunion} pour tracer directement la séance de classement. \\
+          \textbf{18 BCNF} & \codesm{Personne} (rank extracted), \codesm{Siege} (no partial FD), \codesm{Supplee} (2 candidate keys), \codesm{Poste} (no transitive \codesm{\#IdCSE}), etc. \\
+          \textbf{3 derived} & \codesm{Mandat}, \codesm{Qualification}, \codesm{Reunion}: derived temporal attribute locked by \codesm{CHECK}/trigger. \\
+          \textbf{1 in 3NF} & \codesm{TourVote} keeps \codesm{\#IdReunion} to directly audit the ranking meeting. \\
           \bottomrule
         \end{tabular}
       \end{block}
@@ -618,38 +618,38 @@ def _diviser_page(self, page):
 \end{frame}
 
 % ======================================================================
-% SLIDE 12 — POSTGRESQL
+% SLIDE 12 — POSTGRESQL IMPLEMENTATION
 % ======================================================================
-\begin{frame}[fragile]{Implémentation PostgreSQL 14 : contraintes, triggers et droits}
+\begin{frame}[fragile]{PostgreSQL Implementation}
   \begin{columns}[T]
     \begin{column}{0.47\textwidth}
       \scriptsize
-      \textbf{Trois niveaux de protection (\codesm{01\_creation.sql}, \codesm{02\_contraintes.sql}) :}
+      \textbf{Three enforcement layers (\codesm{01\_creation.sql}, \codesm{02\_contraintes.sql}):}
       \begin{enumerate}
-        \item \textbf{Déclaratif :} clés primaires/étrangères composites (\codesm{supplee}), \codesm{CHECK} (durée 4 ans, ATER, rang 1--5), index d'unicité partielle (1 grade actif, 1 rôle par bureau).
-        \item \textbf{Déclencheurs PL/pgSQL :} parité 12/12, formation restreinte PR, 3 réunions chronologiques, double avis négatif, conservation 12 ans sur 8 tables.
-        \item \textbf{Confidentialité :} \codesm{REVOKE ALL FROM PUBLIC}, table \codesm{compte\_utilisateur} (DBA seul), vues \codesm{SECURITY BARRIER} filtrées sur \codesm{session\_user}.
+        \item \textbf{Declarative:} composite primary/foreign keys (\codesm{supplee}), \codesm{CHECK} rules (4-year durations, ATER defense, rank 1--5), partial unique indexes (1 active rank, 1 board role holder).
+        \item \textbf{PL/pgSQL triggers:} 12/12 parity, restricted PR panel, 3 chronological meetings, double negative elimination, 12-year retention on 8 tables.
+        \item \textbf{Confidentiality:} \codesm{REVOKE ALL FROM PUBLIC}, admin-only \codesm{compte\_utilisateur}, \codesm{SECURITY BARRIER} views filtered on \codesm{session\_user}.
       \end{enumerate}
       \vspace{0.1cm}
-      \begin{exampleblock}{Validation automatisée (\texttt{run\_all\_pg14.sh})}
+      \begin{exampleblock}{Automated Validation (\texttt{run\_all\_pg14.sh})}
         \scriptsize
-        \textbf{21 / 21 tests réussis} (18 métier + 3 sécurité sur 5 comptes \codesm{psql -U}, usurpation rejetée).
+        \textbf{21 / 21 tests passed} (18 business rules + 3 confidentiality tests across 5 \codesm{psql -U} accounts, spoofing denied).
       \end{exampleblock}
     \end{column}
     \begin{column}{0.51\textwidth}
 \begin{lstlisting}[style=sqlmini]
--- Formation restreinte PR (fn_verif_rapport)
+-- Restricted PR panel (fn_verif_rapport)
 IF v_type_poste = 'PR' AND v_college_rap <> 'PR_DR' THEN
     RAISE EXCEPTION 'Formation restreinte PR.';
 END IF;
 
--- Elimination sur double avis negatif
+-- Automatic elimination on two negative reviews
 IF v_nb_total = 2 AND v_nb_negatif = 2 THEN
     UPDATE candidature SET admis_audition = FALSE
      WHERE id_candidature = NEW.id_candidature;
 END IF;
 
--- Confidentialite par compte connecte (session_user)
+-- Account-based isolation via session_user
 CREATE VIEW v_mes_rapports_candidat
   WITH (security_barrier = true) AS
 SELECT po.reference_poste, r.conclusion, r.commentaire
@@ -668,52 +668,52 @@ GRANT SELECT ON v_mes_votes_president   TO role_president_cse;
 \end{frame}
 
 % ======================================================================
-% SLIDE 13 — REQUÊTES ET RÉSULTATS
+% SLIDE 13 — SQL QUERIES AND LIVE DEMONSTRATION
 % ======================================================================
-\begin{frame}{Les sept requêtes SQL et leurs résultats (données fictives)}
+\begin{frame}{SQL Queries and Live Demonstration}
   \scriptsize
-  Exécutées sous PostgreSQL~14.17 (\codesm{04\_requetes.sql}) sur un jeu d'essai fictif cohérent (59 personnes, 5 mandats complets, 2018--2026) :
+  Executed in PostgreSQL~14.17 (\codesm{04\_requetes.sql}, live run via \codesm{run\_all\_pg14.sh}) on a coherent fictitious dataset (59 people, 5 complete mandates, 2018--2026):
   \vspace{0.14cm}
   \begin{center}
-  \begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{8.4cm}@{}}
+  \begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{8.1cm}@{}}
     \toprule
-    \textbf{Req.} & \textbf{Mécanisme SQL clé} & \textbf{Résultat obtenu sur les données fictives} \\
+    \textbf{Query} & \textbf{Key SQL Mechanism} & \textbf{Verified Result on Fictitious Data} \\
     \midrule
-    \texttt{a)} & \codesm{fn\_corps\_a\_date} + \codesm{STRING\_AGG} & 5 MC candidats à Nancy (Benali, Dupont, Laurent, Martin, Roux) \\
-    \texttt{b)} & \codesm{INTERSECT} & 3 MC candidats à Nancy \textbf{et} à Paris (Dupont, Laurent, Martin) \\
-    \texttt{c)} & Jointure \codesm{est\_auteur} & 3 publications 2018 de M. Georges Dupont (article 2021 exclu) \\
-    \texttt{d)} & \codesm{v\_composition\_cse} (mandat actif) & \textbf{54 lignes} : Grenoble (24 tit. + 2 supp.) et Nancy (24 tit. + 4 supp.) \\
-    \texttt{e)} & \codesm{INTERSECT} (mandat actif) & 4 membres simultanés Grenoble/Nancy (Bernard, Durand, Rousseau, Smaili) \\
-    \texttt{f)} & \codesm{v\_classements\_publics} & 2 classés à Nancy en 2018 (Idrissi \#1 MC, Roux \#1 PR ; sans votes) \\
-    \texttt{g)} & Fenêtre glissante 5 ans & 13 classés à Nancy (2022--2026), dont affectation en cascade sur \codesm{NCY-2022-PR-01} après refus du rang 1 \\
+    \texttt{a)} & \codesm{fn\_corps\_a\_date} + \codesm{STRING\_AGG} & 5 MC applicants in Nancy (Benali, Dupont, Laurent, Martin, Roux) \\
+    \texttt{b)} & \codesm{INTERSECT} & 3 MC applicants in \textbf{both} Nancy and Paris (Dupont, Laurent, Martin) \\
+    \texttt{c)} & Join \codesm{est\_auteur} & 3 publications in 2018 by Georges Dupont (2021 paper excluded) \\
+    \texttt{d)} & \codesm{v\_composition\_cse} (active mandate) & \textbf{54 rows}: Grenoble (24 tit. + 2 sub.) and Nancy (24 tit. + 4 sub.) \\
+    \texttt{e)} & \codesm{INTERSECT} (active mandate) & 4 simultaneous Grenoble/Nancy members (Bernard, Durand, Rousseau, Smaili) \\
+    \texttt{f)} & \codesm{v\_classements\_publics} & 2 ranked in Nancy in 2018 (Idrissi \#1 MC, Roux \#1 PR; no votes exposed) \\
+    \texttt{g)} & Dynamic 5-year window & 13 ranked in Nancy (2022--2026), incl.\ cascade offer on \codesm{NCY-2022-PR-01} after rank-1 refusal \\
     \bottomrule
   \end{tabular}
   \end{center}
   \vspace{0.08cm}
-  {\centering\footnotesize\color{idmcgris}L'intégralité des 54 lignes de la requête \textit{d)} figure en Annexe~B du rapport et dans \codesm{resultats\_requetes.txt}.\par}
+  {\centering\footnotesize\color{idmcgris}All 54 rows of Query~\textit{d)} appear in Appendix~B of the report and in \codesm{resultats\_requetes.txt}.\par}
 \end{frame}
 
 % ======================================================================
-% SLIDE 14 — CONCLUSION
+% SLIDE 14 — CONCLUSION AND LIMITATIONS
 % ======================================================================
 \section{Conclusion}
-\begin{frame}{Conclusion, limites et perspectives}
+\begin{frame}{Conclusion and Limitations}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \card{Ce qui a été réalisé et vérifié}{%
+      \card{Completed and Verified Results}{%
         \scriptsize
         \begin{itemize}
-          \item \textbf{Partie I (B-arbre Python) :} indexation fiable du fichier réel de La Poste, doublons gérés sans perte, 10/10 tests validés, écart mesuré face au parcours séquentiel et analyse critique RAM vs disque.
-          \item \textbf{Partie II (Base CSE PostgreSQL 14) :} modèle E/A et schéma relationnel normalisé (18 BCNF, 3 dérivés contrôlés, 1 en 3FN), déclencheurs métier, cloisonnement \codesm{session\_user}, 21/21 tests et 7 requêtes validés.
+          \item \textbf{Part I (Python B-tree):} reliable indexing of 39,192 real La Poste records (35,007 keys, $h=9$, 17,500 pages), lossless duplicate keys, 10/10 unit tests passed, RAM vs.\ disk performance analysis.
+          \item \textbf{Part II (CSE PostgreSQL 14):} 16-entity E/R model, 22 normalized business relations (23 physical tables), PL/pgSQL triggers, \codesm{session\_user} confidentiality, 21/21 tests and 7 SQL queries passed.
         \end{itemize}
       }
     \end{column}
     \begin{column}{0.48\textwidth}
-      \card{Limites actuelles et pistes d'évolution}{%
+      \card{Limitations and Future Work}{%
         \scriptsize
         \begin{itemize}
-          \item \textbf{B-arbre :} ajouter la suppression avec rééquilibrage/fusion, tester expérimentalement l'apport de \codesm{bisect} intra-page, et explorer un stockage paginé ou un chaînage des feuilles (B$^+$-arbre).
-          \item \textbf{Base CSE :} mener une étude de charge (\codesm{EXPLAIN ANALYZE}) sur grand volume, ajouter des index ciblés et une journalisation d'audit des consultations confidentielles.
+          \item \textbf{B-tree:} implement key deletion with redistribution/merging, benchmark \codesm{bisect} intra-page search experimentally, and explore disk pagination or leaf linking (B$^+$-tree).
+          \item \textbf{CSE database:} run \codesm{EXPLAIN ANALYZE} load tests on larger volumes, add targeted foreign-key indexes, and introduce confidential-query audit logging.
         \end{itemize}
       }
     \end{column}
@@ -721,8 +721,8 @@ GRANT SELECT ON v_mes_votes_president   TO role_president_cse;
 
   \vspace{0.55cm}
   \centering
-  {\large\bfseries\color{idmcpetrolfonce} Merci de votre attention}\\[4pt]
-  {\small\color{idmcgris} Disponible pour répondre à vos questions.}
+  {\large\bfseries\color{idmcpetrolfonce} Thank you for your attention}\\[4pt]
+  {\small\color{idmcgris} I am ready to answer your questions.}
 \end{frame}
 
 \end{document}
