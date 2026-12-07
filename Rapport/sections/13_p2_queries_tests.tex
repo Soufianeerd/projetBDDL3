@@ -1,0 +1,287 @@
+\section{SQL Queries and Database Validation}
+
+\subsection{Detailed Analysis of the Seven Required SQL Queries}
+All seven queries in \code{Partie-2-Conception/sql/04_requetes.sql} were executed on PostgreSQL~14.17 against our coherent fictitious test dataset (\code{03_insertion.sql}), and their authentic outputs are archived in \code{resultats_requetes.txt}. Below, each query is analyzed across its business question, tables, joins, filters, SQL operators, verbatim SQL, verified results, and interpretation.
+
+\subsubsection*{Query a) Associate Professors (\texttt{MC}) Applying in Nancy}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Business question:} identify all candidates who held rank \code{MC} at the time they applied to a Nancy CSE.
+  \item \textbf{Tables \& Joins:} \code{personne} $\bowtie$ \code{candidature} $\bowtie$ \code{poste} $\bowtie$ \code{mandat} $\bowtie$ \code{cse} $\bowtie$ \code{universite} (6-table equijoin path traversing \code{mandat} because \code{poste} has no redundant \code{id_cse}).
+  \item \textbf{Filters \& Operators:} \code{fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC'}, \code{u.ville = 'Nancy'}, \code{GROUP BY}, \code{STRING_AGG(... ORDER BY ...)}, \code{ORDER BY}.
+\end{itemize}
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle]
+SELECT p.id_personne, p.nom, p.prenom,
+       STRING_AGG(po.reference_poste || ' (' || po.annee_recrutement || ')', ', '
+                  ORDER BY po.annee_recrutement) AS candidatures_nancy
+FROM personne p
+JOIN candidature ca ON ca.id_personne = p.id_personne
+JOIN poste po       ON po.id_poste    = ca.id_poste
+JOIN mandat m       ON m.id_mandat    = po.id_mandat
+JOIN cse c          ON c.id_cse       = m.id_cse
+JOIN universite u   ON u.id_universite = c.id_universite
+WHERE fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC' AND u.ville = 'Nancy'
+GROUP BY p.id_personne, p.nom, p.prenom
+ORDER BY p.nom, p.prenom;
+\end{lstlisting}
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}rllX@{}}
+  \toprule
+  \textbf{ID} & \textbf{Last name} & \textbf{First name} & \textbf{Verified results on fictitious data (5 rows)} \\
+  \midrule
+  53 & Benali & Karim & \code{NCY-2026-PR-01 (2026)} \\
+  51 & Dupont & Georges & \code{NCY-2022-PR-01 (2022)}, \code{NCY-2026-PR-01 (2026)} \\
+  52 & Laurent & Sophie & \code{NCY-2026-PR-01 (2026)} \\
+  13 & Martin & Claire & \code{NCY-2026-PR-01 (2026)} \\
+  57 & Roux & Amélie & \code{NCY-2018-PR-01 (2018)}, \code{NCY-2022-PR-01 (2022)}, \code{NCY-2024-PR-01 (2024)} \\
+  \bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+\textbf{Interpretation:} returns all 5 \code{MC} applicants in Nancy, including Claire Martin (who also sits on the Nancy CSE) and Amélie Roux (who was promoted to \code{PR} later but applied as \code{MC} in 2018--2024, validating rank history).
+
+\subsubsection*{Query b) Associate Professors (\texttt{MC}) Applying in Both Nancy and Paris}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Business question:} find Associate Professors who submitted applications to both Nancy and Paris CSEs.
+  \item \textbf{Tables, Joins, Filters \& Operators:} identical 6-table join in two sub-queries filtered on \code{u.ville = 'Nancy'} and \code{u.ville = 'Paris'}, combined with the relational set operator \code{INTERSECT} (eliminating duplicates automatically).
+\end{itemize}
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle]
+SELECT p.id_personne, p.nom, p.prenom
+FROM personne p JOIN candidature ca ON ca.id_personne = p.id_personne
+JOIN poste po ON po.id_poste = ca.id_poste JOIN mandat m ON m.id_mandat = po.id_mandat
+JOIN cse c ON c.id_cse = m.id_cse JOIN universite u ON u.id_universite = c.id_universite
+WHERE fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC' AND u.ville = 'Nancy'
+INTERSECT
+SELECT p.id_personne, p.nom, p.prenom
+FROM personne p JOIN candidature ca ON ca.id_personne = p.id_personne
+JOIN poste po ON po.id_poste = ca.id_poste JOIN mandat m ON m.id_mandat = po.id_mandat
+JOIN cse c ON c.id_cse = m.id_cse JOIN universite u ON u.id_universite = c.id_universite
+WHERE fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC' AND u.ville = 'Paris'
+ORDER BY nom, prenom;
+\end{lstlisting}
+\centering\footnotesize
+\begin{tabular}{@{}rll@{}}
+  \toprule
+  \textbf{ID} & \textbf{Last name} & \textbf{First name} \quad (3 rows) \\
+  \midrule
+  51 & Dupont & Georges \\
+  52 & Laurent & Sophie \\
+  13 & Martin & Claire \\
+  \bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+\textbf{Interpretation:} narrows the 5 Nancy applicants down to the exact 3 who also filed in Paris, properly excluding Karim Benali and Amélie Roux.
+
+\subsubsection*{Query c) Publications by Mr.\ Georges Dupont in 2018}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Business question:} list all publications authored or co-authored by Georges Dupont in 2018.
+  \item \textbf{Tables, Joins, Filters \& Operators:} \code{personne} $\bowtie$ \code{est_auteur} $\bowtie$ \code{publication}; filtered on \code{p.nom = 'Dupont'}, \code{p.prenom = 'Georges'}, and \code{pub.annee_parution = 2018}, ordered by \code{id_publication}.
+\end{itemize}
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle]
+SELECT pub.id_publication, pub.titre, pub.type_support,
+       pub.nom_support, pub.annee_parution, ea.ordre_auteur
+FROM personne p
+JOIN est_auteur ea   ON ea.id_personne    = p.id_personne
+JOIN publication pub ON pub.id_publication = ea.id_publication
+WHERE p.nom = 'Dupont' AND p.prenom = 'Georges' AND pub.annee_parution = 2018
+ORDER BY pub.id_publication;
+\end{lstlisting}
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}r>{\raggedright\arraybackslash}Xllrc@{}}
+  \toprule
+  \textbf{ID} & \textbf{Stored title (fictitious data, 3 rows)} & \textbf{Type} & \textbf{Venue} & \textbf{Year} & \textbf{Order} \\
+  \midrule
+  1 & Indexation dynamique par B-arbres en mémoire principale & \code{Revue} & \textit{ACM TODS} & 2018 & 1 \\
+  2 & Optimisation de requêtes relationnelles sur graphes distribués & \code{Congres} & \textit{VLDB} & 2018 & 2 \\
+  3 & Contraintes d'intégrité temporelles dans les SGBD relationnels & \code{Revue} & \textit{Information Systems} & 2018 & 1 \\
+  \bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+\textbf{Interpretation:} returns all 3 papers published in 2018 (preserving author rank \code{ordre_auteur}) while excluding Georges Dupont's fictitious 2021 \textit{SIGMOD} paper.
+
+\subsubsection*{Query d) Composition of the Nancy and Grenoble CSE Committees}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Business question:} display the active membership (rank, college, status, board role, external flag) of the Nancy and Grenoble committees.
+  \item \textbf{Tables, Joins, Filters \& Operators:} reads \code{v_composition_cse} (joining \code{siege}, \code{mandat}, \code{cse}, \code{universite}, \code{discipline}, \code{personne}, and \code{LEFT JOIN universite} for origin); dynamic \code{CURRENT_DATE BETWEEN date_debut_mandat AND date_fin_mandat}; custom \code{CASE role_bureau} ordering.
+\end{itemize}
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle]
+SELECT ville, code_cse, date_debut_mandat, date_fin_mandat, nom, prenom,
+       corps_au_mandat, college, statut_membre, role_bureau, est_exterieur
+FROM v_composition_cse
+WHERE ville IN ('Nancy', 'Grenoble')
+  AND CURRENT_DATE BETWEEN date_debut_mandat AND date_fin_mandat
+ORDER BY ville, statut_membre DESC, college DESC,
+         CASE role_bureau WHEN 'President' THEN 1 WHEN 'VicePresident' THEN 2
+                          WHEN 'Assesseur' THEN 3 ELSE 4 END, nom, prenom;
+\end{lstlisting}
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}llrrl>{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{City} & \textbf{Active CSE (2024--2028)} & \textbf{Tit.} & \textbf{Sub.} & \textbf{Parity} & \textbf{Executive board (54 rows total)} \\
+  \midrule
+  Grenoble & \code{CSE-GRENOBLE-27} & 24 & 2 & 12 PR/DR + 12 MC/CR & J.-L. Faure (Pres.), N. Andre (VP), B. Henry (Ass.) \\
+  Nancy & \code{CSE-NANCY-27} & 24 & 4 & 12 PR/DR + 12 MC/CR & K. Smaili (Pres.), A. Laggoun (VP), J. Dubois (Ass.) \\
+  \bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+\textbf{Interpretation:} returns 54 active rows (26 Grenoble + 28 Nancy), confirming 12/12 parity, complete boards, university faculty, and external members. All 54 rows appear verbatim in Appendix~C (page~\pageref{annexe:req-d}).
+
+\subsubsection*{Query e) Members Sitting on Both Grenoble and Nancy Committees}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Business question:} find faculty sitting simultaneously on active Grenoble and Nancy CSE mandates.
+  \item \textbf{Tables, Joins, Filters \& Operators:} \code{personne} $\bowtie$ \code{siege} $\bowtie$ \code{mandat} $\bowtie$ \code{cse} $\bowtie$ \code{universite} across two branches filtered on \code{u.ville} and \code{CURRENT_DATE BETWEEN ...}, combined via \code{INTERSECT} plus \code{fn_corps_a_date(..., CURRENT_DATE)}.
+\end{itemize}
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle]
+SELECT p.id_personne, p.nom, p.prenom, fn_corps_a_date(p.id_personne, CURRENT_DATE) AS corps_actuel
+FROM personne p JOIN siege s ON s.id_personne = p.id_personne
+JOIN mandat m ON m.id_mandat = s.id_mandat JOIN cse c ON c.id_cse = m.id_cse
+JOIN universite u ON u.id_universite = c.id_universite
+WHERE u.ville = 'Grenoble' AND CURRENT_DATE BETWEEN m.date_debut_mandat AND m.date_fin_mandat
+INTERSECT
+SELECT p.id_personne, p.nom, p.prenom, fn_corps_a_date(p.id_personne, CURRENT_DATE) AS corps_actuel
+FROM personne p JOIN siege s ON s.id_personne = p.id_personne
+JOIN mandat m ON m.id_mandat = s.id_mandat JOIN cse c ON c.id_cse = m.id_cse
+JOIN universite u ON u.id_universite = c.id_universite
+WHERE u.ville = 'Nancy' AND CURRENT_DATE BETWEEN m.date_debut_mandat AND m.date_fin_mandat
+ORDER BY nom, prenom;
+\end{lstlisting}
+\centering\footnotesize
+\begin{tabular}{@{}rllc@{}}
+  \toprule
+  \textbf{ID} & \textbf{Last name} & \textbf{First name} & \textbf{Current rank} \quad (4 rows) \\
+  \midrule
+  14 & Bernard & Thomas & MC \\
+  18 & Durand & Sébastien & MC \\
+  5 & Rousseau & Catherine & PR \\
+  1 & Smaili & Kamel & PR \\
+  \bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+\textbf{Interpretation:} confirms multi-committee membership (\code{RG-03}) without duplicating any \code{Personne} record: the 4 shared members appear as internal in their home city and external in the other.
+
+\subsubsection*{Query f) Ranking of the Nancy CSE Committee in 2018}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Business question:} retrieve the public rankings produced by the Nancy CSE in 2018 without exposing votes.
+  \item \textbf{Tables, Joins, Filters \& Operators:} queries the public \code{SECURITY BARRIER} view \code{v_classements_publics} filtered on \code{ville = 'Nancy'} and \code{annee_recrutement = 2018}, ordered by position and rank.
+\end{itemize}
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle]
+SELECT code_cse, annee_recrutement, reference_poste, type_poste,
+       rang_classement, nom, prenom, decision_candidat
+FROM v_classements_publics
+WHERE ville = 'Nancy' AND annee_recrutement = 2018
+ORDER BY reference_poste, rang_classement;
+\end{lstlisting}
+\centering\footnotesize
+\begin{tabular}{@{}lllclll@{}}
+  \toprule
+  \textbf{CSE} & \textbf{Year} & \textbf{Position} & \textbf{Type} & \textbf{Rank} & \textbf{Candidate (2 rows)} & \textbf{Decision} \\
+  \midrule
+  \code{CSE-NANCY-27} & 2018 & \code{NCY-2018-MC-02} & MC & 1 & Youssef Idrissi & \code{Accepte} \\
+  \code{CSE-NANCY-27} & 2018 & \code{NCY-2018-PR-01} & PR & 1 & Amélie Roux & \code{Accepte} \\
+  \bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+\textbf{Interpretation:} validates historical data retention over the 12-year horizon (2018 data remain queryable in 2026) while strictly hiding ballot tallies.
+
+\subsubsection*{Query g) Ranking of the Nancy CSE Over the Last Five Years}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Business question:} retrieve all public Nancy rankings across the rolling five-year window ending in the current year.
+  \item \textbf{Tables, Joins, Filters \& Operators:} reads \code{v_classements_publics} with dynamic predicate \code{BETWEEN EXTRACT(YEAR FROM CURRENT_DATE)::INT - 4 AND EXTRACT(YEAR FROM CURRENT_DATE)::INT} (2022--2026 in 2026).
+\end{itemize}
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle]
+SELECT code_cse, annee_recrutement, reference_poste, type_poste,
+       rang_classement, nom, prenom, decision_candidat
+FROM v_classements_publics
+WHERE ville = 'Nancy'
+  AND annee_recrutement BETWEEN EXTRACT(YEAR FROM CURRENT_DATE)::INT - 4
+                            AND EXTRACT(YEAR FROM CURRENT_DATE)::INT
+ORDER BY annee_recrutement DESC, reference_poste, rang_classement;
+\end{lstlisting}
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}cllc>{\raggedright\arraybackslash}Xl@{}}
+  \toprule
+  \textbf{Year} & \textbf{Position} & \textbf{Type} & \textbf{Rank} & \textbf{Candidate (fictitious data, 13 rows)} & \textbf{Decision} \\
+  \midrule
+  2026 & \code{NCY-2026-ATER-03} & ATER & 1 & Lucas Moreau & \code{Accepte} \\
+  2026 & \code{NCY-2026-MC-02} & MC & 1 / 2 & Nadia Petit (\code{Accepte}) / Élodie Garnier & \code{EnAttente} \\
+  2026 & \code{NCY-2026-PR-01} & PR & 1--4 & G. Dupont (\code{Accepte}), C. Martin, S. Laurent, K. Benali & \code{EnAttente} \\
+  2025 & \code{NCY-2025-MC-01} & MC & 1 / 2 & Youssef Idrissi (\code{Accepte}) / Élodie Garnier & \code{EnAttente} \\
+  2024 & \code{NCY-2024-PR-01} & PR & 1 & Amélie Roux & \code{Accepte} \\
+  2023 & \code{NCY-2023-MC-01} & MC & 1 & Élodie Garnier & \code{Accepte} \\
+  2022 & \code{NCY-2022-PR-01} & PR & 1 & Amélie Roux & \code{Refuse} \\
+  2022 & \code{NCY-2022-PR-01} & PR & 2 & Georges Dupont \textit{(cascade offer after rank-1 refusal)} & \code{Accepte} \\
+  \bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+\textbf{Interpretation:} returns 13 ranked entries across 2022--2026, notably demonstrating cascade appointment (\code{RG-18}) on \code{NCY-2022-PR-01} where rank~2 accepted after rank~1 refused.
+
+\subsection{Automated Database Validation (21 / 21 Tests Passed)}
+To eliminate false positives, every negative test in \code{05_tests.sql} uses an explicit boolean flag \code{v_rejete} checked \textit{outside} the \code{EXCEPTION} block and verifies the exact \code{RG-xx} error tag in \code{SQLERRM}. Tables~\ref{tab:pg-tests-biz} and~\ref{tab:pg-tests-sec} detail all 18 business-rule tests and all 3 multi-account confidentiality tests archived in \code{resultats_tests.txt}.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize
+  \captionof{table}{The 18 internal business-rule validation tests executed in \code{05_tests.sql} (18 / 18 passed).}
+  \label{tab:pg-tests-biz}
+  \begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.3cm}c@{}}
+    \toprule
+    \textbf{ID} & \textbf{Rule} & \textbf{Verified scenario / simulated violation} & \textbf{Enforcement mechanism} & \textbf{Status} \\
+    \midrule
+    \code{T-DB01} & \code{RG-10/12} & Parity (12+12), board, university staff, externals on all 5 mandates & \code{fn_verifier_mandat_complet} & OK \\
+    \code{T-DB02} & \code{RG-16} & Double negative review automatically sets \code{admis_audition = FALSE} & \code{trg_maj_elimination_preselection} & OK \\
+    \code{T-DB03} & Schema & Reject duplicate application by same person on same position & \code{UNIQUE(id_personne, id_poste)} & OK \\
+    \code{T-DB04} & \code{RG-18} & Reject ranking position $6 > 5$ & \code{chk_cand_rang} (\code{CHECK}) & OK \\
+    \code{T-DB05} & \code{RG-12} & Reject invalid academic rank for board role \code{Assesseur} & \code{trg_verif_siege} & OK \\
+    \code{T-DB06} & \code{RG-13} & Reject substitute from an incompatible college & \code{trg_verif_supplee} & OK \\
+    \code{T-DB07} & \code{RG-11} & Reject \code{MC} reviewer on a restricted \code{PR} position & \code{trg_verif_rapport} & OK \\
+    \code{T-DB08} & \code{RG-16} & Reject 3rd review report on the same application & \code{trg_verif_rapport} & OK \\
+    \code{T-DB09} & \code{RG-11} & Reject 13 votes ($> 12$) on a restricted \code{PR} voting round & \code{trg_verif_obtient_voix} & OK \\
+    \code{T-DB10} & \code{RG-16} & Reject ranking an eliminated candidate (\code{admis_audition=FALSE}) & \code{trg_verif_candidature} & OK \\
+    \code{T-DB11} & \code{RG-19} & Block \code{DELETE} $< 12$ yrs on \code{poste}, \code{tour_vote}, \code{obtient_voix} & \code{trg_conservation_*} & OK \\
+    \code{T-DB12} & \code{RG-07} & Reject non-HDR on \code{PR} + ongoing PhD without defense date & \code{trg_verif_candidature}, \code{CHECK} & OK \\
+    \code{T-DB13} & \code{RG-01} & Historical rank lookup (\code{MC} 2018 $\to$ \code{PR} 2026) + reject overlap & \code{fn_corps_a_date}, \code{trg_verif_historique_grade} & OK \\
+    \code{T-DB14} & \code{RG-09/10} & Reject position outside mandate years + incomplete mandate ($<24$) & \code{trg_verif_poste_mandat} & OK \\
+    \code{T-DB15} & \code{RG-15} & Reject non-CSE member attending a committee meeting & \code{trg_verif_participe_reunion} & OK \\
+    \code{T-DB16} & \code{RG-16} & Require 2 reviewers; favorable reviews leave \code{NULL}; block override & \code{trg_verif_candidature} & OK \\
+    \code{T-DB17} & \code{RG-14} & Reject reversed meeting dates + voting without all 3 meetings & \code{trg_verif_traite_poste}, \code{trg_verif_tour_vote} & OK \\
+    \code{T-DB18} & \code{RG-18} & Reject rank-2 accept before rank-1 refusal; verify \code{NCY-2022-PR-01} & \code{trg_verif_candidature}, \code{v_affectation_postes} & OK \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize
+  \captionof{table}{The 3 multi-account confidentiality and anti-spoofing tests executed via 5 separate \code{psql -U} connections in \code{run_all_pg14.sh} (3 / 3 passed).}
+  \label{tab:pg-tests-sec}
+  \begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.6cm}c@{}}
+    \toprule
+    \textbf{ID} & \textbf{PostgreSQL logins} & \textbf{Security assertions verified} & \textbf{Observed result} & \textbf{Status} \\
+    \midrule
+    \code{T-DB19} & \code{u_cand_dupont}, \code{u_cand_laurent} & Candidate sees only own reports; \texttt{SET SESSION} \texttt{AUTHORIZATION}, \texttt{SET ROLE}, \code{compte_utilisateur}, and votes all raise \code{insufficient_privilege}. & Dupont sees 4 own reports; Laurent sees 3 own reports; all 4 escalation attempts denied. & OK \\
+    \code{T-DB20} & \code{u_membre_dubois} & Nancy CSE member sees all reports of their own CSE; reading \code{v_mes_votes_president} fails. & Sees all 32 Nancy reports; vote view raises \code{insufficient_privilege}. & OK \\
+    \code{T-DB21} & \code{u_pres_nancy}, \code{u_pres_grenoble} & Nancy president sees Nancy's votes; Grenoble president sees 0 Nancy votes and cannot spoof \code{u_pres_nancy}. & Nancy pres. sees 14 vote rows; Grenoble pres. sees 0 rows; spoofing denied. & OK \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}

@@ -1,0 +1,166 @@
+\section*{General Conclusion}
+\addcontentsline{toc}{section}{General Conclusion}
+
+\subsection*{Technical Summary of Both Parts}
+This project addressed two complementary pillars of database engineering from first principles through verified local execution:
+\begin{itemize}
+  \item \textbf{Part~I — Python B-tree Implementation and Analysis:} we audited La Poste's real public postal-code dataset (39,192 records, 35,007 distinct INSEE keys, 2,298 multi-record municipalities, 360 alphanumeric Corsica codes, 0 inversions) and implemented a reusable order-$n$ B-tree engine in standard Python (\code{btree.py}, \code{loader.py}). All 10 automated unit tests passed, indexing the entire file at $n = 2$ in $\approx 0.24$\,s across 17,500 pages and 9 levels with zero invariant errors. Benchmarks demonstrated a $678\times$--$732\times$ lookup speedup over sequential scanning while rigorously separating experimental in-memory behavior (50.01\% occupancy on sorted input, optimum at $n = 4$ under linear intra-page scanning) from theoretical disk-based DBMS properties ($\approx 69\%$ random-order fill, disk I/O savings at higher orders).
+  \item \textbf{Part~II — University Recruitment Database (CSE):} we analyzed six actors and twenty statutory business rules, modeled 16 entities and 26 relationships in a modular E/R schema, translated them into 22 business relations (18 strictly in BCNF, 3 with SQL-locked derived temporal columns, 1 in 3NF), and deployed 23 physical tables in PostgreSQL~14. Declarative constraints, partial unique indexes, PL/pgSQL triggers, 12-year deletion guards, and \code{SECURITY BARRIER} views filtered on \code{session_user} passed all 21 automated tests (18 business + 3 multi-account confidentiality tests across 5 \code{psql -U} logins) and all 7 required SQL queries on our fictitious test dataset.
+\end{itemize}
+
+\subsection*{Core Database Knowledge Applied}
+Across both parts, the project put foundational third-year database concepts into concrete practice: balanced multi-way indexing, height bounds, overflow splitting and median promotion, empirical performance analysis, entity-relationship modelling with ternary and multiple relationships, relational transformation, functional dependencies, Boyce-Codd Normal Form, composite foreign keys, partial unique indexes, procedural PL/pgSQL triggers, set-based SQL queries (\code{INTERSECT}), and account-level database isolation.
+
+\subsection*{Actual Limitations and Future Perspectives}
+Several well-defined limitations remain outside our current scope and provide concrete directions for future work:
+\begin{itemize}
+  \item \textbf{B-tree key deletion (not implemented):} our Python engine currently supports insertion and search only. Extending it with deletion would require replacing a deleted internal key by its in-order predecessor or successor from a leaf, then handling page underflow ($< n$ keys) through \textit{redistribution} (borrowing a key from an adjacent sibling with $> n$ keys via the parent separator) or \textit{merging} two $n$-key siblings with their parent separator (propagating upward and shrinking tree height if the root empties).
+  \item \textbf{Intra-page binary search and disk/B$^+$-tree variants:} replacing the linear \code{while} scan with \code{bisect.bisect_left} is an experimental hypothesis worth benchmarking at larger orders ($n \ge 16$). Similarly, linking leaf pages (B$^+$-tree) would support range queries (e.g., all municipalities in department \code{54*}), and serializing fixed-size pages to disk would allow measuring actual I/O counts.
+  \item \textbf{CSE database scalability and auditing:} Part~II was validated on a 59-person fictitious dataset without large-scale \code{EXPLAIN ANALYZE} query-plan profiling, targeted foreign-key B-tree indexes, or a confidential-access audit table logging read queries on \code{v_mes_votes_president} and \code{v_mes_rapports_*}. Adding those components and a web application layer would prepare the database for production deployment.
+\end{itemize}
+
+\subsection*{Personal Contribution and AI Assistance Transparency Statement}
+This project was conducted individually by the student, who led requirements analysis, validated every conceptual, relational, and algorithmic design decision, reviewed and understood all Python modules and PostgreSQL scripts, and executed every unit test, dataset analysis, benchmark, and SQL validation locally. An AI assistant was used as a productivity and editorial support tool for structuring deliverables, assisting with LaTeX formatting, English academic drafting and proofreading, refining test scripts, and automating contact-sheet visual checks. No experimental result, SQL output, or statistical measurement was fabricated: every number and code excerpt in this report comes directly from locally executed artifacts in the repository.
+
+\section*{Bibliography}
+\addcontentsline{toc}{section}{Bibliography}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item R.~Bayer and E.~M.~McCreight, ``Organization and Maintenance of Large Ordered Indexes,'' \textit{Acta Informatica}, vol.~1, no.~3, pp.~173--189, 1972.
+  \item E.~F.~Codd, ``A Relational Model of Data for Large Shared Data Banks,'' \textit{Communications of the ACM}, vol.~13, no.~6, pp.~377--387, 1970.
+  \item A.~Silberschatz, H.~F.~Korth, and S.~Sudarshan, \textit{Database System Concepts}, 7th~ed., McGraw-Hill, 2020.
+  \item Pr K.~Smaïli, \textit{Database Design Course}, Licence~3 MIAGE, IDMC -- Université de Lorraine.
+  \item Pr K.~Smaïli and A.~Laggoun, \textit{Database Project Specification}, Licence~3 MIAGE 2026--2027, Université de Lorraine.
+  \item La Poste, \textit{Base officielle des codes postaux (\code{laposte-hexasmal})}, French open-data portal \code{data.gouv.fr}, Open Licence v2.0 (Etalab).
+  \item PostgreSQL Global Development Group, \textit{PostgreSQL~14 Official Documentation}, \url{https://www.postgresql.org/docs/14/}.
+\end{itemize}
+
+\clearpage
+\section*{Appendix A — Project File Organization}
+\addcontentsline{toc}{section}{Appendix A — Project File Organization}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering\scriptsize\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{idmcpetrol}}l X@{}}
+  \toprule
+  Directory & Main deliverables and scripts \\
+  \midrule
+  \codesm{Partie-1-B-Arbre/} & B-tree engine (\codesm{btree.py}, \codesm{loader.py}), live demo (\codesm{demo.py}), dataset analyzer (\codesm{analyze_dataset.py}), benchmark suite (\codesm{benchmark.py}, \codesm{plot_benchmarks.py}), CSV dataset (\codesm{data/codes_postaux_france.csv}), 10 unit tests (\codesm{tests/}), archived logs (\codesm{results_*.txt}). \\
+  \codesm{Partie-2-Conception/} & Business-rule analysis (\codesm{01_analyse_regles_gestion.md}), data dictionary (\codesm{02_dictionnaire_donnees_et_ea.md}), relational audit (\codesm{03_modele_relationnel.md}), vector E/R diagram (\codesm{modeles/schema_ea.tex}), PostgreSQL~14 scripts (\codesm{sql/01_creation.sql}--\codesm{05_tests.sql}, \codesm{run_all_pg14.sh}), verified logs. \\
+  \codesm{Rapport/} & Modular English LaTeX sources (\codesm{main.tex}, \codesm{sections/00_intro.tex}--\codesm{14_conclusion_appendices.tex}), vector figures (\codesm{figures/}), visual verification sheets (\codesm{.verification/}, \codesm{planche_contact.pdf}), compiled PDF (\codesm{main.pdf}). \\
+  \codesm{Soutenance/} & 14-slide 16:9 English Beamer deck (\codesm{presentation.tex}, \codesm{presentation.pdf}), 18-minute English oral defense kit (\codesm{English/}), 11 French written-exam revision sheets (\codesm{Revision/}). \\
+  \bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\section*{Appendix B — Reproducible Live Demonstration Commands}
+\addcontentsline{toc}{section}{Appendix B — Reproducible Live Demonstration Commands}
+
+Every experiment, test suite, chart, and PDF deliverable in this repository can be reproduced from the project root directory (\code{~/Desktop/Projet-BDD-L3}) using the commands below:
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=outputstyle,caption={Exact terminal commands to reproduce both live demonstrations, all 31 tests, and all PDF builds.}]
+# 1. Part I -- Live Python B-tree demo, 10 unit tests, dataset stats, benchmarks & charts
+python3 Partie-1-B-Arbre/demo.py
+python3 Partie-1-B-Arbre/tests/test_btree_etape1.py
+python3 Partie-1-B-Arbre/tests/test_btree_complet.py
+python3 Partie-1-B-Arbre/analyze_dataset.py
+python3 Partie-1-B-Arbre/benchmark.py
+python3 Partie-1-B-Arbre/plot_benchmarks.py
+
+# 2. Part II -- Isolated PostgreSQL 14 deployment, 7 SQL queries & 21 automated tests
+zsh Partie-2-Conception/sql/run_all_pg14.sh
+
+# 3. Report & Slides -- Regenerate E/R figure, compile PDFs & build contact sheets
+python3 Rapport/.verification/build_schema_ea.py
+(cd Rapport && pdflatex main.tex && pdflatex main.tex && pdflatex main.tex)
+python3 Rapport/.verification/render_sheets.py
+(cd Soutenance && pdflatex presentation.tex && pdflatex presentation.tex)
+python3 Soutenance/.verification/render_slides.py
+\end{lstlisting}
+\end{minipage}
+\end{center}
+
+\clearpage
+\phantomsection
+\section*{Appendix C — Complete Output of Query d) (54 Rows, Fictitious Data)}
+\addcontentsline{toc}{section}{Appendix C — Complete Output of Query d) (54 Rows)}
+\label{annexe:req-d}
+
+The table below reproduces all 54 rows returned by PostgreSQL~14.17 when executing Query~\textit{d)} (\code{04_requetes.sql}) on the fictitious dataset (\code{03_insertion.sql}), for the active mandates (\code{2024-09-01} to \code{2028-09-01}) of \code{CSE-GRENOBLE-27} (26 members) and \code{CSE-NANCY-27} (28 members). Stored SQL status and board-role codes are preserved verbatim.
+
+{\scriptsize\renewcommand{\arraystretch}{0.92}
+\begin{longtable}{@{}rllllcllc@{}}
+  \toprule
+  \textbf{\#} & \textbf{City} & \textbf{Last name} & \textbf{First name} & \textbf{Rank} & \textbf{College} & \textbf{Status} & \textbf{Board role} & \textbf{Ext.} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{\#} & \textbf{City} & \textbf{Last name} & \textbf{First name} & \textbf{Rank} & \textbf{College} & \textbf{Status} & \textbf{Board role} & \textbf{Ext.} \\
+  \midrule
+  \endhead
+  \midrule
+  \multicolumn{9}{r}{\textit{Continued on next page\ldots}} \\
+  \endfoot
+  \bottomrule
+  \endlastfoot
+   1 & Grenoble & Faure     & Jean-Luc   & PR & \code{PR_DR} & \code{Titulaire} & \textbf{President}     & No  \\
+   2 & Grenoble & Andre     & Nathalie   & PR & \code{PR_DR} & \code{Titulaire} & \textbf{VicePresident} & No  \\
+   3 & Grenoble & Bonnet    & Sylvie     & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & No  \\
+   4 & Grenoble & Dumas     & Béatrice   & DR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+   5 & Grenoble & Francois  & Éric       & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+   6 & Grenoble & Lambert   & Christophe & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & No  \\
+   7 & Grenoble & Legrand   & Gilles     & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & No  \\
+   8 & Grenoble & Lemaire   & Anne       & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & No  \\
+   9 & Grenoble & Martinez  & Patricia   & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  10 & Grenoble & Meyer     & Laurent    & DR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  11 & Grenoble & Rousseau  & Catherine  & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  12 & Grenoble & Smaili    & Kamel      & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  13 & Grenoble & Henry     & Benoît     & MC & \code{MC_CR} & \code{Titulaire} & \textbf{Assesseur}     & No  \\
+  14 & Grenoble & Aubert    & Claire-L   & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  15 & Grenoble & Bernard   & Thomas     & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  16 & Grenoble & Durand    & Sébastien  & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  17 & Grenoble & Fabre     & Guillaume  & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  18 & Grenoble & Lacroix   & Camille    & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  19 & Grenoble & Nicolas   & Julien     & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  20 & Grenoble & Picard    & Mathieu    & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  21 & Grenoble & Renaud    & Pauline    & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  22 & Grenoble & Roche     & Vincent    & CR & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  23 & Grenoble & Roger     & Delphine   & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  24 & Grenoble & Roy       & Marion     & CR & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  25 & Grenoble & Barbier   & Olivier    & PR & \code{PR_DR} & \code{Suppleant} & \code{Aucun}           & No  \\
+  26 & Grenoble & Brun      & Cécile     & MC & \code{MC_CR} & \code{Suppleant} & \code{Aucun}           & No  \\
+  \midrule
+  27 & Nancy    & Smaili    & Kamel      & PR & \code{PR_DR} & \code{Titulaire} & \textbf{President}     & No  \\
+  28 & Nancy    & Laggoun   & Amine      & PR & \code{PR_DR} & \code{Titulaire} & \textbf{VicePresident} & No  \\
+  29 & Nancy    & Chevalier & Bruno      & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  30 & Nancy    & Fontaine  & Isabelle   & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  31 & Nancy    & Gauthier  & Céline     & DR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  32 & Nancy    & Girard    & Alain      & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  33 & Nancy    & Lefort    & Hélène     & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  34 & Nancy    & Marchand  & Olivier    & DR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  35 & Nancy    & Mercier   & Philippe   & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  36 & Nancy    & Perrin    & Valérie    & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  37 & Nancy    & Robin     & Didier     & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  38 & Nancy    & Rousseau  & Catherine  & PR & \code{PR_DR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  39 & Nancy    & Dubois    & Julie      & MC & \code{MC_CR} & \code{Titulaire} & \textbf{Assesseur}     & No  \\
+  40 & Nancy    & Bernard   & Thomas     & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  41 & Nancy    & Blanc     & Sandrine   & CR & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  42 & Nancy    & Durand    & Sébastien  & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  43 & Nancy    & Lefebvre  & Caroline   & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  44 & Nancy    & Leroy     & Antoine    & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  45 & Nancy    & Martin    & Claire     & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  46 & Nancy    & Michel    & François   & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  47 & Nancy    & Richard   & Aurélie    & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  48 & Nancy    & Robert    & Nicolas    & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & No  \\
+  49 & Nancy    & Roux-CNRS & Damien     & CR & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  50 & Nancy    & Simon     & Mélanie    & MC & \code{MC_CR} & \code{Titulaire} & \code{Aucun}           & Yes \\
+  51 & Nancy    & Noel      & Stéphanie  & DR & \code{PR_DR} & \code{Suppleant} & \code{Aucun}           & Yes \\
+  52 & Nancy    & Vidal     & Marc       & PR & \code{PR_DR} & \code{Suppleant} & \code{Aucun}           & No  \\
+  53 & Nancy    & Arnaud    & Laure      & CR & \code{MC_CR} & \code{Suppleant} & \code{Aucun}           & Yes \\
+  54 & Nancy    & Colin     & Romain     & MC & \code{MC_CR} & \code{Suppleant} & \code{Aucun}           & No  \\
+\end{longtable}
+}

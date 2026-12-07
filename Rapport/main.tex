@@ -68,6 +68,7 @@
 \makeatother
 \Urlmuskip=0mu plus 1mu
 \newcommand{\code}[1]{{\ttfamily\small\nolinkurl{#1}}}
+\newcommand{\codesm}[1]{{\ttfamily\scriptsize\nolinkurl{#1}}}
 
 % Native equivalents of needspace and FloatBarrier (TeX Live Basic compatible)
 \makeatletter
@@ -186,7 +187,7 @@
 \lstdefinestyle{sqlstyle}{
   language=SQL,
   basicstyle=\ttfamily\scriptsize,
-  morekeywords={STRING_AGG,INTERSECT,EXTRACT,CURRENT_DATE,INT,BETWEEN}
+  morekeywords={STRING_AGG,INTERSECT,EXTRACT,CURRENT_DATE,INT,BETWEEN,FILTER,SECURITY,BARRIER,REVOKE,GRANT,USAGE,TRIGGER,RETURNS,BEGIN,END,IF,THEN,ELSIF,RAISE,EXCEPTION,PERFORM,COALESCE,DATERANGE,STABLE,VOID,RETURN}
 }
 
 \lstdefinestyle{outputstyle}{
@@ -244,7 +245,8 @@
   {\color{idmcpetrol}\rule{\linewidth}{1.4pt}}\\[0.65cm]
   {\Huge \textbf{\color{idmcpetrol}Database Project} \par}
   \vspace{0.45cm}
-  {\Large B-tree Indexing on Real Public Data and Relational Database Design for University Recruitment Committees (CSE) \par}
+  {\Large B-tree Implementation and Performance Analysis on Real Public Data,\\
+  and Design of a University Recruitment Database (CSE) \par}
   \vspace{0.35cm}
   {\color{idmcpetrol}\rule{\linewidth}{1.4pt}}
 
@@ -267,38 +269,44 @@
 \hypersetup{pageanchor=true}
 
 % ======================================================================
-% TABLE OF CONTENTS (COMPACT ON ONE PAGE)
+% TABLE OF CONTENTS
 % ======================================================================
 \pagenumbering{arabic}
 \setcounter{page}{1}
-{\small\tableofcontents}
+{\scriptsize\setlength{\parskip}{0pt}\makeatletter\let\orig@addvspace\addvspace\renewcommand{\addvspace}[1]{\vspace{1.5pt}}\tableofcontents\let\addvspace\orig@addvspace\makeatother}
 \clearpage
 
 % ======================================================================
 % GENERAL INTRODUCTION
 % ======================================================================
-\input{sections/01_intro}
+\input{sections/00_intro}
 
 % ======================================================================
-% PART I: B-TREE IN PYTHON
+% PART I: B-TREE IMPLEMENTATION AND PERFORMANCE ANALYSIS
 % ======================================================================
-\partiebanner{Part I}{Implementation and Analysis of a B-tree in Python}
-\input{sections/02_p1_dataset}
-\input{sections/03_p1_theory}
-\input{sections/04_p1_design_impl}
-\input{sections/05_p1_tests_perf}
+\partiebanner{Part I}{B-tree Implementation and Performance Analysis}
+\input{sections/01_p1_dataset}
+\input{sections/02_p1_theory}
+\input{sections/03_p1_architecture}
+\input{sections/04_p1_algorithms}
+\input{sections/05_p1_testing}
+\input{sections/06_p1_performance}
 
 % ======================================================================
-% PART II: UNIVERSITY RECRUITMENT DATABASE (CSE)
+% PART II: DESIGN AND IMPLEMENTATION OF A UNIVERSITY RECRUITMENT DATABASE
 % ======================================================================
-\partiebanner{Part II}{Design and Implementation of a University Recruitment Database (CSE)}
-\input{sections/06_p2_analyse}
-\input{sections/07_p2_ea_relationnel}
-\input{sections/08_p2_sql_contraintes}
+\partiebanner{Part II}{Design and Implementation of a University Recruitment Database}
+\input{sections/07_p2_requirements}
+\input{sections/08_p2_rules}
+\input{sections/09_p2_er_model}
+\input{sections/10_p2_relational}
+\input{sections/11_p2_normalization}
+\input{sections/12_p2_postgresql}
+\input{sections/13_p2_queries_tests}
 
 % ======================================================================
 % CONCLUSION, BIBLIOGRAPHY AND APPENDICES
 % ======================================================================
-\input{sections/09_conclusion_biblio}
+\input{sections/14_conclusion_appendices}
 
 \end{document}

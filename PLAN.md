@@ -23,7 +23,7 @@
 | P1-06 | Insertion avec division après débordement ($2n+1$), remontée de la médiane, division racine | Cours1-39 slides 19–24 | `test_btree_etape1.py` (6/6 OK, trace exacte `O`, `S`, `W`) | **Fait** |
 | P1-07 | Recherche existante/inexistante et gestion documentée des clés dupliquées | Énoncé p. 1 + D-03 | `test_btree_etape1.py` & `test_btree_complet.py` (10/10 OK, Nancy/Metz/`99999`) | **Fait** |
 | P1-08 | Lecture CSV, affichage, parcours, hauteur, comptage pages, invariants, benchmarks et graphiques | Consignes projet | `demo.py`, `benchmark.py`, `plot_benchmarks.py` exécutés (`results_*.txt`, `perf_*.pdf`) | **Fait** |
-| P1-09 | Rédaction du rapport intégralement en anglais (≤ 50 pages, annexes comprises) | Énoncé p. 1 / Version finale EN | `Rapport/main.pdf` (**25 pages**, 100 % anglais, 0 erreur, 0 warning, 0 overfull box, schémas & graphiques EN) | **Fait** |
+| P1-09 | Rédaction du rapport approfondi intégralement en anglais (40–45 pages utiles, ≤ 50 max) | Énoncé p. 1 / Version finale EN | `Rapport/main.pdf` (**44 pages**, 100 % anglais, 13 sections + intro/concl./biblio/annexes A–C, 0 erreur, 0 warning, 0 overfull box, schémas & graphiques EN) | **Fait** |
 | P1-10 | Soutenance intégrale en anglais (14 slides + script oral 18 min avec démos) | Énoncé p. 1 / Version finale EN | `Soutenance/presentation.pdf` (14 slides 16:9 EN, 0 warning) + `Soutenance/English/` (6 supports dont `ORAL_SCRIPT.md` 18 min) + `Soutenance/Revision/` (11 fiches FR) | **Fait** |
 | P1-11 | *(Optionnel)* Suppression avec remplacement de séparateur et consolidation | Cours1-39 slides 25–38 | Expliquée à l'oral (`ORAL_ANGLAIS_PARTIE1.md` Q8) | Optionnel |
 

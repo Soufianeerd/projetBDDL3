@@ -1,0 +1,223 @@
+\section{PostgreSQL Implementation and Data Integrity}
+
+\subsection{Architecture of the Five SQL Scripts and Physical Inventory}
+The database is deployed on \textbf{PostgreSQL~14.17} inside a dedicated schema \code{cse} via five modular scripts stored in \code{Partie-2-Conception/sql/}, orchestrated end to end by \code{run_all_pg14.sh} inside an isolated ephemeral PostgreSQL cluster (\code{initdb} + \code{pg_ctl} in \code{mktemp -d}) with \code{ON_ERROR_STOP=1}:
+\begin{enumerate}
+  \item \code{01_creation.sql}: drops/recreates schema \code{cse} and defines the 22 business tables with primary keys, foreign keys, composite keys, and \code{UNIQUE} constraints.
+  \item \code{02_contraintes.sql}: adds all \code{CHECK} constraints, 4 partial unique indexes, 2 PL/pgSQL helper functions, 11 business triggers, 8 twelve-year retention triggers, 7 \code{SECURITY BARRIER} views, the 23rd technical table \code{compte_utilisateur}, 4 functional roles, 6 \code{LOGIN NOSUPERUSER} accounts, and minimal \code{REVOKE}/\code{GRANT} privileges.
+  \item \code{03_insertion.sql}: populates the coherent fictitious test dataset spanning Nancy, Grenoble, and Paris from 2018 to 2026 (59 people, 61 rank periods, 5 complete 24-titular mandates, 134 committee seats, 10 positions, 19 applications, 19 meetings, 33 reports, 6 voting rounds, 14 vote tallies, and 5 mapped user accounts).
+  \item \code{04_requetes.sql}: runs the seven required SQL queries (\code{a} to \code{g}), saving output to \code{resultats_requetes.txt}.
+  \item \code{05_tests.sql}: executes 18 internal business-rule tests (\code{T-DB01..T-DB18}), followed in \code{run_all_pg14.sh} by 3 multi-account confidentiality and anti-spoofing tests (\code{T-DB19..T-DB21}) across five separate \code{psql -U} connections.
+\end{enumerate}
+
+Table~\ref{tab:pg-inventory} summarizes the verified row counts across all \textbf{23 physical PostgreSQL tables} recorded in \code{inventaire_tables.txt}.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize
+  \captionof{table}{Verified physical table inventory and fictitious row counts in schema \code{cse} (23 tables).}
+  \label{tab:pg-inventory}
+  \begin{tabular}{@{}lrlrlr@{}}
+    \toprule
+    \textbf{Table} & \textbf{Rows} & \textbf{Table} & \textbf{Rows} & \textbf{Table} & \textbf{Rows} \\
+    \midrule
+    \code{candidature} & 19 & \code{historique_grade} & 61 & \code{qualification} & 12 \\
+    \code{charge_administrative} & 3 & \code{mandat} & 5 & \code{rapport} & 33 \\
+    \code{compte_utilisateur} \textit{(tech.)} & 5 & \code{obtient_voix} & 14 & \code{reunion} & 19 \\
+    \code{cse} & 3 & \code{participe_reunion} & 12 & \code{siege} & 134 \\
+    \code{diplome} & 15 & \code{personne} & 59 & \code{supplee} & 6 \\
+    \code{discipline} & 2 & \code{poste} & 10 & \code{tour_vote} & 6 \\
+    \code{enseignement} & 3 & \code{publication} & 5 & \code{traite_poste} & 28 \\
+    \code{est_auteur} & 6 & & & \code{universite} & 5 \\
+    \bottomrule
+  \end{tabular}
+\end{minipage}
+\end{center}
+
+\subsection{Declarative Schema: Tables, Composite Keys, \texttt{CHECK}, \texttt{UNIQUE}, and Partial Indexes}
+Listings~\ref{lst:pg-ddl} and~\ref{lst:pg-checks} present verbatim excerpts from \code{01_creation.sql} and \code{02_contraintes.sql} demonstrating primary keys, composite foreign keys, domain \code{CHECK} constraints, \code{UNIQUE} keys, and conditional partial unique indexes.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle,caption={Table definitions with simple, composite, and \texttt{UNIQUE} keys (\texttt{01\_creation.sql}).},label={lst:pg-ddl}]
+CREATE TABLE personne (
+    id_personne   SERIAL PRIMARY KEY,
+    nom           VARCHAR(80)  NOT NULL,
+    prenom        VARCHAR(80)  NOT NULL,
+    email         VARCHAR(150) NOT NULL UNIQUE,
+    id_universite INTEGER REFERENCES universite(id_universite)
+);
+
+CREATE TABLE siege (
+    id_mandat     INTEGER     NOT NULL REFERENCES mandat(id_mandat),
+    id_personne   INTEGER     NOT NULL REFERENCES personne(id_personne),
+    statut_membre VARCHAR(15) NOT NULL,
+    college       VARCHAR(10) NOT NULL,
+    role_bureau   VARCHAR(20) NOT NULL DEFAULT 'Aucun',
+    PRIMARY KEY (id_mandat, id_personne)
+);
+
+CREATE TABLE supplee (
+    id_mandat    INTEGER NOT NULL,
+    id_titulaire INTEGER NOT NULL,
+    id_suppleant INTEGER NOT NULL,
+    PRIMARY KEY (id_mandat, id_titulaire),
+    UNIQUE (id_mandat, id_suppleant),
+    FOREIGN KEY (id_mandat, id_titulaire) REFERENCES siege(id_mandat, id_personne),
+    FOREIGN KEY (id_mandat, id_suppleant) REFERENCES siege(id_mandat, id_personne)
+);
+\end{lstlisting}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle,caption={\texttt{CHECK} constraints and all four partial unique indexes (\texttt{02\_contraintes.sql}).},label={lst:pg-checks}]
+ALTER TABLE diplome
+    ADD CONSTRAINT chk_diplome_dates CHECK (
+        (statut_diplome = 'Obtenu' AND date_obtention IS NOT NULL AND date_soutenance_prevue IS NULL)
+        OR (statut_diplome = 'EnCours' AND type_diplome = 'Doctorat'
+            AND date_obtention IS NULL AND date_soutenance_prevue IS NOT NULL)
+    );
+ALTER TABLE qualification
+    ADD CONSTRAINT chk_qualif_4ans CHECK (date_fin = (date_debut + INTERVAL '4 years')::DATE);
+ALTER TABLE mandat
+    ADD CONSTRAINT chk_mandat_4ans CHECK (date_fin_mandat = (date_debut_mandat + INTERVAL '4 years')::DATE);
+ALTER TABLE candidature
+    ADD CONSTRAINT chk_cand_rang CHECK (rang_classement IS NULL OR rang_classement BETWEEN 1 AND 5);
+ALTER TABLE rapport
+    ADD CONSTRAINT chk_rapport_defavorable_negatif CHECK (conclusion <> 'Defavorable' OR est_avis_negatif = TRUE);
+
+CREATE UNIQUE INDEX uq_grade_actif_par_personne ON historique_grade (id_personne) WHERE date_fin_grade IS NULL;
+CREATE UNIQUE INDEX uq_bureau_role_par_mandat   ON siege (id_mandat, role_bureau) WHERE role_bureau <> 'Aucun';
+CREATE UNIQUE INDEX uq_rang_par_poste           ON candidature (id_poste, rang_classement) WHERE rang_classement IS NOT NULL;
+CREATE UNIQUE INDEX uq_affecte_par_poste        ON candidature (id_poste) WHERE decision_candidat = 'Accepte';
+\end{lstlisting}
+\end{minipage}
+\end{center}
+
+\subsection{PL/pgSQL Functions, Business Triggers, and 12-Year Retention}
+Because SQL \code{CHECK} constraints inspect only a single row, cross-table invariants are enforced by PL/pgSQL functions and triggers (Listings~\ref{lst:pg-funcs}--\ref{lst:pg-retention}). Notice how \code{fn_corps_a_date} resolves historical rank at any past date, \code{fn_maj_elimination_preselection} eliminates only on two negative reviews without auto-admitting favorable dossiers, \code{fn_verif_obtient_voix} enforces the 12-vote cap for restricted \code{PR} panels, and \code{fn_proteger_conservation_12_ans} protects all eight historical tables from premature deletion.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle,caption={PL/pgSQL helper function \texttt{fn\_corps\_a\_date} and restricted-panel / preselection triggers (\texttt{02\_contraintes.sql}).},label={lst:pg-funcs}]
+CREATE OR REPLACE FUNCTION fn_corps_a_date(
+    p_id_personne INTEGER, p_date DATE DEFAULT CURRENT_DATE
+) RETURNS VARCHAR(20) AS $$
+DECLARE v_corps VARCHAR(20);
+BEGIN
+    SELECT corps INTO v_corps FROM historique_grade
+    WHERE id_personne = p_id_personne
+      AND date_debut_grade <= p_date
+      AND (date_fin_grade IS NULL OR date_fin_grade >= p_date)
+    ORDER BY date_debut_grade DESC LIMIT 1;
+    RETURN v_corps;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+-- Inside fn_verif_rapport: restricted PR panel & self-review prevention
+IF NEW.id_rapporteur = v_id_candidat THEN
+    RAISE EXCEPTION 'Conflit d''interet : le candidat % ne peut pas etre son propre rapporteur.', v_id_candidat;
+END IF;
+IF v_type_poste = 'PR' AND v_college_rap <> 'PR_DR' THEN
+    RAISE EXCEPTION 'RG-11 (formation restreinte PR) : Seul un membre PR/DR peut rapporter sur un poste PR.';
+END IF;
+
+-- Automatic elimination ONLY on two negative reviews (never automatic admission)
+CREATE OR REPLACE FUNCTION fn_maj_elimination_preselection() RETURNS TRIGGER AS $$
+DECLARE v_nb_total INTEGER; v_nb_negatif INTEGER;
+BEGIN
+    SELECT COUNT(DISTINCT id_rapporteur), COUNT(*) FILTER (WHERE est_avis_negatif)
+      INTO v_nb_total, v_nb_negatif
+    FROM rapport WHERE id_candidature = NEW.id_candidature;
+    IF v_nb_total = 2 AND v_nb_negatif = 2 THEN
+        UPDATE candidature SET admis_audition = FALSE
+         WHERE id_candidature = NEW.id_candidature AND admis_audition IS DISTINCT FROM FALSE;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+\end{lstlisting}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle,caption={Vote ceiling enforcement (\texttt{RG-11}) and 12-year deletion guard across eight tables (\texttt{02\_contraintes.sql}).},label={lst:pg-retention}]
+-- Inside fn_verif_obtient_voix: 12-vote ceiling for PR restricted panel, 24 for MC/ATER
+v_plafond_voix := CASE WHEN v_type_poste = 'PR' THEN 12 ELSE 24 END;
+SELECT COALESCE(SUM(nb_voix), 0) INTO v_total_voix
+FROM obtient_voix WHERE id_tour_vote = NEW.id_tour_vote AND id_candidature <> NEW.id_candidature;
+IF v_total_voix + NEW.nb_voix > v_plafond_voix THEN
+    RAISE EXCEPTION 'RG-11 : Le total des voix (% > %) depasse l''effectif reglementaire pour un poste %.',
+        v_total_voix + NEW.nb_voix, v_plafond_voix, v_type_poste;
+END IF;
+
+-- 12-year retention guard applied BEFORE DELETE on 8 tables (mandat, siege, reunion, poste,
+-- candidature, rapport, tour_vote, obtient_voix)
+IF v_annee > EXTRACT(YEAR FROM CURRENT_DATE)::INT - 12 THEN
+    RAISE EXCEPTION 'RG-19 : Suppression interdite dans % avant l''expiration du delai legal de 12 ans (annee %).',
+        TG_TABLE_NAME, v_annee;
+END IF;
+\end{lstlisting}
+\end{minipage}
+\end{center}
+
+\subsection{Views, Account-Based Confidentiality, and Permissions Matrix}
+All public rights are revoked from schema \code{cse} and all 23 base tables. Access is granted exclusively through seven \code{WITH (security_barrier = true)} views (Listing~\ref{lst:pg-sec}). Filtering confidential views on \code{session_user} joined against the admin-only table \code{compte_utilisateur} prevents non-superuser accounts from spoofing another identity via \code{SET ROLE} or \code{SET SESSION AUTHORIZATION}. Table~\ref{tab:perm-matrix} details the exact permission matrix.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=sqlstyle,caption={Security-barrier views and least-privilege grants (\texttt{02\_contraintes.sql}).},label={lst:pg-sec}]
+CREATE TABLE compte_utilisateur (
+    nom_compte_pg VARCHAR(63) PRIMARY KEY,
+    id_personne   INTEGER     NOT NULL UNIQUE REFERENCES personne(id_personne)
+);
+
+CREATE OR REPLACE VIEW v_mes_rapports_candidat WITH (security_barrier = true) AS
+SELECT po.reference_poste, po.annee_recrutement, r.id_rapport,
+       r.date_redaction, r.conclusion, r.est_avis_negatif, r.commentaire
+FROM rapport r
+JOIN candidature ca       ON ca.id_candidature = r.id_candidature
+JOIN poste po             ON po.id_poste       = ca.id_poste
+JOIN compte_utilisateur u ON u.id_personne     = ca.id_personne
+WHERE u.nom_compte_pg = session_user;
+
+REVOKE ALL ON SCHEMA cse FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA cse FROM PUBLIC;
+GRANT USAGE  ON SCHEMA cse TO role_public, role_candidat, role_membre_cse, role_president_cse;
+GRANT SELECT ON v_classements_publics, v_affectation_postes, v_statistiques_recrutement
+    TO role_public, role_candidat, role_membre_cse, role_president_cse;
+GRANT SELECT ON v_mes_rapports_candidat TO role_candidat;
+GRANT SELECT ON v_composition_cse, v_mes_rapports_membre_cse TO role_membre_cse, role_president_cse;
+GRANT SELECT ON v_mes_votes_president TO role_president_cse;
+\end{lstlisting}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize
+  \captionof{table}{PostgreSQL access-control permissions matrix across roles, base tables, and \code{SECURITY BARRIER} views.}
+  \label{tab:perm-matrix}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xccccc@{}}
+    \toprule
+    \textbf{Database object} & \textbf{Row-level filtering scope} & \textbf{Public} & \textbf{Cand.} & \textbf{Member} & \textbf{Pres.} & \textbf{DBA} \\
+    \midrule
+    22 business base tables & Direct table read/write & --- & --- & --- & --- & Full \\
+    \code{compte_utilisateur} & Account-to-person security map & --- & --- & --- & --- & Full \\
+    \code{v_classements_publics} & Final rankings (no vote counts) & \code{SELECT} & \code{SELECT} & \code{SELECT} & \code{SELECT} & Full \\
+    \code{v_affectation_postes} & Cascade offer status & \code{SELECT} & \code{SELECT} & \code{SELECT} & \code{SELECT} & Full \\
+    \code{v_statistiques_recrutement} & Aggregate recruitment statistics & \code{SELECT} & \code{SELECT} & \code{SELECT} & \code{SELECT} & Full \\
+    \code{v_mes_rapports_candidat} & Own reports (\code{session_user}) & --- & \code{SELECT} & --- & --- & Full \\
+    \code{v_composition_cse} & CSE members \& external flag & --- & --- & \code{SELECT} & \code{SELECT} & Full \\
+    \code{v_mes_rapports_membre_cse} & Own CSE reports (\code{session_user}) & --- & --- & \code{SELECT} & \code{SELECT} & Full \\
+    \code{v_mes_votes_president} & Own CSE votes (\code{session_user}) & --- & --- & --- & \code{SELECT} & Full \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\paragraph{Strengths and Practical Limitations of Enforcement.}
+Enforcing rules inside PostgreSQL protects data integrity regardless of which client connects. Three practical limitations remain clearly bounded: (1)~mandate completeness (24 titulars + board) cannot be checked on every individual \code{siege} insert during initial bulk loading, so it is validated via \code{fn_verifier_mandat_complet} before any \code{poste} or \code{reunion} can attach to that mandate; (2)~the DBA superuser remains a trusted actor capable of altering \code{compte_utilisateur} or disabling triggers; and (3)~no automatic \code{SELECT} audit log currently records who queried confidential views (a natural extension in production).

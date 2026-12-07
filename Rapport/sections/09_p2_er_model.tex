@@ -1,0 +1,286 @@
+\needspace{12\baselineskip}
+\section{Entity-Relationship Modelling}
+
+\subsection{Overview of the Conceptual Schema (16 Entities, 26 Relationships)}
+The conceptual schema captures the full CSE recruitment domain using classical entity-relationship notation: rectangular entity types with underlined identifiers, oval relationship types (carrying attributes where appropriate), explicit role labels on multi-branch or ternary relationships, and $(\min,\max)$ cardinalities on every branch. The complete diagram comprises \textbf{16 entities} and \textbf{26 relationships}.
+
+\subsection{Structured Data Dictionary}
+Table~\ref{tab:data-dict} defines all 16 entities, their underlined identifiers, non-key attributes, and domain responsibilities. Table~\ref{tab:er-rels} lists all 26 relationships with their participating entities, cardinalities, own attributes, and modeling role.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize\setlength{\tabcolsep}{4pt}
+  \captionof{table}{Structured Data Dictionary of the 16 entities in the CSE Entity-Relationship Model.}
+  \label{tab:data-dict}
+  \begin{tabularx}{\linewidth}{@{}rl>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{\#} & \textbf{Entity} & \textbf{Identifier} & \textbf{Other attributes} & \textbf{Semantic role} \\
+    \midrule
+    1 & \codesm{Personne} & \underline{\codesm{IdPersonne}} & \codesm{Nom}, \codesm{Prenom}, \codesm{Email} & Single identity for candidates, committee members, and authors \\
+    2 & \codesm{HistoriqueGrade} & \underline{\codesm{IdHistoriqueGrade}} & \codesm{Corps}, \codesm{DateDebutGrade}, \codesm{DateFinGrade} & Dated career rank periods tracked over 12 years \\
+    3 & \codesm{Universite} & \underline{\codesm{IdUniversite}} & \codesm{NomUniversite}, \codesm{Ville} & Host or home university / research organization \\
+    4 & \codesm{Discipline} & \underline{\codesm{NumSectionCNU}} & \codesm{IntituleDiscipline} & Official CNU discipline section (e.g., 27 Computer Science) \\
+    5 & \codesm{Diplome} & \underline{\codesm{IdDiplome}} & \codesm{TypeDiplome}, \codesm{StatutDiplome}, \codesm{DateObtention}, \codesm{DateSoutenancePrevue}, \codesm{Etablissement} & Doctorate (ongoing or awarded) or HDR held by a person \\
+    6 & \codesm{Qualification} & \underline{\codesm{IdQualification}} & \codesm{CorpsQualifie}, \codesm{DateDebut}, \codesm{DateFin} & 4-year national CNU qualification (\codesm{MC} or \codesm{PR}) \\
+    7 & \codesm{Publication} & \underline{\codesm{IdPublication}} & \codesm{Titre}, \codesm{TypeSupport}, \codesm{NomSupport}, \codesm{AnneeParution}, \codesm{EstInternationale} & International journal article or conference paper \\
+    8 & \codesm{Enseignement} & \underline{\codesm{IdEnseignement}} & \codesm{IntituleCours}, \codesm{Niveau}, \codesm{VolumeHoraire}, \codesm{AnneeUniv}, \codesm{Etablissement} & Teaching activity declared in a candidate's CV \\
+    9 & \codesm{ChargeAdministrative} & \underline{\codesm{IdCharge}} & \codesm{IntituleCharge}, \codesm{AnneeDebut}, \codesm{AnneeFin}, \codesm{Etablissement} & Administrative responsibility declared in CV \\
+    10 & \codesm{CSE} & \underline{\codesm{IdCSE}} & \codesm{CodeCSE}, \codesm{DateCreation} & University specialist committee for one CNU section \\
+    11 & \codesm{Mandat} & \underline{\codesm{IdMandat}} & \codesm{DateDebutMandat}, \codesm{DateFinMandat} & 4-year elected term of a CSE \\
+    12 & \codesm{Poste} & \underline{\codesm{IdPoste}} & \codesm{ReferencePoste}, \codesm{TypePoste}, \codesm{AnneeRecrutement}, \codesm{ProfilPoste} & Open \codesm{ATER}, \codesm{MC}, or \codesm{PR} position under a mandate \\
+    13 & \codesm{Candidature} & \underline{\codesm{IdCandidature}} & \codesm{DateDepot}, \codesm{AdmisAudition}, \codesm{ResultatAudition}, \codesm{RangClassement}, \codesm{DecisionCandidat} & Application lifecycle from filing to final decision \\
+    14 & \codesm{Rapport} & \underline{\codesm{IdRapport}} & \codesm{DateRedaction}, \codesm{Conclusion}, \codesm{EstAvisNegatif}, \codesm{Commentaire} & Preselection review report written by a reviewer \\
+    15 & \codesm{Reunion} & \underline{\codesm{IdReunion}} & \codesm{TypeReunion}, \codesm{DateReunion}, \codesm{AnneeSession}, \codesm{Lieu} & Preselection, audition, or ranking committee session \\
+    16 & \codesm{TourVote} & \underline{\codesm{IdTourVote}} & \codesm{RangVise}, \codesm{NumeroTour} & Individual ballot round for ranking slot 1--5 \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize
+  \captionof{table}{Complete inventory of the 26 E/R relationships, cardinalities, own attributes, and relational fate.}
+  \label{tab:er-rels}
+  \begin{tabularx}{\linewidth}{@{}rl>{\raggedright\arraybackslash}Xll@{}}
+    \toprule
+    \textbf{\#} & \textbf{Relationship} & \textbf{Connected entities and $(\min,\max)$ cardinalities} & \textbf{Own attributes} & \textbf{Type} \\
+    \midrule
+    1 & \code{DetientGrade} & \code{Personne (1,n)} --- \code{(1,1) HistoriqueGrade} & --- & 1:$n$ \\
+    2 & \code{EstRattacheA} & \code{Personne (0,1)} --- \code{(0,n) Universite} & --- & 1:$n$ \\
+    3 & \code{PossedeDiplome} & \code{Personne (0,n)} --- \code{(1,1) Diplome} & --- & 1:$n$ \\
+    4 & \code{ConcerneDisciplineDip} & \code{Diplome (1,1)} --- \code{(0,n) Discipline} & --- & 1:$n$ \\
+    5 & \code{ObtientQualif} & \code{Personne (0,n)} --- \code{(1,1) Qualification} & --- & 1:$n$ \\
+    6 & \code{QualifieDans} & \code{Qualification (1,1)} --- \code{(0,n) Discipline} & --- & 1:$n$ \\
+    7 & \code{EstAuteur} & \code{Personne (0,n)} --- \code{(1,n) Publication} & \code{OrdreAuteur} & $n$:$m$ \\
+    8 & \code{AssureEnseignement} & \code{Personne (0,n)} --- \code{(1,1) Enseignement} & --- & 1:$n$ \\
+    9 & \codesm{AssumeCharge} & \codesm{Personne (0,n)} --- \codesm{(1,1) ChargeAdministrative} & --- & 1:$n$ \\
+    10 & \code{ReleveDe} & \code{CSE (1,1)} --- \code{(0,n) Universite} & --- & 1:$n$ \\
+    11 & \code{CouvreDiscipline} & \code{CSE (1,1)} --- \code{(0,n) Discipline} & --- & 1:$n$ \\
+    12 & \code{ADureeMandat} & \code{Mandat (1,1)} --- \code{(1,n) CSE} & --- & 1:$n$ \\
+    13 & \code{Siege} & \code{Personne (0,n)} --- \code{(24,n) Mandat} & \code{StatutMembre}, \code{College}, \code{RoleBureau} & $n$:$m$ \\
+    14 & \code{Supplee} & \code{Personne[Titular](0,n)} --- \code{Personne[Sub.](0,n)} --- \code{Mandat(0,n)} & --- & Ternary \\
+    15 & \code{ConcerneMandat} & \code{Poste (1,1)} --- \code{(0,n) Mandat} & --- & 1:$n$ \\
+    16 & \code{Depose} & \code{Personne (0,n)} --- \code{(1,1) Candidature} & --- & 1:$n$ \\
+    17 & \code{PostuleSur} & \code{Candidature (1,1)} --- \code{(0,n) Poste} & --- & 1:$n$ \\
+    18 & \code{OrganiseReunion} & \code{Reunion (1,1)} --- \code{(0,n) Mandat} & --- & 1:$n$ \\
+    19 & \code{TraitePoste} & \code{Reunion (1,n)} --- \code{(1,3) Poste} & --- & $n$:$m$ \\
+    20 & \code{ParticipeReunion} & \code{Personne (0,n)} --- \code{(1,n) Reunion} & \code{EstPresent}, \code{QualiteAudition} & $n$:$m$ \\
+    21 & \code{Evalue} & \code{Rapport (1,1)} --- \code{(2,2) Candidature} & --- & 1:$n$ \\
+    22 & \code{RedigePar} & \code{Rapport (1,1)} --- \code{(0,n) Personne} & --- & 1:$n$ (multi) \\
+    23 & \code{PresentePar} & \code{Rapport (0,1)} --- \code{(0,n) Personne} & --- & 1:$n$ (multi) \\
+    24 & \code{PorteSurPoste} & \code{TourVote (1,1)} --- \code{(0,n) Poste} & --- & 1:$n$ \\
+    25 & \code{SeDerouleLorsDe} & \code{TourVote (1,1)} --- \code{(0,n) Reunion} & --- & 1:$n$ \\
+    26 & \code{ObtientVoix} & \code{Candidature (0,n)} --- \code{(1,n) TourVote} & \code{NbVoix} & $n$:$m$ \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\subsection{Justification of Key Cardinalities and Structural Patterns}
+\begin{itemize}
+  \item \textbf{Exact minimum/maximum bounds:} \code{Siege} carries \code{(24,n)} on \code{Mandat} because every valid mandate requires exactly 24 titulars (12 \code{PR\_DR} + 12 \code{MC\_CR}) plus optional substitutes. \code{Evalue} carries \code{(2,2)} on \code{Candidature} because every preselected dossier requires exactly two reviews. \code{TraitePoste} carries \code{(1,3)} on \code{Poste} reflecting the three chronological meetings per position.
+  \item \textbf{No redundant direct links to \code{CSE}:} neither \code{Poste} nor \code{Reunion} connects directly to \code{CSE}; both attach $(1,1)$ to \code{Mandat}, which attaches $(1,1)$ to \code{CSE}. This eliminates contradictory paths and transitive dependencies.
+  \item \textbf{Multiple relationships (\code{RedigePar} and \code{PresentePar}):} a review report is always authored by one reviewer (\code{RedigePar (1,1)}), and may optionally be presented orally by their substitute if the reviewer is absent (\code{PresentePar (0,1)}). Separating the two links distinguishes authorship from oral presentation cleanly.
+  \item \textbf{Ternary relationship (\code{Supplee}):} substitution is scoped to a specific mandate (a faculty member can have different substitutes in Nancy and Grenoble, or across two successive mandates). Linking \code{Personne} twice with roles \textit{Titular} and \textit{Substitute} alongside \code{Mandat} captures this scoping without ambiguity.
+\end{itemize}
+
+\subsection{Five Modular Partial Views of the E/R Model}
+Because a 16-entity schema is dense to read at once, Figures~\ref{fig:er-v1} through~\ref{fig:er-v5} present five thematic sub-views before the complete full-page landscape diagram in Figure~\ref{fig:schema-ea}.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[
+  scale=0.70, transform shape,
+  font=\sffamily\footnotesize,
+  ent/.style={rectangle, rounded corners=2.5pt, draw=idmcpetrol, line width=0.8pt, fill=idmcbanner, align=left, inner sep=4pt, minimum width=2.7cm},
+  ass/.style={ellipse, draw=idmcpetrol, line width=0.7pt, fill=white, align=center, inner sep=2.5pt, minimum width=1.9cm, minimum height=0.58cm},
+  card/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.2pt, text=idmcpetrolfonce}
+]
+  \node[ent, fill=idmcpetrol!14, draw=idmcpetrolfonce, line width=1pt] (P) at (0,0) {\textbf{Personne}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdPersonne}\\Nom, Prenom, Email};
+  \node[ass] (DG) at (0,2.2) {\textbf{DetientGrade}};
+  \node[ent] (HG) at (0,4.0) {\textbf{HistoriqueGrade}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdHistoriqueGrade}\\Corps, DateDebut, DateFin};
+  \node[ass] (RA) at (4.2,2.4) {\textbf{EstRattacheA}};
+  \node[ent] (U)  at (8.3,2.4) {\textbf{Universite}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdUniversite}\\NomUniversite, Ville};
+  \node[ass] (PD) at (4.2,0.2) {\textbf{PossedeDiplome}};
+  \node[ent] (D)  at (8.3,0.2) {\textbf{Diplome}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdDiplome}\\Type, Statut, DateObt,\\DateSoutenancePrevue};
+  \node[ass] (OQ) at (4.2,-2.15) {\textbf{ObtientQualif}};
+  \node[ent] (Q)  at (8.3,-2.15) {\textbf{Qualification}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdQualification}\\CorpsQualifie,\\DateDebut, DateFin};
+  \node[ass] (CD) at (12.8,0.2) {\textbf{ConcerneDisc.}};
+  \node[ass] (QD) at (12.8,-2.15) {\textbf{QualifieDans}};
+  \node[ent] (DI) at (17.0,-0.95) {\textbf{Discipline}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{NumSectionCNU}\\IntituleDiscipline};
+
+  \draw[line width=0.75pt, black!80] (P.north) -- node[card,pos=0.28,left]{1,n} (DG.south);
+  \draw[line width=0.75pt, black!80] (DG.north) -- node[card,pos=0.72,left]{1,1} (HG.south);
+  \draw[line width=0.75pt, black!80] (P.north east) -- node[card,pos=0.22,above]{0,1} (RA.west);
+  \draw[line width=0.75pt, black!80] (RA.east) -- node[card,pos=0.78,above]{0,n} (U.west);
+  \draw[line width=0.75pt, black!80] (P.east) -- node[card,pos=0.22,above]{0,n} (PD.west);
+  \draw[line width=0.75pt, black!80] (PD.east) -- node[card,pos=0.78,above]{1,1} (D.west);
+  \draw[line width=0.75pt, black!80] (P.south east) -- node[card,pos=0.22,below]{0,n} (OQ.west);
+  \draw[line width=0.75pt, black!80] (OQ.east) -- node[card,pos=0.78,below]{1,1} (Q.west);
+  \draw[line width=0.75pt, black!80] (D.east) -- node[card,pos=0.25,above]{1,1} (CD.west);
+  \draw[line width=0.75pt, black!80] (CD.east) -- node[card,pos=0.72,above]{0,n} (DI.north west);
+  \draw[line width=0.75pt, black!80] (Q.east) -- node[card,pos=0.25,below]{1,1} (QD.west);
+  \draw[line width=0.75pt, black!80] (QD.east) -- node[card,pos=0.72,below]{0,n} (DI.south west);
+\end{tikzpicture}
+\captionof{figure}{Partial E/R view 1: People, career rank history, university affiliation, degrees, and CNU qualifications.}
+\label{fig:er-v1}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[
+  scale=0.74, transform shape,
+  font=\sffamily\footnotesize,
+  ent/.style={rectangle, rounded corners=2.5pt, draw=idmcpetrol, line width=0.8pt, fill=idmcbanner, align=left, inner sep=4pt, minimum width=2.8cm},
+  ass/.style={ellipse, draw=idmcpetrol, line width=0.7pt, fill=white, align=center, inner sep=2.5pt, minimum width=2.0cm, minimum height=0.58cm},
+  card/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.2pt, text=idmcpetrolfonce}
+]
+  \node[ent, fill=idmcpetrol!14, draw=idmcpetrolfonce, line width=1pt] (P) at (0,0) {\textbf{Personne}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdPersonne}\\Nom, Prenom, Email};
+  \node[ass] (EA) at (5.0,2.25) {\textbf{EstAuteur}\\{\scriptsize OrdreAuteur}};
+  \node[ent] (PU) at (10.5,2.25) {\textbf{Publication}\\[-2pt]\rule{2.6cm}{0.35pt}\\\underline{IdPublication}\\Titre, TypeSupport, NomSupport\\AnneeParution, EstInternationale};
+  \node[ass] (AE) at (5.0,0) {\textbf{AssureEnseignement}};
+  \node[ent] (EN) at (10.5,0) {\textbf{Enseignement}\\[-2pt]\rule{2.6cm}{0.35pt}\\\underline{IdEnseignement}\\IntituleCours, Niveau, VolumeHoraire\\AnneeUniv, Etablissement};
+  \node[ass] (AC) at (5.0,-2.25) {\textbf{AssumeCharge}};
+  \node[ent] (CH) at (10.5,-2.25) {\textbf{ChargeAdministrative}\\[-2pt]\rule{2.6cm}{0.35pt}\\\underline{IdCharge}\\IntituleCharge, AnneeDebut\\AnneeFin, Etablissement};
+
+  \draw[line width=0.75pt, black!80] (P.north east) -- node[card,pos=0.22,above]{0,n} (EA.west);
+  \draw[line width=0.75pt, black!80] (EA.east) -- node[card,pos=0.78,above]{1,n} (PU.west);
+  \draw[line width=0.75pt, black!80] (P.east) -- node[card,pos=0.22,above]{0,n} (AE.west);
+  \draw[line width=0.75pt, black!80] (AE.east) -- node[card,pos=0.78,above]{1,1} (EN.west);
+  \draw[line width=0.75pt, black!80] (P.south east) -- node[card,pos=0.22,below]{0,n} (AC.west);
+  \draw[line width=0.75pt, black!80] (AC.east) -- node[card,pos=0.78,below]{1,1} (CH.west);
+\end{tikzpicture}
+\captionof{figure}{Partial E/R view 2: Publications (\code{EstAuteur} $n$:$m$ with co-author order) and academic CV activities.}
+\label{fig:er-v2}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[
+  scale=0.78, transform shape,
+  font=\sffamily\footnotesize,
+  ent/.style={rectangle, rounded corners=2.5pt, draw=idmcpetrol, line width=0.8pt, fill=idmcbanner, align=left, inner sep=4pt, minimum width=2.7cm},
+  ass/.style={ellipse, draw=idmcpetrol, line width=0.7pt, fill=white, align=center, inner sep=2.5pt, minimum width=1.9cm, minimum height=0.58cm},
+  assm/.style={ellipse, draw=idmcaccent, line width=0.8pt, fill=idmcaccentbg, align=center, inner sep=2.5pt, minimum width=2.0cm, minimum height=0.58cm},
+  card/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.2pt, text=idmcpetrolfonce},
+  role/.style={font=\sffamily\scriptsize\itshape\bfseries, fill=white, inner sep=1pt, text=idmcaccent}
+]
+  \node[ent, fill=idmcpetrol!14, draw=idmcpetrolfonce, line width=1pt] (P) at (0,0) {\textbf{Personne}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdPersonne}\\Nom, Prenom};
+  \node[assm] (SG) at (4.7,0.95) {\textbf{Siege}\\{\scriptsize StatutMembre, College}\\{\scriptsize RoleBureau}};
+  \node[assm] (SP) at (4.7,-1.05) {\textbf{Supplee}};
+  \node[ent] (M) at (9.5,0) {\textbf{Mandat}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdMandat}\\DateDebutMandat\\DateFinMandat};
+  \node[ass] (DM) at (9.5,1.85) {\textbf{ADureeMandat}};
+  \node[ent] (C) at (9.5,3.45) {\textbf{CSE}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdCSE}\\CodeCSE, DateCreation};
+  \node[ass] (RD) at (4.7,3.95) {\textbf{ReleveDe}};
+  \node[ass] (CD) at (4.7,2.65) {\textbf{CouvreDiscipline}};
+  \node[ent] (U) at (0,3.95) {\textbf{Universite}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdUniversite}, Ville};
+  \node[ent] (D) at (0,2.45) {\textbf{Discipline}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{NumSectionCNU}, Intitule};
+
+  \draw[line width=0.75pt, black!80] (P.north east) -- node[card,pos=0.22,above]{0,n} (SG.west);
+  \draw[line width=0.75pt, black!80] (SG.east) -- node[card,pos=0.76,above]{24,n} (M.north west);
+  \draw[line width=0.75pt, black!80] (P.south east) to[bend left=12] node[card,pos=0.18,above]{0,n} node[role,pos=0.58,above]{Titular} (SP.155);
+  \draw[line width=0.75pt, black!80] (P.south) to[bend right=20] node[card,pos=0.18,left]{0,n} node[role,pos=0.58,below]{Substitute} (SP.205);
+  \draw[line width=0.75pt, black!80] (SP.east) -- node[card,pos=0.76,below]{0,n} (M.south west);
+  \draw[line width=0.75pt, black!80] (M.north) -- node[card,pos=0.28,right]{1,1} (DM.south);
+  \draw[line width=0.75pt, black!80] (DM.north) -- node[card,pos=0.72,right]{1,n} (C.south);
+  \draw[line width=0.75pt, black!80] (U.east) -- node[card,pos=0.22,above]{0,n} (RD.west);
+  \draw[line width=0.75pt, black!80] (RD.east) -- node[card,pos=0.78,above]{1,1} (C.north west);
+  \draw[line width=0.75pt, black!80] (D.east) -- node[card,pos=0.22,below]{0,n} (CD.west);
+  \draw[line width=0.75pt, black!80] (CD.east) -- node[card,pos=0.78,below]{1,1} (C.south west);
+\end{tikzpicture}
+\captionof{figure}{Partial E/R view 3: Committees (\code{CSE}), 4-year mandates, 24-titular membership (\code{Siege}), and ternary substitution (\code{Supplee}).}
+\label{fig:er-v3}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[
+  scale=0.76, transform shape,
+  font=\sffamily\footnotesize,
+  ent/.style={rectangle, rounded corners=2.5pt, draw=idmcpetrol, line width=0.8pt, fill=idmcbanner, align=left, inner sep=4pt, minimum width=2.6cm},
+  ass/.style={ellipse, draw=idmcpetrol, line width=0.7pt, fill=white, align=center, inner sep=2.5pt, minimum width=1.85cm, minimum height=0.58cm},
+  assm/.style={ellipse, draw=idmcaccent, line width=0.8pt, fill=idmcaccentbg, align=center, inner sep=2.5pt, minimum width=1.85cm, minimum height=0.58cm},
+  card/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.2pt, text=idmcpetrolfonce}
+]
+  \node[ent, fill=idmcpetrol!14, draw=idmcpetrolfonce, line width=1pt] (P) at (0,1.2) {\textbf{Personne}\\[-2pt]\rule{2.3cm}{0.35pt}\\\underline{IdPersonne}\\Nom, Prenom};
+  \node[assm] (RP) at (3.7,2.45) {\textbf{RedigePar}};
+  \node[assm] (PP) at (3.7,1.15) {\textbf{PresentePar}};
+  \node[ass]  (DP) at (3.7,-0.15) {\textbf{Depose}};
+  \node[ent]  (R)  at (7.5,1.8) {\textbf{Rapport}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdRapport}\\Conclusion, EstAvisNegatif};
+  \node[ass]  (EV) at (11.1,1.8) {\textbf{Evalue}};
+  \node[ent]  (CA) at (14.6,0.9) {\textbf{Candidature}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdCandidature}\\DateDepot, AdmisAudition\\ResultatAudition};
+  \node[ass]  (PR) at (3.7,-1.65) {\textbf{ParticipeReunion}\\{\scriptsize EstPresent, Qualite}};
+  \node[ent]  (RE) at (8.0,-1.65) {\textbf{Reunion}\\[-2pt]\rule{2.3cm}{0.35pt}\\\underline{IdReunion}\\TypeReunion, DateReunion};
+  \node[ass]  (TP) at (11.6,-1.65) {\textbf{TraitePoste}};
+  \node[ent]  (PO) at (14.6,-1.65) {\textbf{Poste}\\[-2pt]\rule{2.3cm}{0.35pt}\\\underline{IdPoste}\\ReferencePoste, TypePoste};
+  \node[ass]  (PS) at (14.6,-0.45) {\textbf{PostuleSur}};
+
+  \draw[line width=0.75pt, black!80] (P.north east) -- node[card,pos=0.22,above]{0,n} (RP.west);
+  \draw[line width=0.75pt, black!80] (RP.east) -- node[card,pos=0.78,above]{1,1} (R.north west);
+  \draw[line width=0.75pt, black!80] (P.east) -- node[card,pos=0.22,above]{0,n} (PP.west);
+  \draw[line width=0.75pt, black!80] (PP.east) -- node[card,pos=0.78,below]{0,1} (R.south west);
+  \draw[line width=0.75pt, black!80] (P.south east) -- node[card,pos=0.22,below]{0,n} (DP.west);
+  \draw[line width=0.75pt, black!80] (DP.east) -- node[card,pos=0.80,below]{1,1} (CA.south west);
+  \draw[line width=0.75pt, black!80] (R.east) -- node[card,pos=0.25,above]{1,1} (EV.west);
+  \draw[line width=0.75pt, black!80] (EV.east) -- node[card,pos=0.75,above]{2,2} (CA.north west);
+  \draw[line width=0.75pt, black!80] (P.south) |- node[card,pos=0.18,left]{0,n} (PR.west);
+  \draw[line width=0.75pt, black!80] (PR.east) -- node[card,pos=0.78,above]{1,n} (RE.west);
+  \draw[line width=0.75pt, black!80] (RE.east) -- node[card,pos=0.25,above]{1,n} (TP.west);
+  \draw[line width=0.75pt, black!80] (TP.east) -- node[card,pos=0.75,above]{1,3} (PO.west);
+  \draw[line width=0.75pt, black!80] (CA.south) -- node[card,pos=0.25,right]{1,1} (PS.north);
+  \draw[line width=0.75pt, black!80] (PS.south) -- node[card,pos=0.75,right]{0,n} (PO.north);
+\end{tikzpicture}
+\captionof{figure}{Partial E/R view 4: Applications, dual review reports (\code{RedigePar}/\code{PresentePar}), preselection, and audition meetings.}
+\label{fig:er-v4}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[
+  scale=0.80, transform shape,
+  font=\sffamily\footnotesize,
+  ent/.style={rectangle, rounded corners=2.5pt, draw=idmcpetrol, line width=0.8pt, fill=idmcbanner, align=left, inner sep=4pt, minimum width=2.7cm},
+  ass/.style={ellipse, draw=idmcpetrol, line width=0.7pt, fill=white, align=center, inner sep=2.5pt, minimum width=2.0cm, minimum height=0.58cm},
+  card/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.2pt, text=idmcpetrolfonce}
+]
+  \node[ent] (RE) at (0,0) {\textbf{Reunion}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdReunion}\\TypeReunion\\(\texttt{SelectionClassement})};
+  \node[ass] (SD) at (4.1,0) {\textbf{SeDerouleLorsDe}};
+  \node[ent] (TV) at (8.2,0) {\textbf{TourVote}\\[-2pt]\rule{2.3cm}{0.35pt}\\\underline{IdTourVote}\\RangVise (1..5)\\NumeroTour};
+  \node[ass] (OV) at (12.2,0) {\textbf{ObtientVoix}\\{\scriptsize NbVoix}};
+  \node[ent] (CA) at (16.0,0) {\textbf{Candidature}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdCandidature}\\RangClassement (1..5)\\DecisionCandidat};
+  \node[ass] (PP) at (8.2,-1.85) {\textbf{PorteSurPoste}};
+  \node[ent] (PO) at (12.2,-1.85) {\textbf{Poste}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdPoste}\\ReferencePoste, TypePoste};
+
+  \draw[line width=0.75pt, black!80] (RE.east) -- node[card,pos=0.22,above]{0,n} (SD.west);
+  \draw[line width=0.75pt, black!80] (SD.east) -- node[card,pos=0.78,above]{1,1} (TV.west);
+  \draw[line width=0.75pt, black!80] (TV.east) -- node[card,pos=0.22,above]{1,n} (OV.west);
+  \draw[line width=0.75pt, black!80] (OV.east) -- node[card,pos=0.78,above]{0,n} (CA.west);
+  \draw[line width=0.75pt, black!80] (TV.south) -- node[card,pos=0.28,left]{1,1} (PP.north);
+  \draw[line width=0.75pt, black!80] (PP.east) -- node[card,pos=0.75,below]{0,n} (PO.west);
+  \draw[line width=0.75pt, black!80] (PO.east) -| node[card,pos=0.78,right]{1,1} (CA.south);
+\end{tikzpicture}
+\captionof{figure}{Partial E/R view 5: Ballot rounds (\code{TourVote}), vote tallies (\code{ObtientVoix}), final ranking (1--5), and candidate decision.}
+\label{fig:er-v5}
+\end{minipage}
+\end{center}
+
+\FloatBarrier
+\begin{landscape}
+\thispagestyle{plain}
+\begin{center}
+  \vspace*{-0.4cm}
+  \includegraphics[width=0.99\linewidth,height=0.88\textheight,keepaspectratio]{figures/schema_ea.pdf}
+  \captionof{figure}{Complete Entity-Relationship Model for university recruitment committees (16 entities, 26 relationships) in landscape orientation.}
+  \label{fig:schema-ea}
+\end{center}
+\end{landscape}

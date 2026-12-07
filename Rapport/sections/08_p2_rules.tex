@@ -1,0 +1,61 @@
+\section{Business Rules and Functional Analysis}
+
+\subsection{Complete Catalog of the Twenty Business Rules}
+Requirements analysis extracted twenty explicit business rules (\code{RG-01} through \code{RG-20}) organized into five functional themes. Tables~\ref{tab:rg-1} and~\ref{tab:rg-2} trace every single rule from its business need to its conceptual model representation and its PostgreSQL~14 validation mechanism.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize
+  \captionof{table}{Business rules \code{RG-01} to \code{RG-12}: people, qualifications, degrees, and committee mandates.}
+  \label{tab:rg-1}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Business requirement} & \textbf{Conceptual translation} & \textbf{PostgreSQL validation mechanism} \\
+    \midrule
+    \code{RG-01} & Single identity per physical person; rank evolves over 12 years without overwriting history. & Single \code{Personne} entity; dated \code{HistoriqueGrade} via \code{DetientGrade (1,n)--(1,1)}. & \code{PK(id_personne)}, \code{UNIQUE(email)}, \code{uq_grade_actif_par_personne}, \code{trg_verif_historique_grade}. \\
+    \code{RG-02} & An \code{MC} or \code{CR} can simultaneously sit on a CSE and apply for a \code{PR} position. & Same \code{Personne} links to both \code{Siege} and \code{Depose} (\code{Candidature}). & Allowed structurally; self-review conflict blocked by \code{trg_verif_rapport}. \\
+    \code{RG-03} & One faculty member can sit on multiple CSEs simultaneously (e.g., Nancy and Grenoble). & \code{Personne (0,n)} on \code{Siege} across distinct mandates. & Composite \code{PK(id_mandat, id_personne)} in \code{siege}; queried by Query \code{e)}. \\
+    \code{RG-04} & Home-university affiliation automatically identifies external CSE members. & \code{EstRattacheA (0,1)} on \code{Personne} vs \code{ReleveDe (1,1)} on \code{CSE}. & Computed dynamically in \code{v_composition_cse} via \code{p.id_universite IS DISTINCT FROM c.id_universite}. \\
+    \code{RG-05} & Each academic discipline is identified by its CNU section number (e.g., 27). & \code{Discipline} entity with identifier \code{NumSectionCNU}. & \code{PK(num_section_cnu)}, \code{CHECK (BETWEEN 1 AND 99)}, \code{UNIQUE(intitule_discipline)}. \\
+    \code{RG-06} & CNU qualification lasts 4 years per section and is valid nationwide. & \code{Qualification} entity linked to \code{Personne} and \code{Discipline}. & \code{chk_qualif_4ans} (\code{+4 years}); validity at \code{date_depot} checked by \code{trg_verif_candidature}. \\
+    \code{RG-07} & Degrees required: ongoing PhD + defense date (\code{ATER}), PhD (\code{MC}), HDR (\code{PR}). & \code{Diplome} with \code{StatutDiplome}, \code{DateObtention}, \code{DateSoutenancePrevue}. & \code{chk_diplome_dates} + degree and discipline check in \code{trg_verif_candidature}. \\
+    \code{RG-08} & Scientific CV stores international publications (journals/conferences), teaching, and admin duties. & \code{Publication} (\code{EstAuteur}), \code{Enseignement}, \code{ChargeAdministrative}. & \code{chk_pub_support}, \code{chk_ens_heures}, \code{chk_charge_annees}, \code{PK(id_personne, id_publication)}. \\
+    \code{RG-09} & Each CSE belongs to one university and one CNU section, elected for 4-year mandates. & \code{CSE} linked to \code{Universite}/\code{Discipline}; \code{Mandat (1,1)} to \code{CSE}. & \code{UNIQUE(id_universite, num_section_cnu)}, \code{chk_mandat_4ans}, \code{trg_verif_poste_mandat}. \\
+    \code{RG-10} & 24 titulars with 12/12 parity (\code{PR\_DR}/\code{MC\_CR}), university staff required, externals required. & \code{Siege (24,n)} on \code{Mandat} with \code{StatutMembre}, \code{College}. & \code{trg_verif_siege} + \code{fn_verifier_mandat_complet} called before opening positions/meetings. \\
+    \code{RG-11} & Restricted \code{PR} panel: only the 12 \code{PR}/\code{DR} members review, audition, and vote ($\le 12$ votes). & Subset \code{College = 'PR_DR'} of the same \code{Mandat} (no duplicate CSE). & \code{trg_verif_rapport} rejects non-\code{PR_DR} reviewers; \code{trg_verif_obtient_voix} caps votes at 12. \\
+    \code{RG-12} & Executive board of 3 titulars: President (\code{PR}), Vice-President (\code{PR}), Assessor (\code{MC}). & \code{RoleBureau} attribute on \code{Siege}. & \code{chk_bureau_titulaire}, \code{uq_bureau_role_par_mandat}, rank check in \code{trg_verif_siege}. \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize
+  \captionof{table}{Business rules \code{RG-13} to \code{RG-20}: substitution, workflow meetings, voting, retention, and confidentiality.}
+  \label{tab:rg-2}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Business requirement} & \textbf{Conceptual translation} & \textbf{PostgreSQL validation mechanism} \\
+    \midrule
+    \code{RG-13} & Substitute shares titular's college, attends meetings, and presents absent titular's reports. & Ternary \code{Supplee} (\textit{Titular}/\textit{Substitute}/\code{Mandat}) + \code{PresentePar (0,1)} on \code{Rapport}. & Composite FKs to \code{siege}, \code{chk_supplee_distincts}, \code{trg_verif_supplee}, presenter check in \code{trg_verif_rapport}. \\
+    \code{RG-14} & Each position passes through 3 chronological meetings: \code{Preselection} $<$ \code{Audition} $<$ \code{SelectionClassement}. & \code{Reunion} linked to \code{Mandat}, joined to \code{Poste} via \code{TraitePoste (1,n)--(1,3)}. & \code{trg_verif_reunion_mandat}, \code{trg_verif_traite_poste} (strict date order), \code{trg_verif_tour_vote} (all 3 required). \\
+    \code{RG-15} & Record attendance/absence and audition status (\code{MembreAudition}, \code{AuditeurLibre}). & \code{ParticipeReunion} with \code{EstPresent}, \code{QualiteAudition}. & \code{chk_participe_qualite} + CSE membership check in \code{trg_verif_participe_reunion}. \\
+    \code{RG-16} & Exactly 2 distinct reviewers; 2 negative reviews eliminate automatically; positive reviews do not auto-admit. & \code{Rapport} linked via \code{Evalue (2,2)}, \code{RedigePar (1,1)}, \code{EstAvisNegatif}. & \code{UNIQUE(id_candidature, id_rapporteur)}, \code{trg_verif_rapport}, \code{trg_maj_elimination_preselection}, \code{trg_verif_candidature}. \\
+    \code{RG-17} & Audition comprises a 20-minute talk plus questions; outcome recorded. & \code{ResultatAudition} on \code{Candidature}; \code{Audition} meeting in \code{Reunion}. & Only preselected candidates (\code{admis_audition = TRUE}) proceed to voting/ranking. \\
+    \code{RG-18} & Preserve votes per candidate per round; rank at most 5; cascade appointment after refusal. & \code{TourVote}, \code{ObtientVoix(NbVoix)}, \code{RangClassement (1..5)}, \code{DecisionCandidat}. & \code{chk_cand_rang}, \code{uq_rang_par_poste}, \code{uq_affecte_par_poste}, cascade check in \code{trg_verif_candidature}, \code{v_affectation_postes}. \\
+    \code{RG-19} & Retain all intermediate and final recruitment results for 12 years. & All 8 historical workflow tables remain persisted across mandates. & \code{BEFORE DELETE} triggers (\code{trg_conservation_*}) blocking deletion $< 12$ years on 8 tables. \\
+    \code{RG-20} & Public rankings; president-only votes; candidate sees own reports; CSE member sees CSE reports; stats. & Roles + protected \code{compte_utilisateur} mapping + 7 security-barrier views. & \code{REVOKE ALL FROM PUBLIC}, \code{SECURITY BARRIER} views filtered on \code{session_user}, 5 \code{psql -U} accounts. \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\subsection{Specification Requirements vs.\ Explicit Design Assumptions}
+To prevent undocumented guesswork, we distinguish what was explicitly mandated by the project specification from four concrete engineering assumptions made during functional analysis:
+\begin{enumerate}
+  \item \textbf{ATER eligibility window:} the specification states that \code{ATER} applicants may be doctoral students preparing their thesis, without requiring CNU qualification. We formalized this in \code{trg_verif_candidature} by exempting \code{ATER} from CNU checks while requiring either an awarded PhD or an ongoing PhD whose \code{date_soutenance_prevue} lies within 18 months of \code{date_depot}.
+  \item \textbf{Historical rank at application time:} for Queries \code{a)} and \code{b)} (``Associate Professors applying in Nancy / Paris''), we evaluate \code{fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC'} so that a candidate who applied as \code{MC} in 2018 or 2022 and was later promoted to \code{PR} still appears accurately in historical queries.
+  \item \textbf{Dynamic temporal windows:} rather than hard-coding calendar years in SQL, Queries \code{d)} and \code{e)} filter active mandates using \code{CURRENT_DATE BETWEEN date_debut_mandat AND date_fin_mandat}, and Query \code{g)} defines ``the last five years'' dynamically as five inclusive calendar years (\code{EXTRACT(YEAR FROM CURRENT_DATE)::INT - 4} to current year, i.e., 2022--2026 in 2026).
+  \item \textbf{Technical account mapping:} the specification requires strict role-based privacy without prescribing how database logins bind to \code{Personne}. We introduced a 23rd physical table, \code{compte_utilisateur(nom_compte_pg, id_personne)}, accessible exclusively to the DBA, so views can filter reliably on PostgreSQL's unforgeable \code{session_user}.
+\end{enumerate}

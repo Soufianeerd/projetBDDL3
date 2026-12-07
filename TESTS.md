@@ -8,6 +8,7 @@ Preuves authentiques enregistrées le `2026-12-04` (Python 3.15.2, Darwin `arm64
 - `Partie-1-B-Arbre/results_tests_etape1.txt` (`Ran 6 tests in 0.001s — OK`)
 - `Partie-1-B-Arbre/results_tests_complet.txt` (`Ran 4 tests in 0.358s — OK`)
 - `Partie-1-B-Arbre/results_demo.txt` (démonstration live en anglais : trace `O`, `S`, `W` + chargement complet 39 192 lignes, réexécutée le `2026-12-07`)
+- `Partie-1-B-Arbre/results_dataset_stats.txt` (analyse statistique réelle du CSV par `analyze_dataset.py` : 39 192 lignes, 35 007 clés INSEE, 2 298 clés multi-lignes / 6 483 lignes, 360 codes `2A`/`2B`, 0 inversion, exécutée le `2026-12-07`)
 - `Partie-1-B-Arbre/results_benchmark.txt` (montée en charge 1k→39 192, ordres $n \in \{2,4,8,16,32\}$, référence linéaire 1 668,57 µs)
 
 | ID | Scénario de test | Statut | Détails / Preuve |

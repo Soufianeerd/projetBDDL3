@@ -1,0 +1,56 @@
+\section{Relational Schema Design}
+
+\subsection{Systematic E/R-to-Relational Transformation Rules}
+Translating our 16-entity, 26-relationship conceptual schema into a relational model follows three deterministic rules:
+\begin{enumerate}
+  \item \textbf{Entity conversion (16 entities $\to$ 16 base relations):} each entity becomes a relation preserving its attributes, with its underlined identifier designated as the primary key.
+  \item \textbf{Absorption of 1:$n$ relationships (20 relationships $\to$ foreign keys):} whenever a binary relationship has maximum cardinality $1$ on one branch (\code{(1,1)} or \code{(0,1)}), the identifier of that branch determines the participating entity on the other side uniquely. Rather than keeping a redundant separate table, the relationship merges into the max-1 entity's relation by adding the opposite entity's identifier as a foreign key (\texttt{\#}). When two relationships connect the same pair of entities, role-specific synonyms are used: \code{RedigePar} and \code{PresentePar} become \texttt{\#IdRapporteur} and \texttt{\#IdPresentateur} inside \code{Rapport}.
+  \item \textbf{Dedicated associative tables (6 $n$:$m$ or ternary relationships $\to$ 6 associative relations):} relationships having maximum cardinality $n$ on all branches cannot be absorbed without violating atomicity (1NF). Each becomes its own relation whose primary key is the minimal combination of participating entity identifiers:
+    \begin{itemize}
+      \item \code{EstAuteur}(\underline{\texttt{\#IdPersonne}, \texttt{\#IdPublication}}, \code{OrdreAuteur});
+      \item \code{Siege}(\underline{\texttt{\#IdMandat}, \texttt{\#IdPersonne}}, \code{StatutMembre}, \code{College}, \code{RoleBureau});
+      \item \code{Supplee}(\underline{\texttt{\#IdMandat}, \texttt{\#IdTitulaire}}, \texttt{\#IdSuppleant}) — because each titular has at most one substitute per mandate (and vice versa), the ternary key simplifies from three attributes to the two-attribute primary key \code{(IdMandat, IdTitulaire)}, with \code{(IdMandat, IdSuppleant)} enforced as a second candidate key (\code{UNIQUE});
+      \item \code{TraitePoste}(\underline{\texttt{\#IdReunion}, \texttt{\#IdPoste}});
+      \item \code{ParticipeReunion}(\underline{\texttt{\#IdReunion}, \texttt{\#IdPersonne}}, \code{EstPresent}, \code{QualiteAudition});
+      \item \code{ObtientVoix}(\underline{\texttt{\#IdTourVote}, \texttt{\#IdCandidature}}, \code{NbVoix}).
+    \end{itemize}
+\end{enumerate}
+
+This transformation produces exactly $16 + 6 = \mathbf{22}$ \textbf{business relations}.
+
+\subsection{Complete Relational Schema (22 Business Relations)}
+Primary keys are underlined, foreign keys are prefixed with \texttt{\#}, and secondary candidate keys (enforced via \code{UNIQUE} in SQL) are noted explicitly.
+
+\begin{small}
+\begin{enumerate}
+  \item \textbf{Universite}(\underline{IdUniversite}, NomUniversite, Ville) — \textit{candidate key: \code{NomUniversite}}
+  \item \textbf{Discipline}(\underline{NumSectionCNU}, IntituleDiscipline) — \textit{candidate key: \code{IntituleDiscipline}}
+  \item \textbf{Personne}(\underline{IdPersonne}, Nom, Prenom, Email, \#IdUniversite) — \textit{absorbs \code{EstRattacheA}; candidate key: \code{Email}}
+  \item \textbf{HistoriqueGrade}(\underline{IdHistoriqueGrade}, Corps, DateDebutGrade, DateFinGrade, \#IdPersonne) — \textit{absorbs \code{DetientGrade}; candidate key: \code{(IdPersonne, DateDebutGrade)}}
+  \item \textbf{Diplome}(\underline{IdDiplome}, TypeDiplome, StatutDiplome, DateObtention, DateSoutenancePrevue, Etablissement, \#IdPersonne, \#NumSectionCNU) — \textit{absorbs \code{PossedeDiplome}, \code{ConcerneDisciplineDip}}
+  \item \textbf{Qualification}(\underline{IdQualification}, CorpsQualifie, DateDebut, DateFin, \#IdPersonne, \#NumSectionCNU) — \textit{absorbs \code{ObtientQualif}, \code{QualifieDans}}
+  \item \textbf{Publication}(\underline{IdPublication}, Titre, TypeSupport, NomSupport, AnneeParution, EstInternationale)
+  \item \textbf{EstAuteur}(\underline{\#IdPersonne, \#IdPublication}, OrdreAuteur) — \textit{associative $n$:$m$ table}
+  \item \textbf{Enseignement}(\underline{IdEnseignement}, IntituleCours, Niveau, VolumeHoraire, AnneeUniv, Etablissement, \#IdPersonne) — \textit{absorbs \code{AssureEnseignement}}
+  \item \textbf{ChargeAdministrative}(\underline{IdCharge}, IntituleCharge, AnneeDebut, AnneeFin, Etablissement, \#IdPersonne) — \textit{absorbs \code{AssumeCharge}}
+  \item \textbf{CSE}(\underline{IdCSE}, CodeCSE, DateCreation, \#IdUniversite, \#NumSectionCNU) — \textit{absorbs \code{ReleveDe}, \code{CouvreDiscipline}; candidate keys: \code{CodeCSE}, \code{(IdUniversite, NumSectionCNU)}}
+  \item \textbf{Mandat}(\underline{IdMandat}, DateDebutMandat, DateFinMandat, \#IdCSE) — \textit{absorbs \code{ADureeMandat}; candidate key: \code{(IdCSE, DateDebutMandat)}}
+  \item \textbf{Siege}(\underline{\#IdMandat, \#IdPersonne}, StatutMembre, College, RoleBureau) — \textit{associative $n$:$m$ table}
+  \item \textbf{Supplee}(\underline{\#IdMandat, \#IdTitulaire}, \#IdSuppleant) — \textit{ternary associative table; candidate key: \code{(IdMandat, IdSuppleant)}; composite FKs to \code{Siege}}
+  \item \textbf{Poste}(\underline{IdPoste}, ReferencePoste, TypePoste, AnneeRecrutement, ProfilPoste, \#IdMandat) — \textit{absorbs \code{ConcerneMandat}; candidate key: \code{ReferencePoste}}
+  \item \textbf{Candidature}(\underline{IdCandidature}, DateDepot, AdmisAudition, ResultatAudition, RangClassement, DecisionCandidat, \#IdPersonne, \#IdPoste) — \textit{absorbs \code{Depose}, \code{PostuleSur}; candidate key: \code{(IdPersonne, IdPoste)}}
+  \item \textbf{Reunion}(\underline{IdReunion}, TypeReunion, DateReunion, AnneeSession, Lieu, \#IdMandat) — \textit{absorbs \code{OrganiseReunion}}
+  \item \textbf{TraitePoste}(\underline{\#IdReunion, \#IdPoste}) — \textit{all-key associative $n$:$m$ table}
+  \item \textbf{ParticipeReunion}(\underline{\#IdReunion, \#IdPersonne}, EstPresent, QualiteAudition) — \textit{associative $n$:$m$ table}
+  \item \textbf{Rapport}(\underline{IdRapport}, DateRedaction, Conclusion, EstAvisNegatif, Commentaire, \#IdCandidature, \#IdRapporteur, \#IdPresentateur) — \textit{absorbs \code{Evalue}, \code{RedigePar}, \code{PresentePar}; candidate key: \code{(IdCandidature, IdRapporteur)}}
+  \item \textbf{TourVote}(\underline{IdTourVote}, RangVise, NumeroTour, \#IdPoste, \#IdReunion) — \textit{absorbs \code{PorteSurPoste}, \code{SeDerouleLorsDe}; candidate key: \code{(IdPoste, RangVise, NumeroTour)}}
+  \item \textbf{ObtientVoix}(\underline{\#IdTourVote, \#IdCandidature}, NbVoix) — \textit{associative $n$:$m$ table}
+\end{enumerate}
+\end{small}
+
+\subsection{Key Design Choices and the 23rd Technical Security Table}
+\begin{itemize}
+  \item \textbf{Simple surrogate primary keys vs.\ natural/composite keys:} entity relations that accumulate historical rows or serve as foreign-key targets (\code{Personne}, \code{Mandat}, \code{Poste}, \code{Candidature}, \code{Rapport}, \code{TourVote}) use compact integer surrogate keys (\code{SERIAL}) while preserving natural business keys as \code{UNIQUE} constraints (e.g., \code{Email}, \code{ReferencePoste}, \code{(IdPersonne, IdPoste)}). By contrast, \code{Discipline} uses the official natural identifier \code{NumSectionCNU}, and the six associative tables use natural composite primary keys directly.
+  \item \textbf{Composite foreign keys on \code{Supplee}:} rather than referencing \code{Mandat} and \code{Personne} independently, \code{Supplee} defines two composite foreign keys \code{(IdMandat, IdTitulaire)} and \code{(IdMandat, IdSuppleant)} referencing \code{Siege(IdMandat, IdPersonne)}. This declaratively makes it impossible to assign a substitute who does not sit on that exact mandate.
+  \item \textbf{Distinction of the 23rd physical table (\code{compte\_utilisateur}):} in PostgreSQL~14 (\code{02_contraintes.sql}), one additional technical table—\code{compte_utilisateur}(\underline{\code{nom_compte_pg}}, \texttt{\#id\_personne})—binds each authenticated PostgreSQL login (\code{session_user}) to a unique \code{Personne}. Because it serves purely as a DBMS security mechanism rather than a domain concept, we strictly distinguish the \textbf{22 business relations} of the relational model from the \textbf{23 physical PostgreSQL tables} deployed in schema \code{cse}.
+\end{itemize}

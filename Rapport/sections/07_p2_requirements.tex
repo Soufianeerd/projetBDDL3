@@ -1,0 +1,74 @@
+\section{Information System Requirements}
+
+\subsection{University Recruitment Domain Overview}
+In the French public higher-education system, academic faculty recruitment is coordinated at each university by discipline-specific specialist committees (\textit{Commissions de Spécialistes d'Établissement}, CSE). Each CSE is tied to one university (such as Université de Lorraine in Nancy, Université Grenoble Alpes, or a Parisian university) and one national discipline section defined by the \textit{Conseil National des Universités} (CNU)—for example, section~27 for Computer Science.
+
+A CSE recruits across three statutory categories of academic positions:
+\begin{itemize}
+  \item \textbf{\code{ATER}} (\textit{Attaché Temporaire d'Enseignement et de Recherche}): fixed-term teaching and research assistantship open to doctoral candidates preparing their thesis defense (or recent PhD holders);
+  \item \textbf{\code{MC}} (\textit{Maître de Conférences}): permanent Associate Professor position requiring a completed doctorate and a valid four-year CNU qualification in the target section;
+  \item \textbf{\code{PR}} (\textit{Professeur des Universités}): permanent Full Professor position requiring an awarded HDR (\textit{Habilitation à Diriger des Recherches}), a valid four-year CNU qualification for \code{PR}, and evaluation by a restricted panel of senior faculty.
+\end{itemize}
+
+The information system must track every committee mandate (4 years), every recruitment campaign, every applicant's CV and eligibility credentials, every review report, meeting attendance, voting round, final ranking, and cascade appointment, while archiving all intermediate and final records for at least \textbf{12 years} under strict confidentiality.
+
+\subsection{Actors and Responsibilities}
+Six distinct operational roles interact with the recruitment system (Table~\ref{tab:actors}). Crucially, a single physical person may fulfill multiple roles simultaneously or sequentially across the 12-year retention horizon—for instance, an Associate Professor sitting on the Nancy CSE may also act as a reviewer on an \code{MC} position, sit on the Grenoble CSE, and apply for a \code{PR} position in Paris.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\footnotesize
+  \captionof{table}{Actors of the CSE recruitment information system, responsibilities, and data access scope.}
+  \label{tab:actors}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.7cm}@{}}
+    \toprule
+    \textbf{Actor} & \textbf{Operational responsibilities} & \textbf{Data access scope (confidentiality)} \\
+    \midrule
+    \textbf{Candidate} & Submits applications with degrees, CNU qualifications, publications, teaching, and administrative CV; gives a 20-min audition presentation if preselected; accepts or declines if ranked. & Public rankings, cascade status, national statistics, and \textbf{only their own} review reports (\code{v_mes_rapports_candidat}). No vote access. \\
+    \textbf{Committee member} & Elected for a 4-year mandate (24 titulars: 12 \code{PR}/\code{DR} + 12 \code{MC}/\code{CR}); attends preselection, audition, and ranking meetings; participates in voting (restricted to 12 \code{PR}/\code{DR} on \code{PR} posts). & Public views, committee composition, and \textbf{all review reports of their own CSE} (\code{v_mes_rapports_membre_cse}). No vote access. \\
+    \textbf{Reviewer} & Committee member assigned to evaluate an application during preselection (2 distinct reviewers per application; \code{PR}/\code{DR} only on \code{PR} posts; cannot review own application). & Same access scope as Committee member; writes report recorded in \code{rapport}. \\
+    \textbf{Substitute member} & Paired with a titular member from the same college (\code{PR\_DR} or \code{MC\_CR}) on a mandate; attends meetings in all cases and presents the titular's reports if absent. & Same access scope as Committee member on the mandate where they sit. \\
+    \textbf{Committee president} & Titular \code{PR} heading the 3-member executive board (with \code{PR} Vice-President and \code{MC} Assessor); chairs meetings and oversees vote integrity. & All member views \textbf{plus} detailed round-by-round vote counts for \textbf{their own CSE only} (\code{v_mes_votes_president}). \\
+    \textbf{Database administrator (DBA)} & Initializes schema, constraints, triggers, and PostgreSQL login accounts; maintains the protected \code{compte_utilisateur} mapping table and enforces 12-year archiving. & Full administrative access to base tables and \code{compte_utilisateur}; manages \code{GRANT}/\code{REVOKE}. \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\subsection{End-to-End Recruitment Lifecycle}
+Every position opened under an active 4-year mandate follows a strictly ordered five-stage workflow enforced directly in PostgreSQL (Figure~\ref{fig:recruitment-cycle}): (1)~application filing and eligibility verification (degree + 4-year CNU qualification), (2)~preselection meeting with two distinct reviewers (automatic elimination if both reviews are negative; explicit committee decision otherwise), (3)~audition meeting (20-minute talk plus questions), (4)~selection and ranking meeting (round-by-round voting capped at 12 votes for \code{PR} or 24 for \code{MC}/\code{ATER}, ranking at most 5 candidates), and (5)~cascade appointment upon refusal plus 12-year non-deletable archiving.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \begin{tikzpicture}[
+    scale=0.82, transform shape,
+    font=\sffamily\scriptsize,
+    stage/.style={rectangle, rounded corners=3pt, draw=idmcpetrol, fill=idmcbanner, line width=0.9pt, align=center, inner sep=4.5pt, minimum width=2.75cm, minimum height=1.2cm},
+    dec/.style={rectangle, rounded corners=3pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, align=center, inner sep=4pt, minimum width=2.75cm},
+    arr/.style={-{Stealth[length=4.5pt]}, draw=idmcpetrol, line width=0.8pt},
+    err/.style={-{Stealth[length=4.5pt]}, draw=idmcaccent, dashed, line width=0.8pt}
+  ]
+    \node[stage] (s1) at (0, 0) {\textbf{1. Application}\\File CV, degree,\\4-yr CNU qualif.};
+    \node[stage] (s2) at (3.6, 0) {\textbf{2. Preselection}\\Meeting \#1\\2 distinct reviewers};
+    \node[stage] (s3) at (7.2, 0) {\textbf{3. Audition}\\Meeting \#2\\20-min talk + Q\&A};
+    \node[stage] (s4) at (10.8, 0) {\textbf{4. Ranking}\\Meeting \#3\\Votes ($\le 12$ / $\le 24$)};
+    \node[stage] (s5) at (14.4, 0) {\textbf{5. Appointment}\\Rank 1--5\\Cascade + 12-yr archive};
+
+    \node[dec] (e1) at (3.6, -1.75) {\textbf{Double negative?}\\Automatic elimination\\(\texttt{admis\_audition=FALSE})};
+    \node[dec] (e2) at (10.8, -1.75) {\textbf{Restricted PR panel}\\Only 12 \texttt{PR\_DR} review,\\audition, and vote};
+    \node[dec] (e3) at (14.4, -1.75) {\textbf{Rank 1 refuses?}\\Offer cascades to\\rank 2, 3, \dots, 5};
+
+    \draw[arr] (s1.east) -- (s2.west);
+    \draw[arr] (s2.east) -- (s3.west);
+    \draw[arr] (s3.east) -- (s4.west);
+    \draw[arr] (s4.east) -- (s5.west);
+
+    \draw[err] (s2.south) -- (e1.north);
+    \draw[err] (s4.south) -- (e2.north);
+    \draw[err] (s5.south) -- (e3.north);
+  \end{tikzpicture}
+  \captionof{figure}{End-to-end university recruitment lifecycle enforced by the CSE database, from application submission to cascade appointment and 12-year archiving.}
+  \label{fig:recruitment-cycle}
+\end{minipage}
+\end{center}

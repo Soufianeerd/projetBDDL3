@@ -1,0 +1,88 @@
+\section{Functional Testing and Validation}
+
+\subsection{Automated Unit Testing Strategy (10 / 10 Passed)}
+To verify algorithmic correctness before benchmarking, we wrote two automated test suites using Python's standard \code{unittest} library and ran them under Python~3.15.2 (macOS \code{arm64}):
+\begin{itemize}
+  \item \textbf{Core suite (\code{Partie-1-B-Arbre/tests/test_btree_etape1.py}):} 6 targeted tests validating the empty tree, first insertion, in-page sorting, first root split, the exact \code{O/S/W} cascade trace, and duplicate-key accumulation (\code{Ran 6 tests in 0.000--0.001s — OK}).
+  \item \textbf{Full-scale suite (\code{Partie-1-B-Arbre/tests/test_btree_complet.py}):} 4 integration tests validating empty-tree observation methods, 500 shuffled keys (cascading splits to $h \ge 3$), multi-level duplicates, and full loading of all 39,192 CSV rows with a 500-row random integrity cross-check (\code{Ran 4 tests in 0.343--0.358s — OK}).
+\end{itemize}
+
+\subsection{Detailed Breakdown of All Ten Python Unit Tests}
+Tables~\ref{tab:py-tests-core} and~\ref{tab:py-tests-full} document every individual test scenario, specifying its objective, initial state, operation executed, expected outcome, and locally observed result.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize\setlength{\tabcolsep}{4pt}
+  \captionof{table}{Individual specification and results of the 6 core unit tests (\code{test_btree_etape1.py}).}
+  \label{tab:py-tests-core}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}Xc@{}}
+    \toprule
+    \textbf{Test} & \textbf{Objective} & \textbf{Initial conditions} & \textbf{Operation performed} & \textbf{Expected result} & \textbf{Result} \\
+    \midrule
+    \codesm{test_01} & Validate empty-tree lookup & Empty \codesm{BArbre(2)} & \codesm{rechercher("A")} & Returns \codesm{None}; root keys \codesm{[]}; \codesm{est_feuille=True} & \textbf{OK} \\
+    \codesm{test_02} & First insertion and search & Empty \codesm{BArbre(2)} & Insert \codesm{"M"} (\codesm{id=1}); search \codesm{"M"}, \codesm{"A"}, \codesm{"Z"} & \codesm{["M"]} in root; record found for \codesm{"M"}; \codesm{None} for \codesm{"A"}/\codesm{"Z"} & \textbf{OK} \\
+    \codesm{test_03} & In-page sorting without split & Empty \codesm{BArbre(2)} & Insert \codesm{"U","G","M","B"} (4 keys = $2n$) & Single leaf root with sorted keys \codesm{["B","G","M","U"]} & \textbf{OK} \\
+    \codesm{test_04} & First overflow and root split & Empty \codesm{BArbre(2)} & Insert \codesm{"B","G","M","U","R"} (5 keys = $2n+1$) & Internal root \codesm{["M"]}; 2 leaf children \codesm{["B","G"]} and \codesm{["R","U"]} & \textbf{OK} \\
+    \codesm{test_05} & Leaf split then cascading root split & 2-level tree, root \codesm{["G","M","U"]}, 4 leaves & Insert \codesm{"O"}, then \codesm{"S"}, then \codesm{"W"}; search all 19 keys + 3 missing & Final root \codesm{["R"]}, internal \codesm{["G","M"]}/\codesm{["U","X"]}, 6 leaves, all lookups exact & \textbf{OK} \\
+    \codesm{test_06} & Duplicate-key record list & Empty \codesm{BArbre(2)} & Insert \codesm{"54395"} twice (\codesm{54000} and \codesm{54100}) & Single key \codesm{["54395"]} in root; \codesm{rechercher("54395")} has length 2 & \textbf{OK} \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize\setlength{\tabcolsep}{4pt}
+  \captionof{table}{Individual specification and results of the 4 full-scale unit tests (\code{test_btree_complet.py}).}
+  \label{tab:py-tests-full}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}Xc@{}}
+    \toprule
+    \textbf{Test} & \textbf{Objective} & \textbf{Initial conditions} & \textbf{Operation performed} & \textbf{Expected result} & \textbf{Result} \\
+    \midrule
+    \codesm{test_01} & Observation API on empty tree & Empty \codesm{BArbre(2)} & Call \codesm{rechercher}, \codesm{parcours_ordonne}, \codesm{hauteur}, \codesm{compter_pages}, \codesm{verifier_proprietes} & \codesm{None}, \codesm{[]}, height \codesm{0}, \codesm{1} page, \codesm{(True, [])} & \textbf{OK} \\
+    \codesm{test_02} & Cascading splits on shuffled keys & Empty \codesm{BArbre(2)}, 500 keys shuffled (seed 42) & Insert 500 keys, check invariants, in-order traversal, hits/misses, \codesm{afficher()} & $h \ge 3$, 0 invariant errors, sorted keys match \codesm{sorted(cles)}, non-empty display & \textbf{OK} \\
+    \codesm{test_03} & Multi-level duplicate keys & Empty \codesm{BArbre(2)} & Insert 60 records across 15 keys (\codesm{C00..C14}, 4 rows each) & 15 distinct keys, 60 total records, \codesm{len(rechercher("C00"))==4}, 0 errors & \textbf{OK} \\
+    \codesm{test_04} & Full 39,192-row CSV integrity & \codesm{codes_postaux_france.csv} on disk & \codesm{charger_csv(ordre=2)}; audit invariants; check Nancy/Metz/\codesm{99999}; cross-check 500 random CSV rows & 39,192 rows, 35,007 keys, $h=9$, 0 errors, Nancy 2 CPs, Metz 3 CPs, 500/500 rows found & \textbf{OK} \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\subsection{Live Demonstration Output (\texttt{demo.py})}
+The reproducible demonstration script \code{Partie-1-B-Arbre/demo.py} executes both the step-by-step \code{O/S/W} trace and the complete dataset ingestion with real search queries, archiving its verbatim output in \code{Partie-1-B-Arbre/results_demo.txt} (Listing~\ref{lst:demo-output}).
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=outputstyle,caption={Authentic execution output of \texttt{python3 Partie-1-B-Arbre/demo.py} (\texttt{results\_demo.txt}).},label={lst:demo-output}]
+=== 1. Step-by-step B-tree trace (order n = 2, max 4 keys/page) ===
+-- Initial B-tree structure --
+Level 0 : ['G', 'M', 'U']
+Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
+-- After inserting 'O' (insertion into a non-full leaf) --
+Level 0 : ['G', 'M', 'U']
+Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
+-- After inserting 'S' (leaf overflow -> split, median key 'R' promoted to parent) --
+Level 0 : ['G', 'M', 'R', 'U']
+Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'X', 'Y', 'Z']
+-- After inserting 'W' (cascading split -> root split, new root ['R']) --
+Level 0 : ['R']
+Level 1 : ['G', 'M'] | ['U', 'X']
+Level 2 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'W'] | ['Y', 'Z']
+Structural invariants valid: True (errors=0) | Height=3 | Pages=9
+
+=== 2. Loading the complete public dataset (codes_postaux_france.csv, n = 2) ===
+Records inserted         : 39192
+Distinct INSEE keys      : 35007
+Verified records         : 39192 (strictly sorted in-order traversal)
+Loading time             : 0.2398 s
+B-tree height            : 9
+Total number of pages    : 17500
+Structural invariants    : True (errors=0)
+
+=== 3. Live search queries ===
+  rechercher('54395') [Nancy] -> 2 record(s): NANCY, postal codes=['54000', '54100']
+  rechercher('57463') [Metz] -> 3 record(s): METZ, postal codes=['57000', '57050', '57070']
+  rechercher('99999') [Missing key] -> None (not found)
+\end{lstlisting}
+\end{minipage}
+\end{center}

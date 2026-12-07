@@ -1,0 +1,32 @@
+=== AUTHENTIC DATASET STATISTICAL ANALYSIS (codes_postaux_france.csv) ===
+File size (bytes)          : 1555485
+Total records              : 39192
+Distinct INSEE keys        : 35007 (mean 1.1195 rows/key, max 22)
+Distinct Postal Codes      : 6328 (mean 6.1934 rows/key, max 46)
+Distinct Municipality names: 32715
+Distinct Routing labels    : 32861
+Non-empty Ligne_5 rows     : 4804 (4548 distinct)
+Alphanumeric INSEE codes   : 360 (e.g., 2A001, 2A004, 2A006, 2A008, 2A011)
+File-order INSEE inversions: 0 (range 01001 .. 99138)
+
+--- INSEE Key Multiplicity Breakdown ---
+Single-record keys         : 32709 keys (93.44%)
+Multi-record keys (>1 row) : 2298 keys (6.56%), covering 6483 rows (16.54%), 4185 extra duplicate rows
+      1 row(s):  32709 keys (93.44%) |  32709 rows (83.46%)
+      2 row(s):   1512 keys ( 4.32%) |   3024 rows ( 7.72%)
+      3 row(s):    410 keys ( 1.17%) |   1230 rows ( 3.14%)
+    4-5 row(s):    244 keys ( 0.70%) |   1058 rows ( 2.70%)
+   6-10 row(s):    105 keys ( 0.30%) |    765 rows ( 1.95%)
+   >=11 row(s):     27 keys ( 0.08%) |    406 rows ( 1.04%)
+
+--- Top 10 Municipalities by INSEE Record Count ---
+  14371 | LIVAROT PAYS D AUGE       | 22 rows | 2 distinct CP(s): 14140, 14290
+  14654 | ST PIERRE EN AUGE         | 22 rows | 2 distinct CP(s): 14140, 14170
+  14061 | SOULEUVRE EN BOCAGE       | 21 rows | 2 distinct CP(s): 14260, 14350
+  98729 | MOOREA MAIAO              | 20 rows | 2 distinct CP(s): 98728, 98729
+  50041 | LA HAGUE                  | 19 rows | 3 distinct CP(s): 50440, 50460, 50690
+  14431 | MEZIDON VALLEE D AUGE     | 18 rows | 4 distinct CP(s): 14140, 14270, 14340, 14370
+  76618 | PETIT CAUX                | 18 rows | 3 distinct CP(s): 76370, 76630, 76910
+  27049 | MESNIL EN OUCHE           | 17 rows | 3 distinct CP(s): 27270, 27330, 27410
+  98719 | GAMBIER                   | 17 rows | 3 distinct CP(s): 98755, 98792, 98793
+  49018 | BAUGE EN ANJOU            | 15 rows | 1 distinct CP(s): 49150

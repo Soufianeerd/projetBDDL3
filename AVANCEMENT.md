@@ -117,3 +117,21 @@
 - **Fiches de révision écrites en français (`Soutenance/Revision/`) :** 11 fiches (`01_B_Arbres.md` à `11_Exercices_Corriges.md`) appuyées sur `Cours1-39.pdf`, `Cours67-84.pdf`, `Cours124-142.pdf` et `ExamBDD2012.pdf`, sans aucun contenu inventé attribué au professeur.
 
 **État global final : VERSION ANGLAISE COMPLÈTE VÉRIFIÉE ET PRÊTE POUR LIVRAISON (Rapport EN 25 p. | Slides EN 14 p. | Démos EN Python 10/10 + PostgreSQL 21/21 | Kit oral EN 18 min | 11 fiches révision FR).**
+
+---
+
+## Séance d'approfondissement — Extension universitaire du rapport anglais à 44 pages (2026-12-07)
+
+- **Analyse statistique réelle du jeu de données CSV (`Partie-1-B-Arbre/analyze_dataset.py`) :**
+  - Exécution réelle sur `codes_postaux_france.csv` (`results_dataset_stats.txt`) : 39 192 lignes, 35 007 clés INSEE (1,1195 lig./clé, max 22), 6 328 codes postaux (6,1934 lig./clé, max 46), 32 709 clés uniques (93,44 %) vs 2 298 clés multi-lignes (6,56 %, couvrant 6 483 lignes dont 4 185 doublons préservés), 360 codes alphanumériques (`2A`/`2B`), 0 inversion d'ordre (`01001`..`99138`).
+  - Génération du graphique vectoriel `Rapport/figures/dataset_duplicates.pdf` et contrôle visuel.
+- **Refonte complète en 13 sections approfondies (`Rapport/main.tex` + `sections/00_intro.tex` à `14_conclusion_appendices.tex`) :**
+  - **Partie I (Sections 1–6) :** provenance/colonnes/doublons CSV, limites des structures classiques + bornes de hauteur + exemples illustrés ordres $n \in \{1, 2, 3\}$, architecture logicielle (arborescence + schéma TikZ + classes `Page`/`BArbre`), documentation exhaustive des **10 méthodes implémentées** (code authentique, rôle, paramètres, retours, algorithme, instructions clés, cas limites, complexité) + trace 4 états `O`/`S`/`W`, fiche détaillée de chacun des **10 tests Python** + sortie `demo.py`, analyse métrique par métrique des 8 indicateurs de performance et compromis RAM vs disque.
+  - **Partie II (Sections 7–13) :** domaine CSE + 6 acteurs + schéma TikZ du cycle de recrutement, 20 règles de gestion (`RG-01`..`RG-20`) séparées des hypothèses de conception, dictionnaire structuré des 16 entités / 26 associations + **5 vues E/A partielles TikZ** + schéma E/A complet paysage, transformation vers 22 relations métier + distinction de la 23e table technique `compte_utilisateur`, audit individuel de normalisation des **22 relations** (définition exacte BCNF + anomalies évitées), extraits réels des 5 scripts PostgreSQL 14 + matrice des permissions, analyse individuelle des **7 requêtes SQL** (SQL + résultats authentiques) et des **21 tests PostgreSQL** (18 métier + 3 confidentialité).
+  - **Conclusion, Bibliographie et Annexes A–C :** synthèse, limites/perspectives (dont théorie de la suppression sans prétendre qu'elle est codée), déclaration transparente contribution personnelle / assistance IA, Annexe A (organisation fichiers), Annexe B (commandes reproductibles), Annexe C (54 lignes complètes de la requête `d)`).
+- **Validation compilation & contrôle visuel intégral :**
+  - `pdflatex` (3 passes) : **44 pages** (cible 40–45 p., strictement $\le 50$), **0 erreur, 0 warning, 0 overfull box, 0 référence parasite au cours**.
+  - Inspection visuelle intégrale sur les 8 planches-contact (`Rapport/.verification/sheet_1..8.png`) et la vue d'ensemble (`Rapport/planche_contact.pdf`, grille 9×5) : correction d'un titre orphelin (Section 9), des espacements des Vues E/A partielles 1 et 2, de la pagination de la TDM sur 1 page et de l'équilibre des annexes.
+  - Suppression des 9 anciens fichiers de sections obsolètes (`01_intro.tex`..`09_conclusion_biblio.tex`), réexécution des 10/10 tests Python (`OK`).
+
+**État global final : RAPPORT UNIVERSITAIRE APPROFONDI LIVRÉ (Rapport EN 44 p. | Slides EN 14 p. | Démos EN Python 10/10 + PostgreSQL 21/21 | Kit oral EN 18 min | 11 fiches révision FR).**

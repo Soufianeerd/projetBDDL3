@@ -1,0 +1,74 @@
+\section{Functional Dependencies and Normalization}
+
+\subsection{Normalization Criteria and Exact BCNF Definition}
+A \textit{functional dependency} (FD), written $X \to Y$, states that whenever two tuples agree on attribute set $X$, they must also agree on $Y$. An FD is \textit{trivial} if $Y \subseteq X$, \textit{elementary} if no proper subset of $X$ still determines $Y$, and \textit{direct} if $Y$ does not depend transitively on $X$ via another non-key set. Normalization progressively eliminates uncontrolled redundancy across four classical levels:
+\begin{itemize}
+  \item \textbf{1NF (First Normal Form):} every attribute holds atomic, indivisible values (no multi-valued lists or repeating groups).
+  \item \textbf{2NF (Second Normal Form):} 1NF and no non-key attribute depends on a proper subset of any candidate key (no partial dependencies).
+  \item \textbf{3NF (Third Normal Form):} 2NF and no non-key attribute depends transitively on a candidate key via another non-key attribute (equivalently, for every non-trivial FD $X \to A$, either $X$ is a superkey or $A$ is part of a candidate key).
+  \item \textbf{BCNF (Boyce-Codd Normal Form):} \textbf{every determinant of a non-trivial functional dependency must be a superkey} (that is, $X$ must contain at least one candidate key, though $X$ itself need not be minimal).
+\end{itemize}
+
+\subsection{Individual Normalization Audit of All 22 Business Relations}
+Rather than claiming indiscriminately that every table satisfies BCNF, Tables~\ref{tab:norm-1} and~\ref{tab:norm-2} examine all 22 business relations individually, stating their candidate keys, non-trivial functional dependencies, exact normal form, and engineering justification.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize\setlength{\tabcolsep}{4pt}
+  \captionof{table}{Individual functional dependency and normalization audit — Relations 1 to 11.}
+  \label{tab:norm-1}
+  \begin{tabularx}{\linewidth}{@{}rl>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{4.3cm}c>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{\#} & \textbf{Relation} & \textbf{Candidate key(s)} & \textbf{Non-trivial FDs (beyond PK $\to$ all)} & \textbf{NF} & \textbf{Justification} \\
+    \midrule
+    1 & \codesm{Universite} & \codesm{IdUniversite}, \codesm{NomUniversite} & \codesm{NomUniversite} $\to$ \codesm{IdUniversite}, \codesm{Ville} & BCNF & Every determinant is a superkey. \\
+    2 & \codesm{Discipline} & \codesm{NumSectionCNU}, \codesm{IntituleDiscipline} & \codesm{IntituleDiscipline} $\to$ \codesm{NumSectionCNU} & BCNF & Both determinants are candidate keys. \\
+    3 & \codesm{Personne} & \codesm{IdPersonne}, \codesm{Email} & \codesm{Email} $\to$ \codesm{IdPersonne}, \codesm{Nom}, \codesm{Prenom}, \texttt{\#IdUniversite} & BCNF & Rank moved to \codesm{HistoriqueGrade}; no non-key FD. \\
+    4 & \codesm{HistoriqueGrade} & \codesm{IdHistoriqueGrade}, (\codesm{IdPersonne}, \codesm{DateDebutGrade}) & (\codesm{IdPersonne}, \codesm{DateDebutGrade}) $\to$ all & BCNF & Both determinants are candidate keys. \\
+    5 & \codesm{Diplome} & \codesm{IdDiplome} & None among non-key attributes & BCNF & Single determinant \codesm{IdDiplome}. \\
+    6 & \codesm{Qualification} & \codesm{IdQualification} & \codesm{DateDebut} $\to$ \codesm{DateFin} ($+4$ yrs, regulatory) & 2NF* & Derived \codesm{DateFin} stored for range queries; locked by \codesm{chk_qualif_4ans}. BCNF if computed. \\
+    7 & \codesm{Publication} & \codesm{IdPublication} & None (titles/venues can repeat across years) & BCNF & Single determinant \codesm{IdPublication}. \\
+    8 & \codesm{EstAuteur} & (\codesm{IdPersonne}, \codesm{IdPublication}) & (\codesm{IdPersonne}, \codesm{IdPublication}) $\to$ \codesm{OrdreAuteur} & BCNF & Full key dependency; no partial FD. \\
+    9 & \codesm{Enseignement} & \codesm{IdEnseignement} & None among non-key attributes & BCNF & Single determinant \codesm{IdEnseignement}. \\
+    10 & \codesm{ChargeAdmin.} & \codesm{IdCharge} & None among non-key attributes & BCNF & Single determinant \codesm{IdCharge}. \\
+    11 & \codesm{CSE} & \codesm{IdCSE}, \codesm{CodeCSE}, (\codesm{IdUniversite}, \codesm{NumSectionCNU}) & \codesm{CodeCSE} $\to$ all; (\codesm{IdUniversite}, \codesm{NumSectionCNU}) $\to$ all & BCNF & All three determinants are candidate keys. \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize
+  \captionof{table}{Individual functional dependency and normalization audit — Relations 12 to 22.}
+  \label{tab:norm-2}
+  \begin{tabularx}{\linewidth}{@{}rl>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{4.3cm}c>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{\#} & \textbf{Relation} & \textbf{Candidate key(s)} & \textbf{Non-trivial FDs (beyond PK $\to$ all)} & \textbf{NF} & \textbf{Justification} \\
+    \midrule
+    12 & \code{Mandat} & \code{IdMandat}, (\code{IdCSE}, \code{DateDebutMandat}) & \code{DateDebutMandat} $\to$ \code{DateFinMandat} ($+4$ yrs) & 2NF* & Derived \code{DateFinMandat} locked by \code{chk_mandat_4ans}. BCNF if computed. \\
+    13 & \code{Siege} & (\code{IdMandat}, \code{IdPersonne}) & Full pair $\to$ \code{StatutMembre}, \code{College}, \code{RoleBureau} & BCNF & \code{College} depends on the mandate date (an \code{MC} can become \code{PR} later). \\
+    14 & \code{Supplee} & (\code{IdMandat}, \code{IdTitulaire}), (\code{IdMandat}, \code{IdSuppleant}) & (\code{IdMandat}, \code{IdTitulaire}) $\leftrightarrow$ (\code{IdMandat}, \code{IdSuppleant}) & BCNF & Bijection per mandate; both pairs are candidate keys. \\
+    15 & \code{Poste} & \code{IdPoste}, \code{ReferencePoste} & \code{ReferencePoste} $\to$ all; no \texttt{\#IdCSE} & BCNF & Omitting \texttt{\#IdCSE} removes transitive FD via \code{IdMandat}. \\
+    16 & \code{Candidature} & \code{IdCandidature}, (\code{IdPersonne}, \code{IdPoste}) & (\code{IdPersonne}, \code{IdPoste}) $\to$ all & BCNF & Partial uniqueness on (\code{IdPoste}, \code{RangClassement}) when non-null. \\
+    17 & \code{Reunion} & \code{IdReunion} & \code{DateReunion} $\to$ \code{AnneeSession} & 2NF* & Derived \code{AnneeSession} locked by \code{trg_verif_reunion_mandat}. BCNF if computed. \\
+    18 & \code{TraitePoste} & (\code{IdReunion}, \code{IdPoste}) & None (all-key relation) & BCNF & All-key relation is trivially BCNF. \\
+    19 & \code{ParticipeReunion} & (\code{IdReunion}, \code{IdPersonne}) & Full pair $\to$ \code{EstPresent}, \code{QualiteAudition} & BCNF & Attendance and audition status depend on the full pair. \\
+    20 & \code{Rapport} & \code{IdRapport}, (\code{IdCandidature}, \code{IdRapporteur}) & (\code{IdCandidature}, \code{IdRapporteur}) $\to$ all & BCNF & \code{Defavorable} $\Rightarrow$ \code{EstAvisNegatif} is a one-way implication, not a total FD. \\
+    21 & \code{TourVote} & \code{IdTourVote}, (\code{IdPoste}, \code{RangVise}, \code{NumeroTour}) & (\code{IdPoste}, \code{RangVise}, \code{NumeroTour}) $\to$ all; \code{IdPoste} $\to$ \code{IdReunion} (under single ranking meeting rule) & 3NF & \texttt{\#IdReunion} intentionally kept as direct audit FK to the ranking meeting. \\
+    22 & \code{ObtientVoix} & (\code{IdTourVote}, \code{IdCandidature}) & Full pair $\to$ \code{NbVoix} & BCNF & Vote tally depends on both ballot round and candidate. \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+\paragraph{Honest Normalization Summary.}
+Out of 22 business relations, \textbf{18 strictly satisfy BCNF}; \textbf{3 relations} (\code{Qualification}, \code{Mandat}, \code{Reunion}) intentionally retain a single derived temporal column (\code{DateFin}, \code{DateFinMandat}, \code{AnneeSession}) to keep interval queries concise while preventing anomalies via \code{CHECK} constraints or triggers (strictly 2NF with the stored column, BCNF if computed on the fly); and \textbf{1 relation} (\code{TourVote}) sits in \textbf{3NF} because it retains \texttt{\#IdReunion} explicitly as a foreign-key audit link to the ranking meeting.
+
+\subsection{Concrete Anomalies Prevented by Normalization}
+To illustrate why these normalization choices matter in practice, consider three concrete anomalies avoided by our schema:
+\begin{itemize}
+  \item \textbf{Update anomaly prevented (\code{HistoriqueGrade} vs.\ \code{Personne}):} if \code{Corps} had been stored directly in \code{Personne}, promoting Amélie Roux from \code{MC} (2018--2024) to \code{PR} (2025+) would have overwritten her earlier rank. Retrospective Query~\code{a)} would then silently miss her 2018, 2022, and 2024 applications submitted as \code{MC}. Extracting \code{HistoriqueGrade} preserves every rank period cleanly.
+  \item \textbf{Insertion and update anomaly prevented (no \texttt{\#IdCSE} in \code{Poste}):} storing both \texttt{\#IdMandat} and \texttt{\#IdCSE} inside \code{Poste} would introduce the transitive dependency $\text{IdPoste} \to \text{\#IdMandat} \to \text{\#IdCSE}$. A careless update could attach a Nancy mandate's position to the Grenoble CSE, producing contradictory query joins. Removing \texttt{\#IdCSE} makes that contradiction structurally impossible.
+  \item \textbf{Deletion and insertion anomaly prevented (\code{EstAuteur} separated from \code{Publication}):} storing co-authors inside \code{Publication} would either violate 1NF (comma-separated lists) or duplicate publication metadata across rows, risking deletion of a paper's bibliographic record whenever one co-author's link is removed, or making it impossible to register a publication before linking every co-author. Separating \code{EstAuteur} eliminates all three anomalies.
+\end{itemize}
