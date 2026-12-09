@@ -260,6 +260,7 @@ Because a 16-entity schema is dense to read at once, Figures~\ref{fig:er-v1} thr
   \node[ent] (CA) at (16.0,0) {\textbf{Candidature}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdCandidature}\\RangClassement (1..5)\\DecisionCandidat};
   \node[ass] (PP) at (8.2,-1.85) {\textbf{PorteSurPoste}};
   \node[ent] (PO) at (12.2,-1.85) {\textbf{Poste}\\[-2pt]\rule{2.4cm}{0.35pt}\\\underline{IdPoste}\\ReferencePoste, TypePoste};
+  \node[ass] (PS) at (16.0,-1.85) {\textbf{PostuleSur}};
 
   \draw[line width=0.75pt, black!80] (RE.east) -- node[card,pos=0.22,above]{0,n} (SD.west);
   \draw[line width=0.75pt, black!80] (SD.east) -- node[card,pos=0.78,above]{1,1} (TV.west);
@@ -267,7 +268,8 @@ Because a 16-entity schema is dense to read at once, Figures~\ref{fig:er-v1} thr
   \draw[line width=0.75pt, black!80] (OV.east) -- node[card,pos=0.78,above]{0,n} (CA.west);
   \draw[line width=0.75pt, black!80] (TV.south) -- node[card,pos=0.28,left]{1,1} (PP.north);
   \draw[line width=0.75pt, black!80] (PP.east) -- node[card,pos=0.75,below]{0,n} (PO.west);
-  \draw[line width=0.75pt, black!80] (PO.east) -| node[card,pos=0.78,right]{1,1} (CA.south);
+  \draw[line width=0.75pt, black!80] (PO.east) -- node[card,pos=0.24,below]{0,n} (PS.west);
+  \draw[line width=0.75pt, black!80] (PS.north) -- node[card,pos=0.72,right]{1,1} (CA.south);
 \end{tikzpicture}
 \captionof{figure}{Partial E/R view 5: Ballot rounds (\code{TourVote}), vote tallies (\code{ObtientVoix}), final ranking (1--5), and candidate decision.}
 \label{fig:er-v5}

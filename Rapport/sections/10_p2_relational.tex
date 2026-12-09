@@ -1,84 +1,84 @@
 \section{Relational Schema Design}
 
 \subsection{Systematic E/R-to-Relational Transformation Rules}
-Translating our 16-entity, 26-relationship conceptual schema into a relational model follows three deterministic rules:
+Translating our 16-entity, 26-relationship conceptual schema into a relational model follows the exact three-stage method:
 \begin{enumerate}
-  \item \textbf{Entity conversion (16 entities $\to$ 16 base relations):} each entity becomes a relation preserving its attributes, with its underlined identifier designated as the primary key.
-  \item \textbf{Absorption of 1:$n$ relationships (20 relationships $\to$ foreign keys):} whenever a binary relationship has maximum cardinality $1$ on one branch (\code{(1,1)} or \code{(0,1)}), the identifier of that branch determines the participating entity on the other side uniquely. Rather than keeping a redundant separate table, the relationship merges into the max-1 entity's relation by adding the opposite entity's identifier as a foreign key (\texttt{\#}). When two relationships connect the same pair of entities, role-specific synonyms are used: \code{RedigePar} and \code{PresentePar} become \texttt{\#IdRapporteur} and \texttt{\#IdPresentateur} inside \code{Rapport}.
-  \item \textbf{Dedicated associative tables (6 $n$:$m$ or ternary relationships $\to$ 6 associative relations):} relationships having maximum cardinality $n$ on all branches cannot be absorbed without violating atomicity (1NF). Each becomes its own relation whose primary key is the minimal combination of participating entity identifiers:
+  \item \textbf{Initial conversion of entities and relationships (16 + 26 initial relations):} every entity becomes a relation preserving its attributes with its underlined identifier as key, and every relationship initially becomes a relation combining the identifiers of all participating entities (all underlined initially) plus any own relationship attributes (e.g., \code{Depose}(\underline{\code{IdPersonne}, \code{IdCandidature}}) and \code{Supplee}(\underline{\code{IdMandat}, \code{IdTitulaire}, \code{IdSuppleant}})). Role-specific synonyms distinguish multiple or reflexive links (\code{IdRapporteur}/\code{IdPresentateur} for \code{RedigePar}/\code{PresentePar}; \code{IdTitulaire}/\code{IdSuppleant} for \code{Supplee}).
+  \item \textbf{Key minimization (examining minimal keys):} using the functional dependencies implied by maximum cardinalities, non-minimal composite keys are reduced. For every binary relationship with maximum cardinality $1$ on one branch (\code{(1,1)} or \code{(0,1)}), that branch's identifier uniquely determines the opposite identifier—so the key simplifies to that single identifier (e.g., \code{IdCandidature} $\to$ \code{IdPersonne} simplifies \code{Depose} to \code{Depose}(\underline{\code{IdCandidature}}, \code{IdPersonne})). For ternary \code{Supplee}, each titular has at most one substitute per mandate (and vice versa), so the 3-attribute key simplifies to \code{(IdMandat, IdTitulaire)} with \code{(IdMandat, IdSuppleant)} as a second minimal candidate key (\code{UNIQUE}).
+  \item \textbf{Merging same-key relations (20 merges, 6 associative tables kept $\to$ 22 relations):} any two relations sharing the same minimal key merge into a single relation, turning the non-key identifier into a foreign key (\texttt{\#})—for example, merging \code{Candidature}(\underline{\code{IdCandidature}}, \dots) and \code{Depose}(\underline{\code{IdCandidature}}, \code{IdPersonne}) yields \code{Candidature}(\underline{\code{IdCandidature}}, \dots, \texttt{\#IdPersonne}). The 6 relationships whose minimal keys remain composite cannot merge without violating 1NF and stay as dedicated associative relations:
     \begin{itemize}
       \item \code{EstAuteur}(\underline{\texttt{\#IdPersonne}, \texttt{\#IdPublication}}, \code{OrdreAuteur});
       \item \code{Siege}(\underline{\texttt{\#IdMandat}, \texttt{\#IdPersonne}}, \code{StatutMembre}, \code{College}, \code{RoleBureau});
-      \item \code{Supplee}(\underline{\texttt{\#IdMandat}, \texttt{\#IdTitulaire}}, \texttt{\#IdSuppleant}) — because each titular has at most one substitute per mandate (and vice versa), the ternary key simplifies from three attributes to the two-attribute primary key \code{(IdMandat, IdTitulaire)}, with \code{(IdMandat, IdSuppleant)} enforced as a second candidate key (\code{UNIQUE});
+      \item \code{Supplee}(\underline{\texttt{\#IdMandat}, \texttt{\#IdTitulaire}}, \texttt{\#IdSuppleant}) — 2nd key \code{(IdMandat, IdSuppleant)};
       \item \code{TraitePoste}(\underline{\texttt{\#IdReunion}, \texttt{\#IdPoste}});
       \item \code{ParticipeReunion}(\underline{\texttt{\#IdReunion}, \texttt{\#IdPersonne}}, \code{EstPresent}, \code{QualiteAudition});
       \item \code{ObtientVoix}(\underline{\texttt{\#IdTourVote}, \texttt{\#IdCandidature}}, \code{NbVoix}).
     \end{itemize}
 \end{enumerate}
 
-This transformation produces exactly $16 + 6 = \mathbf{22}$ \textbf{business relations}. Crucially, \textbf{foreign keys (\texttt{\#}) never appear inside E/R entities}: they are introduced exclusively during this E/R-to-relational translation step, either when absorbing a 1:$n$ relationship into the max-1 relation or when materializing an $n$:$m$ or ternary relationship as an associative table. Figure~\ref{fig:er-to-rel} illustrates all three transformation mechanisms side by side on concrete CSE examples.
+This three-stage transformation produces exactly $16 + 6 = \mathbf{22}$ \textbf{business relations}. Crucially, \textbf{foreign keys (\texttt{\#}) never appear inside E/R entities}: they emerge exclusively during this translation, either after simplifying and merging a 1:$n$ relationship into its same-key entity relation, or when materializing an $n$:$m$ or ternary associative relation. Figure~\ref{fig:er-to-rel} illustrates all three patterns side by side.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
   \begin{tikzpicture}[
-    scale=0.68, transform shape,
+    scale=0.64, transform shape,
     font=\sffamily\scriptsize,
-    erbox/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, align=left, inner sep=3.5pt, minimum width=2.4cm},
-    errel/.style={ellipse, draw=idmcpetrol, fill=white, align=center, inner sep=2pt, minimum width=1.65cm},
-    relbox/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, align=left, inner sep=4pt, minimum width=7.5cm},
+    erbox/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, align=left, inner sep=3.5pt, minimum width=2.3cm},
+    errel/.style={ellipse, draw=idmcpetrol, fill=white, align=center, inner sep=2pt, minimum width=1.6cm},
+    relbox/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, align=left, inner sep=4pt, minimum width=7.9cm},
     card/.style={font=\sffamily\tiny\bfseries, fill=white, inner sep=1pt, text=idmcpetrolfonce},
     trans/.style={-{Stealth[length=5.5pt]}, draw=idmcaccent, line width=1.2pt}
   ]
     % Column headers
-    \node[font=\sffamily\footnotesize\bfseries, text=idmcpetrol] at (-4.6, 5.1) {Conceptual E/R Model (Zero Foreign Keys)};
-    \node[font=\sffamily\footnotesize\bfseries, text=idmcaccent] at (4.4, 5.1) {Relational Model (Foreign Keys \texttt{\#} Introduced Here)};
+    \node[font=\sffamily\footnotesize\bfseries, text=idmcpetrol] at (-5.6, 5.1) {Conceptual E/R Model (Zero Foreign Keys)};
+    \node[font=\sffamily\footnotesize\bfseries, text=idmcaccent] at (5.6, 5.1) {Relational Model (Key Minimization, Merge \& FKs \texttt{\#})};
 
     % --- Row 1: 1:N Personne -- Depose -- Candidature ---
-    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris, anchor=west] at (-8.8, 4.35) {1. Binary 1:$n$ relationship (absorption into max-1 side):};
-    \node[erbox] (p1) at (-7.4, 3.45) {\textbf{Personne}\\\underline{IdPersonne}, Nom};
-    \node[errel] (d1) at (-4.6, 3.45) {\textbf{Depose}};
-    \node[erbox] (c1) at (-1.7, 3.45) {\textbf{Candidature}\\\underline{IdCandidature}, DateDepot};
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris, anchor=west] at (-9.6, 4.35) {1. Binary 1:$n$ relationship (initial assoc.\ $\to$ key simplification $\to$ same-key merge):};
+    \node[erbox] (p1) at (-8.4, 3.45) {\textbf{Personne}\\\underline{IdPersonne}, Nom};
+    \node[errel] (d1) at (-5.6, 3.45) {\textbf{Depose}};
+    \node[erbox] (c1) at (-2.7, 3.45) {\textbf{Candidature}\\\underline{IdCandidature}, DateDepot};
     \draw[line width=0.7pt] (p1.east) -- node[card,pos=0.35,above]{0,n} (d1.west);
     \draw[line width=0.7pt] (d1.east) -- node[card,pos=0.65,above]{1,1} (c1.west);
 
-    \draw[trans] (-0.25, 3.45) -- node[above=1pt, font=\sffamily\tiny\bfseries, text=idmcaccent] {FK added} (0.6, 3.45);
-    \node[relbox] (r1) at (4.5, 3.45) {%
-      \textbf{Personne}(\underline{IdPersonne}, Nom, Prenom, Email, \dots)\\
+    \node[relbox] (r1) at (5.6, 3.45) {%
+      \textbf{Depose}(\underline{IdCandidature}, IdPersonne) $\xrightarrow{\text{merge}}$\\
       \textbf{Candidature}(\underline{IdCandidature}, DateDepot, \dots, \textbf{\color{idmcaccent}\#IdPersonne})\\
-      {\tiny\color{idmcgris}\textit{Note:} \texttt{\#IdPersonne} is absent in E/R entity \texttt{Candidature}; added here via \texttt{(1,1)}.}
+      {\tiny\color{idmcgris}\textit{Note:} \texttt{IdCand}$\to$\texttt{IdPers} minimizes key; merge on \texttt{IdCandidature} introduces \texttt{\#IdPersonne}.}
     };
+    \draw[trans] ($(c1.east)+(0.15,0)$) -- node[above=2pt, align=center, font=\sffamily\tiny\bfseries, text=idmcaccent] {simplify\\+ merge} ($(r1.west)+(-0.15,0)$);
 
     % --- Row 2: N:N Personne -- EstAuteur -- Publication ---
-    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris, anchor=west] at (-8.8, 2.25) {2. Binary $n$:$m$ relationship (dedicated associative table):};
-    \node[erbox] (p2) at (-7.4, 1.35) {\textbf{Personne}\\\underline{IdPersonne}, Nom};
-    \node[errel] (ea) at (-4.6, 1.35) {\textbf{EstAuteur}\\{\tiny OrdreAuteur}};
-    \node[erbox] (pu) at (-1.7, 1.35) {\textbf{Publication}\\\underline{IdPublication}, Titre};
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris, anchor=west] at (-9.6, 2.25) {2. Binary $n$:$m$ relationship (minimal composite key $\to$ dedicated associative table):};
+    \node[erbox] (p2) at (-8.4, 1.35) {\textbf{Personne}\\\underline{IdPersonne}, Nom};
+    \node[errel] (ea) at (-5.6, 1.35) {\textbf{EstAuteur}\\{\tiny OrdreAuteur}};
+    \node[erbox] (pu) at (-2.7, 1.35) {\textbf{Publication}\\\underline{IdPublication}, Titre};
     \draw[line width=0.7pt] (p2.east) -- node[card,pos=0.35,above]{0,n} (ea.west);
     \draw[line width=0.7pt] (ea.east) -- node[card,pos=0.65,above]{1,n} (pu.west);
 
-    \draw[trans] (-0.25, 1.35) -- node[above=1pt, font=\sffamily\tiny\bfseries, text=idmcaccent] {new table} (0.6, 1.35);
-    \node[relbox] (r2) at (4.5, 1.35) {%
+    \node[relbox] (r2) at (5.6, 1.35) {%
       \textbf{EstAuteur}(\underline{\textbf{\color{idmcaccent}\#IdPersonne}, \textbf{\color{idmcaccent}\#IdPublication}}, OrdreAuteur)\\
-      {\tiny\color{idmcgris}\textit{Composite PK} combines both entity IDs (both are FKs) and carries \texttt{OrdreAuteur}.}
+      {\tiny\color{idmcgris}\textit{Minimal composite PK} combines both entity IDs (both FKs) and carries \texttt{OrdreAuteur}.}
     };
+    \draw[trans] ($(pu.east)+(0.15,0)$) -- node[above=2pt, align=center, font=\sffamily\tiny\bfseries, text=idmcaccent] {keep\\assoc.} ($(r2.west)+(-0.15,0)$);
 
     % --- Row 3: Ternary Supplee ---
-    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris, anchor=west] at (-8.8, 0.15) {3. Ternary relationship (\textit{Titular}, \textit{Substitute}, \texttt{Mandat}):};
-    \node[erbox] (p3) at (-7.4, -0.85) {\textbf{Personne}\\\underline{IdPersonne}, Nom};
-    \node[errel] (sp) at (-4.6, -0.85) {\textbf{Supplee}};
-    \node[erbox] (m3) at (-1.7, -0.85) {\textbf{Mandat}\\\underline{IdMandat}, DateDebut};
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris, anchor=west] at (-9.6, 0.15) {3. Ternary relationship with roles (\textit{Titular}, \textit{Substitute}, \texttt{Mandat}):};
+    \node[erbox] (p3) at (-8.4, -0.85) {\textbf{Personne}\\\underline{IdPersonne}, Nom};
+    \node[errel] (sp) at (-5.6, -0.85) {\textbf{Supplee}};
+    \node[erbox] (m3) at (-2.7, -0.85) {\textbf{Mandat}\\\underline{IdMandat}, DateDebut};
     \draw[line width=0.7pt] (p3.north east) to[bend left=14] node[card,pos=0.5,above]{0,n [Tit.]} (sp.155);
     \draw[line width=0.7pt] (p3.south east) to[bend right=14] node[card,pos=0.5,below]{0,n [Sub.]} (sp.205);
     \draw[line width=0.7pt] (sp.east) -- node[card,pos=0.65,above]{0,n} (m3.west);
 
-    \draw[trans] (-0.25, -0.85) -- node[above=1pt, font=\sffamily\tiny\bfseries, text=idmcaccent] {ternary table} (0.6, -0.85);
-    \node[relbox] (r3) at (4.5, -0.85) {%
+    \node[relbox] (r3) at (5.6, -0.85) {%
       \textbf{Supplee}(\underline{\textbf{\color{idmcaccent}\#IdMandat}, \textbf{\color{idmcaccent}\#IdTitulaire}}, \textbf{\color{idmcaccent}\#IdSuppleant})\\
-      {\tiny\color{idmcgris}\texttt{UNIQUE(IdMandat, IdSuppleant)}; composite FKs to \texttt{Siege(IdMandat, IdPersonne)}.}
+      {\tiny\color{idmcgris}3-col initial key $\to$ 2 CKs (\texttt{UNIQUE(IdMandat,IdSuppleant)}); composite FKs to \texttt{Siege}.}
     };
+    \draw[trans] ($(m3.east)+(0.15,0)$) -- node[above=2pt, align=center, font=\sffamily\tiny\bfseries, text=idmcaccent] {simplify\\key} ($(r3.west)+(-0.15,0)$);
   \end{tikzpicture}
-  \captionof{figure}{Visual E/R-to-relational transformation illustrating where foreign keys (\texttt{\#}) appear across 1:$n$ (\code{Depose}), $n$:$m$ (\code{EstAuteur}), and ternary (\code{Supplee}) patterns.}
+  \captionof{figure}{Visual E/R-to-relational transformation illustrating initial conversion, minimal-key simplification, same-key merging (\code{Depose}), $n$:$m$ (\code{EstAuteur}), and ternary (\code{Supplee}) patterns.}
   \label{fig:er-to-rel}
 \end{minipage}
 \end{center}

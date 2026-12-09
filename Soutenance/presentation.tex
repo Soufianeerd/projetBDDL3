@@ -580,13 +580,13 @@ Strat C (1 game)    : B-tree 3.35 us vs Seq 12,953.6 us (3,862x)
 \begin{frame}{Relational Model and Normalization}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
-      \card{E/R $\to$ Relational (Foreign Keys Appear Here)}{%
+      \card{E/R $\to$ Relational (3-Step Course Method)}{%
         \scriptsize
-        \textit{Zero FKs in E/R entities; \codesm{\#} added on translation:}
+        \textit{Zero FKs in E/R; convert all $\to$ minimize keys $\to$ merge same-key:}
         \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item \textbf{1:$n$} (\codesm{Personne}--\codesm{Candidature}): absorbed as \codesm{\#IdPersonne} inside \codesm{Candidature}.
-          \item \textbf{$n$:$m$} (\codesm{Personne}--\codesm{Publication}): associative \codesm{EstAuteur(\underline{\#IdPersonne,\#IdPublication}, Ordre)}.
-          \item \textbf{Ternary} (\codesm{Supplee}): \codesm{(\underline{\#IdMandat,\#IdTitulaire}, \#IdSuppleant)} + \codesm{UNIQUE(IdMandat,IdSuppleant)} + composite FKs to \codesm{Siege}.
+          \item \textbf{1:$n$} (\codesm{Depose}): initial \codesm{(\underline{IdPers,IdCand})} $\to$ min key \codesm{\underline{IdCand}} $\to$ merged into \codesm{Candidature(\dots,\#IdPersonne)}.
+          \item \textbf{$n$:$m$} (\codesm{EstAuteur}): minimal composite key \codesm{(\underline{\#IdPersonne,\#IdPublication}, Ordre)}.
+          \item \textbf{Ternary} (\codesm{Supplee}): 3-col key simplifies to \codesm{(\underline{\#IdMandat,\#IdTitulaire}, \#IdSuppleant)} + \codesm{UNIQUE(IdMandat,IdSuppleant)} + composite FKs to \codesm{Siege}.
           \item \textbf{Total:} 16 entities + 6 assoc.\ = \textbf{22 business relations} (+ \codesm{compte\_utilisateur} = \textbf{23 tables}).
         \end{itemize}
       }

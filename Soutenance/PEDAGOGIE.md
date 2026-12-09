@@ -86,7 +86,7 @@ Ce document regroupe les notions du cours mobilisées, les traces pas à pas, le
 - 16 entités → 16 relations initiales ; 26 associations → 26 relations initiales.
 - 20 associations ont une cardinalité maximale `1` d'un côté : leur clé minimale se réduit à l'identifiant de ce côté, puis elles sont **fusionnées** dans la relation d'entité de même clé (slide 133–134).
 - 6 associations restent des relations propres : `EstAuteur`, `Siege`, `Supplee` (clé minimale `(IdMandat, IdTitulaire)`, clé candidate `(IdMandat, IdSuppleant)`), `TraitePoste`, `ParticipeReunion`, `ObtientVoix`.
-- Résultat : **22 relations** dont 18 strictement en BCNF, 3 avec attribut temporel dérivé sécurisé par `CHECK`/trigger (`Qualification.DateFin`, `Mandat.DateFinMandat`, `Reunion.AnneeSession`) et `TourVote` en 3FN (conserve `#IdReunion` pour la traçabilité d'audit).
+- Résultat : **22 relations métier** dont **18 strictement en BCNF**, **2 en 2FN\*** (`Qualification.DateFin`, `Reunion.AnneeSession` : clé mono-attribut + colonne temporelle dérivée créant une DF transitive verrouillée par `CHECK`/trigger), et **2 en 1FN\*** (`Mandat.DateFinMandat`, `TourVote.#IdReunion` : DF partielle sur une clé candidate composite, verrouillée par `chk_mandat_4ans` et `trg_verif_tour_vote`), plus 1 table physique technique `compte_utilisateur` (= **23 tables PostgreSQL 14**).
 
 ### 3. Points clés des 7 requêtes SQL (`04_requetes.sql`)
 - **`a` et `b`** : joignent `personne → candidature → poste → mandat → cse → universite` en évaluant le grade historisé à la date de dépôt (`fn_corps_a_date(p.id_personne, ca.date_depot) = 'MC'`) ; `b` utilise `INTERSECT` entre `'Nancy'` et `'Paris'`.

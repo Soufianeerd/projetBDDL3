@@ -79,11 +79,11 @@ Four modeling decisions are worth highlighting:
 4. `Rapport` has two separate links to `Personne`: `RedigePar` (the mandatory author) and `PresentePar` (the optional substitute presenting orally if the reviewer is absent).
 
 ## Slide 11 — Relational Model and Normalization (13:00 – 14:15 | 1 min 15 sec)
-Notice a crucial conceptual boundary: **no foreign keys appear in our 16 E/R entities**. Foreign keys (`#`) appear strictly here, when translating the E/R diagram into the relational schema across three concrete patterns:
-- **1:N relationship** (`Personne`--`Candidature`): absorbed by adding `#IdPersonne` inside `Candidature`.
-- **N:N relationship** (`Personne`--`Publication`): materialized as the associative table `EstAuteur(#IdPersonne, #IdPublication, OrdreAuteur)` with a composite primary key.
-- **Ternary relationship** (`Supplee`): materialized as `Supplee(#IdMandat, #IdTitulaire, #IdSuppleant)` with a second candidate key `UNIQUE(IdMandat, IdSuppleant)` and composite foreign keys referencing `Siege(IdMandat, IdPersonne)`.
-Overall, the 16 entities and 6 associative relationships yield **22 business relations**, plus one technical table `compte_utilisateur` for database logins—**23 physical PostgreSQL tables** in total.
+Notice a crucial conceptual boundary: **no foreign keys appear in our 16 E/R entities**. Foreign keys (`#`) appear strictly here, when translating the E/R diagram into the relational schema via the exact three-step course method: first converting every entity and every relationship into initial relations, second minimizing composite keys using functional dependencies, and third merging relations that share the same minimal key:
+- **1:N relationship** (`Depose` between `Personne` and `Candidature`): initially `Depose(IdPersonne, IdCandidature)` $\to$ `IdCandidature -> IdPersonne` reduces the minimal key to `IdCandidature` $\to$ merging with `Candidature` on the same key introduces `#IdPersonne`.
+- **N:N relationship** (`Personne`--`Publication`): its minimal key remains composite, so it stays as the associative table `EstAuteur(#IdPersonne, #IdPublication, OrdreAuteur)`.
+- **Ternary relationship** (`Supplee`): initially 3 attributes `(IdMandat, IdTitulaire, IdSuppleant)`, simplified via the mandate bijection to `Supplee(#IdMandat, #IdTitulaire, #IdSuppleant)` with a second candidate key `UNIQUE(IdMandat, IdSuppleant)` and composite foreign keys referencing `Siege(IdMandat, IdPersonne)`.
+Overall, 16 entities + 26 initial relationships minus 20 same-key merges yield **22 business relations**, plus one technical table `compte_utilisateur` for database logins—**23 physical PostgreSQL tables** in total.
 Rather than claiming every table is in BCNF, we audited all 22 relations individually using the exact definition: *every determinant of a non-trivial functional dependency must be a superkey*.
 - **18 relations strictly satisfy BCNF.**
 - **2 relations (`Qualification`, `Reunion`) are strictly in 2NF\***: they have single-column keys plus one stored derived temporal attribute (`DateFin`, `AnneeSession`), creating a transitive FD; both reach BCNF if computed on the fly and are locked by `CHECK`/trigger.
