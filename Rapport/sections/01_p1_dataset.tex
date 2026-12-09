@@ -1,86 +1,67 @@
-\section{Dataset Collection and Data Analysis}
+\section{NBA Dataset, Data Collection, and Cleaning Audit}
 
-\subsection{Dataset Provenance, Licensing, and Format}
-Evaluating a B-tree at a realistic scale requires a public dataset containing at least 10,000 records. We selected the \textit{Base officielle des codes postaux} (\code{laposte-hexasmal}), published by La Poste on the French national open-data portal \code{data.gouv.fr} under the Etalab Open Licence~v2.0. This licence permits unrestricted reuse, redistribution, and academic analysis provided the producer is cited.
+\subsection{Domain Motivation and Indexing Problem Statement}
+Professional basketball generates dense, structured event logs: every competitive National Basketball Association (NBA) game produces individual statistical box scores for roughly twenty participating players across thirty franchises. Over a five-season window, these records easily exceed one hundred thousand rows while presenting three classic database indexing patterns within a single authentic dataset:
+\begin{enumerate}
+  \item \textbf{High-multiplicity lookups (many rows per key):} retrieving a player's full multi-season game log by \code{player_id} returns dozens to hundreds of box scores per key.
+  \item \textbf{Medium-multiplicity composite lookups:} retrieving a player's log for one specific campaign by \code{(player_id, season)} narrows the result set to at most one season's games (up to $\approx 105$ including playoffs).
+  \item \textbf{Unique point lookups (exactly one row per key):} retrieving one exact game appearance by \code{(player_id, game_id)} tests fine-grained key uniqueness and high-cardinality B-tree behavior across 136,189 distinct keys.
+\end{enumerate}
 
-The downloaded file is stored locally at \code{Partie-1-B-Arbre/data/codes_postaux_france.csv}. A dedicated Python analysis script (\code{Partie-1-B-Arbre/analyze_dataset.py}, saved to \code{results_dataset_stats.txt}) audited the raw file prior to indexing and confirmed its structural properties (Table~\ref{tab:dataset-meta}).
+This structure directly motivates our central question: \textit{how do key design, key multiplicity, insertion order, and B-tree order $n$ govern lookup latency, page count, tree height, and page occupancy on large-scale historical NBA performance data?}
 
-\begin{center}
-\begin{minipage}{\linewidth}
-  \centering\small
-  \captionof{table}{General metadata and physical format of the collected public CSV dataset.}
-  \label{tab:dataset-meta}
-  \begin{tabularx}{\linewidth}{@{}lX@{}}
-    \toprule
-    \textbf{Property} & \textbf{Verified Value} \\
-    \midrule
-    Dataset name & Official French Postal Code Database (\code{laposte-hexasmal}) \\
-    Publisher and licence & La Poste (\code{data.gouv.fr}) — Open Licence v2.0 (Etalab) \\
-    Local repository path & \code{Partie-1-B-Arbre/data/codes_postaux_france.csv} \\
-    File size and encoding & 1,555,485 bytes ($\approx 1.48$\,MB), Windows-1252 (\code{cp1252}), delimiter \code{;} \\
-    Record volume & 39,192 data records (nearly $4\times$ the 10,000-record minimum), 0 malformed rows \\
-    Native file ordering & Strictly sorted by ascending \texttt{\#Code\_commune\_INSEE} (0 inversions; \code{01001} to \code{99138}) \\
-    \bottomrule
-  \end{tabularx}
-\end{minipage}
-\end{center}
+\subsection{Data Provenance, License, and Targeted Extraction}
+To guarantee 100\% authentic sports records without fabricating any statistics, we selected the public dataset \textbf{Historical NBA Data and Player Box Scores} maintained by Eoin~A.~Moore on Kaggle (\code{eoinamoore/historical-nba-data-and-player-box-scores}, version~571, updated December 2026) and documented in the open-source pipeline repository \code{github.com/eoinmooremath/nba-data-pipeline}. The dataset is published under the \textbf{CC0: Public Domain} license, permitting unrestricted academic analysis, reproducible redistribution of cleaned subsets, and transparent auditing.
 
-Two subtle formatting properties were discovered directly from the file audit and directly influenced our loader design:
-\begin{itemize}
-  \item \textbf{Alphanumeric INSEE codes:} exactly \textbf{360 distinct keys} are not purely numeric—notably Corsican municipalities starting with \code{2A} or \code{2B} (such as \code{2A001}, \code{2A004}, \code{2A006}). Storing keys as 5-character strings (\code{str}) rather than converting them to integers avoids runtime parsing errors while preserving deterministic lexicographical ordering.
-  \item \textbf{Pre-sorted file order:} checking all 39,191 adjacent pairs confirmed \textbf{zero inversions} in \texttt{\#Code\_commune\_INSEE}. As analyzed in Section~6, this native ascending order causes every B-tree insertion to reach the rightmost leaf, explaining the measured 50.01\% page fill factor.
-\end{itemize}
+Because the full historical archive spans every NBA season since 1947 (over 1.5 million rows), downloading the entire table unnecessarily would waste bandwidth and storage. Inspecting the CSV layout revealed that \code{PlayerStatistics.csv} is ordered reverse-chronologically from the newest games backward. Our reproducible extraction script (\code{Partie-1-B-Arbre/prepare_nba_data.py}) therefore downloads only a bounded 55\,MiB HTTP byte-range prefix (57,671,681 bytes, SHA-256 \codesm{e71ad920...3391dc8}, containing 250,398 raw rows across 40 columns), filters and validates the five complete competitive seasons from \code{2020-2021} through \code{2024-2025}, sorts the output chronologically ascending, and archives the exact SHA-256 digest of the cleaned file (\codesm{3806748d914ac802c6a842bdf39df5fcbb1dadc170e2e65a8dc6984d98224466}, 19,003,293 bytes / 18.12\,MiB).
 
-\subsection{Column Schema, Data Types, and Cardinality}
-Each row describes one postal delivery entry across five semicolon-separated columns (Table~\ref{tab:csv-columns}). All four primary columns are 100\% populated across the 39,192 rows, while \code{Ligne_5} (optional locality or hamlet name) is populated on 4,804 rows (12.26\%).
+\subsection{Data Quality Audit and Deterministic Cleaning Pipeline}
+Raw sports box scores contain roster entries for injured or inactive players (``Did Not Play'' / DNP), exhibition games, and franchise naming variations that would distort per-game averages if left unfiltered. Table~\ref{tab:nba-cleaning} traces every row from the raw 55\,MiB slice down to the final cleaned dataset, as recorded in \code{Partie-1-B-Arbre/results_dataset_stats.txt}.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering\footnotesize
-  \captionof{table}{Description, types, cardinalities, and roles of the five columns in \code{codes_postaux_france.csv}.}
-  \label{tab:csv-columns}
-  \begin{tabularx}{\linewidth}{@{}llrrl>{\raggedright\arraybackslash}X@{}}
+  \captionof{table}{Deterministic data-cleaning funnel applied by \code{prepare_nba_data.py} (zero fabricated rows).}
+  \label{tab:nba-cleaning}
+  \begin{tabularx}{\linewidth}{@{}lrr>{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{Column name} & \textbf{Type} & \textbf{Non-empty} & \textbf{Distinct} & \textbf{Example} & \textbf{Role in dataset} \\
+    \textbf{Pipeline stage} & \textbf{Rows} & \textbf{Delta} & \textbf{Rule applied and empirical finding} \\
     \midrule
-    \texttt{\#Code\_commune\_INSEE} & \code{str} (5) & 39,192 & 35,007 & \code{54395} & Official administrative municipality ID (\textbf{selected index key}) \\
-    \code{Nom_de_la_commune} & \code{str} & 39,192 & 32,715 & \code{NANCY} & Municipality name (homonyms exist across departments) \\
-    \code{Code_postal} & \code{str} (5) & 39,192 & 6,328 & \code{54000} & Mail-routing postal code (shared by neighboring towns) \\
-    \texttt{Libellé\_d\_acheminement} & \code{str} & 39,192 & 32,861 & \code{NANCY} & Standardized postal delivery locality label \\
-    \code{Ligne_5} & \code{str} & 4,804 & 4,548 & \code{ST PIERRE} & Optional sub-municipal hamlet or former commune name \\
+    Raw Kaggle slice (40 cols) & 250,398 & --- & Reverse-chronological prefix (57.67\,MB) covering 2019--2026 \\
+    Season filter (\code{2020-21..2024-25}) & 181,510 & $-68,888$ & Assigned from \code{gameDateTimeEst} (Oct--Sep season boundary; COVID Dec 2020 start handled) \\
+    Competitive games only & 169,530 & $-11,980$ & Excluded exhibition rows: 11,835 \code{Preseason} + 145 \code{All-Star Game} \\
+    Technical duplicate check & 169,530 & $0$ & Verified \textbf{0 technical duplicates} on \code{(personId, gameId)} \\
+    Remove DNP / non-played rows & \textbf{136,189} & $-33,341$ & Excluded 32,190 empty \code{numMinutes} + 1,151 rows with \code{minutes <= 0} \\
+    Franchise name normalization & 136,189 & $0$ & Normalized \code{"LA Clippers"} $\to$ \code{"Los Angeles Clippers"} on 49 player + 43 opponent rows (exact 30 franchises) \\
+    Shot consistency check & 136,189 & $0$ & Verified \textbf{0 anomalies} where \code{fg_made > fg_attempted}, \code{fg3_made > fg3_attempted}, or \code{ft_made > ft_attempted} \\
     \bottomrule
   \end{tabularx}
 \end{minipage}
 \end{center}
 
-\subsection{Justification of the INSEE Code Over the Postal Code}
-Two candidate index keys appear naturally in the CSV: \code{Code_postal} and \texttt{\#Code\_commune\_INSEE}. Quantitative comparison decisively favors the INSEE municipality code:
-\begin{itemize}
-  \item \textbf{Selectivity:} \texttt{\#Code\_commune\_INSEE} yields \textbf{35,007 distinct keys} (89.32\% selectivity, averaging \textbf{1.1195 records per key}), whereas \code{Code_postal} yields only \textbf{6,328 distinct keys} (16.15\% selectivity, averaging \textbf{6.1934 records per key}, with up to \textbf{46 records} sharing one rural postal code).
-  \item \textbf{Realistic tree depth:} indexing 35,007 distinct keys at order $n = 2$ produces a deep multi-level B-tree (9 levels, 17,500 pages) suitable for studying cascading splits and logarithmic scaling, whereas 6,328 postal codes would build a tree more than five times smaller with heavy buckets.
-  \item \textbf{Controlled duplicate stress test:} despite high selectivity, the INSEE code is not strictly unique across all rows, forcing the index to handle duplicate keys cleanly without data loss.
-\end{itemize}
+Crucially, this audit distinguishes \textbf{technical duplicates} from \textbf{legitimate key multiplicity}: there are \textbf{zero} duplicate \code{(player_id, game_id)} pairs in the competitive dataset, confirming that every row represents a genuinely distinct player-game appearance. By contrast, a single \code{player_id} legitimately repeats across every game that player played (up to 457 times for Mikal Bridges over 2020--2025). Removing the 33,341 DNP entries is equally critical: retaining zero-minute inactive rows would artificially depress PPG, RPG, and APG denominators by nearly 20\%.
 
-\subsection{Statistical Analysis of Duplicate Keys}
-Executing \code{Partie-1-B-Arbre/analyze_dataset.py} over all 39,192 records quantifies the exact distribution of key multiplicities (Table~\ref{tab:dup-dist} and Figure~\ref{fig:dup-chart}). While 32,709 keys (93.44\%) map to a single row, \textbf{2,298 distinct INSEE keys (6.56\%)} appear more than once, accounting for \textbf{6,483 rows (16.54\% of the dataset)}. A naive B-tree overwriting existing keys would silently discard \textbf{4,185 valid records}.
+\subsection{Cleaned Schema, Season Coverage, and Game Types}
+The cleaned UTF-8 CSV file (\code{Partie-1-B-Arbre/data/nba_player_box_scores_2020_2025.csv}) retains \textbf{24 typed columns} spanning \code{2020-12-22} to \code{2025-06-22}: identifiers and context (\code{player_id}, \code{player_name}, \code{game_id}, \code{game_date}, \code{season}, \code{game_type}, \code{team}, \code{opponent}, \code{home}, \code{win}), volume and counting stats (\code{minutes}, \code{points}, \code{rebounds}, \code{assists}, \code{steals}, \code{blocks}, \code{turnovers}), shooting splits (\code{fg_made}, \code{fg_attempted}, \code{fg3_made}, \code{fg3_attempted}, \code{ft_made}, \code{ft_attempted}), and impact (\code{plus_minus}).
+
+Tables~\ref{tab:nba-seasons} and~\ref{tab:nba-strategies-card} summarize the exact seasonal breakdown, competitive game-type distribution, and key-cardinality profiles across our three B-tree indexing strategies. Note that \code{2020-2021} contains fewer games (1,171 vs.\ $\approx 1,320$) because the NBA played a shortened 72-game regular season following the 2020 pandemic disruption—an authentic domain nuance that we preserve transparently.
 
 \begin{center}
 \begin{minipage}{\linewidth}
-  \centering\small
-  \captionof{table}{Computed multiplicity distribution of \texttt{\#Code\_commune\_INSEE} across all 39,192 records.}
-  \label{tab:dup-dist}
-  \begin{tabular}{@{}lrrrr@{}}
+  \centering\scriptsize\setlength{\tabcolsep}{4.5pt}
+  \captionof{table}{Verified record distribution across the five NBA seasons and five competitive game types.}
+  \label{tab:nba-seasons}
+  \begin{tabular}{@{}lrrr@{\hspace{0.55cm}}lrr@{}}
     \toprule
-    \textbf{Records per INSEE key} & \textbf{Distinct keys} & \textbf{\% of keys} & \textbf{Covered records} & \textbf{\% of records} \\
+    \textbf{Season} & \textbf{Box scores} & \textbf{Games} & \textbf{Players} & \textbf{Competitive game type} & \textbf{Box scores} & \textbf{Share} \\
     \midrule
-    1 record (unique) & 32,709 & 93.44\% & 32,709 & 83.46\% \\
-    2 records & 1,512 & 4.32\% & 3,024 & 7.72\% \\
-    3 records & 410 & 1.17\% & 1,230 & 3.14\% \\
-    4--5 records & 244 & 0.70\% & 1,058 & 2.70\% \\
-    6--10 records & 105 & 0.30\% & 765 & 1.95\% \\
-    $\ge 11$ records (max 22) & 27 & 0.08\% & 406 & 1.04\% \\
+    \code{2020-2021} & 24,774 & 1,171 & 540 & Regular Season & 125,396 & 92.07\% \\
+    \code{2021-2022} & 27,792 & 1,323 & 603 & Playoffs & 8,769 & 6.44\% \\
+    \code{2022-2023} & 27,469 & 1,320 & 541 & NBA Emirates Cup & 1,380 & 1.01\% \\
+    \code{2023-2024} & 27,893 & 1,319 & 570 & Play-in Tournament & 620 & 0.46\% \\
+    \code{2024-2025} & 28,261 & 1,321 & 569 & NBA Cup & 24 & 0.02\% \\
     \midrule
-    \textbf{Total} & \textbf{35,007} & \textbf{100.00\%} & \textbf{39,192} & \textbf{100.00\%} \\
+    \textbf{Total (5 seasons)} & \textbf{136,189} & \textbf{6,454} & \textbf{990} & \textbf{All competitive} & \textbf{136,189} & \textbf{100.00\%} \\
     \bottomrule
   \end{tabular}
 \end{minipage}
@@ -88,34 +69,16 @@ Executing \code{Partie-1-B-Arbre/analyze_dataset.py} over all 39,192 records qua
 
 \begin{center}
 \begin{minipage}{\linewidth}
-  \centering
-  \includegraphics[width=0.72\linewidth]{figures/dataset_duplicates.pdf}
-  \captionof{figure}{Distribution of the 2,298 multi-record INSEE keys computed by \code{analyze_dataset.py}.}
-  \label{fig:dup-chart}
-\end{minipage}
-\end{center}
-
-Duplicate INSEE keys arise from two administrative phenomena: large cities subdivided into multiple postal delivery districts—such as \textbf{Nancy} (\code{54395}: \code{54000}, \code{54100}) and \textbf{Metz} (\code{57463}: \code{57000}, \code{57050}, \code{57070})—and French \textit{communes nouvelles} formed by merging former villages whose localities remain listed in \code{Ligne_5}. Table~\ref{tab:top10-insee} lists the ten highest-multiplicity INSEE keys computed from the CSV.
-
-\begin{center}
-\begin{minipage}{\linewidth}
   \centering\footnotesize
-  \captionof{table}{Top ten municipalities by record multiplicity in \code{codes_postaux_france.csv}.}
-  \label{tab:top10-insee}
-  \begin{tabularx}{\linewidth}{@{}llrr>{\raggedright\arraybackslash}X@{}}
+  \captionof{table}{Empirical key cardinality and duplicate-key distribution across the three B-tree indexing strategies (136,189 rows).}
+  \label{tab:nba-strategies-card}
+  \begin{tabularx}{\linewidth}{@{}llrrrr>{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{INSEE key} & \textbf{Municipality name} & \textbf{Rows} & \textbf{Distinct CPs} & \textbf{Sample postal codes} \\
+    \textbf{Strategy} & \textbf{B-tree key} & \textbf{Distinct $K$} & \textbf{Avg rows/key} & \textbf{Median} & \textbf{Max} & \textbf{Primary query use case and uniqueness verdict} \\
     \midrule
-    \code{14371} & LIVAROT PAYS D AUGE & 22 & 2 & \code{14140}, \code{14290} \\
-    \code{14654} & ST PIERRE EN AUGE & 22 & 2 & \code{14140}, \code{14170} \\
-    \code{14061} & SOULEUVRE EN BOCAGE & 21 & 2 & \code{14260}, \code{14350} \\
-    \code{98729} & MOOREA MAIAO & 20 & 2 & \code{98728}, \code{98729} \\
-    \code{50041} & LA HAGUE & 19 & 3 & \code{50440}, \code{50460}, \code{50690} \\
-    \code{14431} & MEZIDON VALLEE D AUGE & 18 & 4 & \code{14140}, \code{14270}, \code{14340}, \code{14370} \\
-    \code{76618} & PETIT CAUX & 18 & 3 & \code{76370}, \code{76630}, \code{76910} \\
-    \code{27049} & MESNIL EN OUCHE & 17 & 3 & \code{27270}, \code{27330}, \code{27410} \\
-    \code{98719} & GAMBIER & 17 & 3 & \code{98755}, \code{98792}, \code{98793} \\
-    \code{49018} & BAUGE EN ANJOU & 15 & 1 & \code{49150} \\
+    \textbf{A} & \code{player_id} & 990 & 137.56 & 97.0 & 457 & Full multi-season player career log (non-unique; 965/990 keys repeat; max: Mikal Bridges) \\
+    \textbf{B} & \code{(player_id, season)} & 2,823 & 48.24 & 52.0 & 105 & Player stats for a single season (non-unique; 2,779/2,823 keys repeat; max: Max Strus \code{22-23}) \\
+    \textbf{C} & \code{(player_id, game_id)} & 136,189 & 1.00 & 1.0 & 1 & Exact single-game box score lookup (\textbf{100\% unique verified}, 0 duplicate keys) \\
     \bottomrule
   \end{tabularx}
 \end{minipage}

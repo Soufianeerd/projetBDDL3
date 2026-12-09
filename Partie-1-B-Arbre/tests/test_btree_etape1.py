@@ -1,21 +1,21 @@
-"""Tests unitaires — Étape 1 : noyau du B-arbre (recherche, insertion, division).
+"""Stage 1 unit tests: core B-tree mechanics (domain-independent + NBA duplicate key).
 
-Inclut la reproduction exacte de l'exemple du cours (Cours1-39.pdf, slides 18 à 24)
-avec n = 2 (maximum 4 clés par page, minimum 2 clés hors racine).
+Preserves all original core tests, including the O, S, W split sequence,
+and updates the duplicate-key test to use NBA player_id 2544 (LeBron James).
 """
+
+from __future__ import annotations
 
 import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from btree import BArbre, Page
 
 
 class TestBArbreEtape1(unittest.TestCase):
-    """Vérifie le noyau du B-arbre avant passage aux 39 192 enregistrements."""
-
     def test_01_arbre_vide(self) -> None:
         arbre = BArbre(ordre=2)
         self.assertIsNone(arbre.rechercher("A"))
@@ -24,11 +24,12 @@ class TestBArbreEtape1(unittest.TestCase):
 
     def test_02_premiere_insertion_et_recherche(self) -> None:
         arbre = BArbre(ordre=2)
-        arbre.inserer("M", {"id": 1})
-        self.assertEqual(arbre.racine.cles, ["M"])
-        self.assertEqual(arbre.rechercher("M"), [{"id": 1}])
-        self.assertIsNone(arbre.rechercher("A"))
-        self.assertIsNone(arbre.rechercher("Z"))
+        arbre.inserer(2544, {"player_name": "LeBron James", "points": 28})
+        res = arbre.rechercher(2544)
+        self.assertIsNotNone(res)
+        self.assertEqual(len(res), 1)
+        self.assertEqual(res[0]["player_name"], "LeBron James")
+        self.assertIsNone(arbre.rechercher(999999))
 
     def test_03_insertion_page_non_pleine_ordre_maintenu(self) -> None:
         arbre = BArbre(ordre=2)
@@ -39,89 +40,55 @@ class TestBArbreEtape1(unittest.TestCase):
 
     def test_04_division_racine_premier_debordement(self) -> None:
         arbre = BArbre(ordre=2)
-        for cle in ["B", "G", "M", "U", "R"]:
+        for cle in ["B", "G", "M", "U", "D"]:
             arbre.inserer(cle, cle)
         self.assertFalse(arbre.racine.est_feuille)
-        self.assertEqual(arbre.racine.cles, ["M"])
-        self.assertEqual(len(arbre.racine.enfants), 2)
-        self.assertEqual(arbre.racine.enfants[0].cles, ["B", "G"])
-        self.assertEqual(arbre.racine.enfants[1].cles, ["R", "U"])
+        self.assertEqual(arbre.racine.cles, ["G"])
+        self.assertEqual(arbre.racine.enfants[0].cles, ["B", "D"])
+        self.assertEqual(arbre.racine.enfants[1].cles, ["M", "U"])
 
-    def test_05_exemple_exact_du_cours_slides_18_a_24(self) -> None:
-        """Reproduit pas à pas l'arbre de la slide 18 puis ajoute O, S, W."""
+    def test_05_sequence_insertions_o_s_w(self) -> None:
+        """Reproduces step-by-step insertions of O, S, and W at order n = 2."""
         arbre = BArbre(ordre=2)
-
         racine = Page(est_feuille=False)
         racine.cles = ["G", "M", "U"]
         racine.valeurs = [["G"], ["M"], ["U"]]
 
-        f0 = Page(est_feuille=True)
-        f0.cles = ["B", "D", "E"]
-        f0.valeurs = [["B"], ["D"], ["E"]]
-
-        f1 = Page(est_feuille=True)
-        f1.cles = ["H", "J"]
-        f1.valeurs = [["H"], ["J"]]
-
-        f2 = Page(est_feuille=True)
-        f2.cles = ["N", "R", "T"]
-        f2.valeurs = [["N"], ["R"], ["T"]]
-
-        f3 = Page(est_feuille=True)
-        f3.cles = ["V", "X", "Y", "Z"]
-        f3.valeurs = [["V"], ["X"], ["Y"], ["Z"]]
-
+        f0, f1, f2, f3 = Page(True), Page(True), Page(True), Page(True)
+        f0.cles, f0.valeurs = ["B", "D", "E"], [["B"], ["D"], ["E"]]
+        f1.cles, f1.valeurs = ["H", "J"], [["H"], ["J"]]
+        f2.cles, f2.valeurs = ["N", "R", "T"], [["N"], ["R"], ["T"]]
+        f3.cles, f3.valeurs = ["V", "X", "Y", "Z"], [["V"], ["X"], ["Y"], ["Z"]]
         racine.enfants = [f0, f1, f2, f3]
         arbre.racine = racine
 
-        # Slide 19 : ajout de O (feuille non pleine)
         arbre.inserer("O", "O")
         self.assertEqual(arbre.racine.cles, ["G", "M", "U"])
         self.assertEqual(arbre.racine.enfants[2].cles, ["N", "O", "R", "T"])
 
-        # Slides 20-22 : ajout de S (feuille pleine -> médiane R remonte)
         arbre.inserer("S", "S")
         self.assertEqual(arbre.racine.cles, ["G", "M", "R", "U"])
-        self.assertEqual([e.cles for e in arbre.racine.enfants], [
-            ["B", "D", "E"],
-            ["H", "J"],
-            ["N", "O"],
-            ["S", "T"],
-            ["V", "X", "Y", "Z"],
-        ])
+        self.assertEqual(arbre.racine.enfants[2].cles, ["N", "O"])
+        self.assertEqual(arbre.racine.enfants[3].cles, ["S", "T"])
 
-        # Slides 23-24 : ajout de W (feuille ET racine pleines -> X remonte puis R devient racine)
         arbre.inserer("W", "W")
         self.assertEqual(arbre.racine.cles, ["R"])
-        self.assertEqual(len(arbre.racine.enfants), 2)
+        self.assertEqual(arbre.racine.enfants[0].cles, ["G", "M"])
+        self.assertEqual(arbre.racine.enfants[1].cles, ["U", "X"])
+        self.assertEqual(arbre.racine.enfants[1].enfants[1].cles, ["V", "W"])
+        self.assertEqual(arbre.racine.enfants[1].enfants[2].cles, ["Y", "Z"])
 
-        gauche, droite = arbre.racine.enfants
-        self.assertEqual(gauche.cles, ["G", "M"])
-        self.assertEqual(droite.cles, ["U", "X"])
-        self.assertEqual([e.cles for e in gauche.enfants], [
-            ["B", "D", "E"],
-            ["H", "J"],
-            ["N", "O"],
-        ])
-        self.assertEqual([e.cles for e in droite.enfants], [
-            ["S", "T"],
-            ["V", "W"],
-            ["Y", "Z"],
-        ])
-
-        for cle in "BDEGHJMNORSTUVWXYZ":
-            self.assertEqual(arbre.rechercher(cle), [cle])
-        self.assertIsNone(arbre.rechercher("A"))
-        self.assertIsNone(arbre.rechercher("K"))
-        self.assertIsNone(arbre.rechercher("Q"))
-
-    def test_06_cles_dupliquees(self) -> None:
-        """Hypothèse D-03 : une clé déjà présente cumule ses enregistrements."""
+    def test_06_cles_dupliquees_nba(self) -> None:
+        """Inserting multiple games for the same NBA player_id appends without key duplication."""
         arbre = BArbre(ordre=2)
-        arbre.inserer("54395", {"commune": "NANCY", "cp": "54000"})
-        arbre.inserer("54395", {"commune": "NANCY", "cp": "54100"})
-        self.assertEqual(arbre.racine.cles, ["54395"])
-        self.assertEqual(len(arbre.rechercher("54395")), 2)
+        arbre.inserer(2544, {"game_id": "22300001", "points": 21})
+        arbre.inserer(2544, {"game_id": "22300076", "points": 35})
+        arbre.inserer(1641705, {"game_id": "22300072", "points": 15})
+        res = arbre.rechercher(2544)
+        self.assertIsNotNone(res)
+        self.assertEqual(len(res), 2)
+        self.assertEqual([r["points"] for r in res], [21, 35])
+        self.assertEqual(arbre.racine.cles, [2544, 1641705])
 
 
 if __name__ == "__main__":

@@ -1,121 +1,53 @@
-# Likely Jury Questions & Detailed Technical Answers (English)
+# Probable Jury Questions & Model Answers (NBA B-Trees + CSE PostgreSQL 14)
 
-Prepared for the L3 MIAGE Database Project defense. Each question includes a complete, accurate English answer and key technical points to emphasize.
+## Part I — NBA Dataset, Composite Keys, Duplicates, B-Trees, Benchmarks & Sports Analytics
 
----
+### Q1. Why did you choose NBA player box scores instead of another dataset?
+Because NBA box scores offer 136,189 authentic, structured records (well above the 10,000 minimum) under a permissive CC0 public domain license, while naturally exercising **three different indexing workloads** on the same data: high-multiplicity lookups (`player_id`), medium-multiplicity composite lookups (`(player_id, season)`), and strictly unique point lookups (`(player_id, game_id)`). It also lets us pair low-level B-tree algorithmics with meaningful sports analytics.
 
-## Part I — Python B-tree & Benchmarking
+### Q2. How did you verify data quality and avoid distorted averages?
+Our reproducible script `prepare_nba_data.py` downloaded a bounded 55 MiB chronological slice (250,398 raw rows) and filtered the five complete seasons `2020-2021` to `2024-2025`. We excluded 11,980 exhibition rows (Preseason + All-Star) and **33,341 DNP / non-played rows** (`minutes <= 0`), because keeping inactive bench rows would deflate PPG/RPG/APG by ~20%. We verified **0 technical duplicates** on `(player_id, game_id)`, **0 shot anomalies** (`made > attempted`), normalized `"LA Clippers"` to `"Los Angeles Clippers"` (restoring exact 30 franchises), and archived SHA-256 digests.
 
-### Q1. Why did you choose the INSEE municipality code rather than the postal code as your index key?
-**Answer:**
-The INSEE municipality code (`#Code_commune_INSEE`) has far higher selectivity: it produces **35,007 distinct keys** across the **39,192 records**, whereas `Code_postal` has only 6,328 distinct values. At the same time, 2,298 municipalities—such as Nancy (`54395`) and Metz (`57463`)—have multiple postal codes, which gives us a genuine real-world test case for duplicate-key handling.
+### Q3. What is the difference between a technical duplicate and legitimate key repetition?
+A **technical duplicate** is an erroneous duplicate row representing the same event twice—on `(player_id, game_id)`, we verified **0 technical duplicates**. By contrast, under Strategy A (`player_id`), the same player legitimately appears in many different games (up to 457 times for Mikal Bridges). Our B-tree handles legitimate repetition losslessly by storing a list of records in `page.valeurs[i]` under one unique key in `page.cles[i]`.
 
-### Q2. What are the five invariants of a B-tree of order $n$?
-**Answer:**
-1. Every page contains at most $2n$ keys and $2n + 1$ child pointers ($4$ keys and $5$ children for $n = 2$).
-2. Every non-root page contains at least $n$ keys ($2$ for $n = 2$); a non-empty root contains at least $1$ key.
-3. Keys inside each page are kept in strictly ascending order.
-4. For every key $k_i$ in an internal page, all keys in `enfants[i]` are strictly smaller than $k_i$, and all keys in `enfants[i + 1]` are strictly greater than $k_i$.
-5. All leaf pages lie at the exact same depth.
+### Q4. How does your B-tree support composite keys like `(player_id, season)` without changing `btree.py`?
+Python compares tuples lexicographically: `(2544, '2023-2024') < (2544, '2024-2025') < (201939, '2020-2021')`. Because `btree.py` uses only generic `<`, `>`, and `==` comparisons, the exact same engine indexes integers, strings, and composite tuples with zero code modification.
 
-### Q3. Why do you split after overflow instead of splitting full nodes proactively on the way down?
-**Answer:**
-We implemented the classic bottom-up post-overflow strategy: insert down to the target leaf, and only split when a page actually reaches $2n + 1$ keys, promoting the median key at index `milieu = n` upward. This keeps pages fuller than proactive top-down splitting and matches the exact step-by-step `O`, `S`, `W` trace.
+### Q5. Why is page occupancy 67.6% on Strategies A and B, but only 52.5% on Strategy C?
+This is a classic empirical demonstration of insertion order! Even though the CSV is sorted chronologically by date:
+- For **Strategies A & B**, new `player_id` keys arrive in pseudo-random integer order as players enter their first game, distributing splits across the whole tree and yielding **67.6%** fill—matching Yao's theoretical $\approx 69\%$ random-order fill.
+- For **Strategy C (`(player_id, game_id)`)**, once a player exists, every new game appends a monotonically larger `game_id` at the right end of that player's key interval, triggering right-hand splits that leave left pages at minimum capacity $n$ (converging toward 50%, measured at **52.52%**).
 
-### Q4. Why does `_diviser_page` slice `cles` at `milieu` but slice `enfants` at `milieu + 1`?
-**Answer:**
-Because the median key at index `milieu` ($n$) is promoted to the parent—it stays in neither the left page nor the right page. That leaves $n$ keys on the left (`[:milieu]`) and $n$ keys on the right (`[milieu + 1:]`). An internal page with $n$ keys must have $n + 1$ child pointers, so the left page keeps `enfants[:milieu + 1]` (indices `0..n`) and the right page receives `enfants[milieu + 1:]` (indices `n+1..2n+1`).
+### Q6. Why was order $n = 4$ faster than $n = 32$ in your Python benchmark?
+Because our benchmark runs in **main memory** in Python using a linear `while` scan and `list.insert()` inside each page, whose CPU cost scales as $O(n)$ per level. At $n = 4$, height already drops from 10 to 7 while pages stay tiny (at most 8 keys), giving the fastest build (`1.06 s`) and lookup (`5.22 us`). On a **disk-based DBMS**, however, $n = 32$ (or $n \approx 200$) would dominate because reducing height from 10 to 4 cuts disk page I/O by 60%. Replacing the linear scan with `bisect.bisect_left` is an optimization hypothesis for $n \ge 16$ that would need separate benchmarking.
 
-### Q5. In `_inserer_recursif`, why is the newly created right page inserted at `i + 1` instead of `i`?
-**Answer:**
-Because recursion descended into `page.enfants[i]`, which becomes the left half containing keys strictly smaller than `cle_med`. The newly created `droite` page contains keys strictly greater than `cle_med`, so it must be placed immediately to the right of `cle_med`, at index `i + 1`.
+### Q7. How do you ensure your B-tree vs. sequential search comparison is fair?
+Two ways: first, every sequential scan baseline produces the **exact same result set** as the corresponding B-tree strategy (collecting all games for Strategy A, all season games for Strategy B, or stopping at the unique match for Strategy C). Second, we measure pure `rechercher()` lookup time separately from Python statistical aggregation time—showing, for example, that looking up Stephen Curry's 374 games takes **0.47 us** while aggregating his stats takes **2,905 us** ($6,231\times$ longer).
 
-### Q6. Why can height only increase at the root, and why does that keep all leaves balanced?
-**Answer:**
-Every leaf and internal split happens horizontally at the same level. Only when a split propagates all the way to the root does `inserer` create a new root above the two halves. That adds exactly 1 to the depth of *every* leaf simultaneously, preserving uniform leaf depth.
+### Q8. Why did you compute global shooting percentages from totals, and why add a 2023–2025 window?
+Averaging per-game FG% weights a 1-for-1 game equally with a 15-for-30 game, which is statistically wrong. Global FG% must be $\sum \text{fg\_made} / \sum \text{fg\_attempted}$. Similarly, Victor Wembanyama only played 2 seasons (`2023-2025`, 117 games), whereas LeBron and Curry played all 5 seasons (`2020-2025`). Using Strategy B, we compare all three fairly on the exact same `2023-2025` window.
 
-### Q7. How did you handle duplicate keys without violating strict ordering?
-**Answer:**
-Each entry `page.cles[i]` is paired with a list of records in `page.valeurs[i]`. When an existing key is inserted again—such as Nancy's second postal code `54100` under `54395`—`_inserer_recursif` appends the record to `page.valeurs[i]` and returns `None` without duplicating the key or triggering any split.
+### Q9. How would you implement B-tree key deletion if asked to extend `btree.py`?
+If the key is in an internal node, replace it with its in-order predecessor (max of left subtree) or successor (min of right subtree) from a leaf, then delete that key from the leaf. If a non-root page underflows to **$n - 1$ keys**:
+1. **Redistribution:** if an adjacent sibling has $> n$ keys, rotate one key through the parent separator.
+2. **Merging (consolidation):** if adjacent siblings have exactly $n$ keys, merge the underflowing $(n - 1)$-key page, the $n$-key sibling, and 1 parent separator into a single full page of **$(n - 1) + n + 1 = 2n$ keys**, then check the parent recursively (shrinking tree height by 1 if the root becomes empty).
 
-### Q8. How did you compute the theoretical height bounds `[7, 9]` for 35,007 keys at $n = 2$?
-**Answer:**
-- Minimum height (fullest tree, $2n + 1 = 5$ branching): $\lceil \log_5(35,007 + 1) \rceil = \lceil 6.50 \rceil = 7$.
-- Maximum height (sparsest valid tree, $n + 1 = 3$ branching below root): $1 + \lfloor \log_3((35,007 + 1)/2) \rfloor = 1 + \lfloor 8.89 \rfloor = 9$.
-Our measured height of $h = 9$ sits right on the upper bound.
-
-### Q9. Why is your measured fill factor 50.01% instead of the classic ~69%?
-**Answer:**
-Because La Poste's CSV is already sorted in ascending INSEE order (`01001` to `98833`). Every insertion goes to the rightmost leaf. Whenever that leaf splits, the left half keeps $n$ keys out of $2n$ (50% occupancy) and never receives another key. The ~69% average ($\approx \ln 2$) is a theoretical property for random insertion order, which we deliberately distinguished from our measured sorted-input behavior.
-
-### Q10. Why did lookup get slower at $n = 32$ (`4.10 µs`) compared to $n = 4$ (`2.28 µs`)?
-**Answer:**
-We must separate in-memory measurements from disk theory. Raising $n$ from 2 to 32 reduces height from 9 to 3 and page count from 17,500 to 1,093—a huge theoretical disk I/O benefit in a disk-based DBMS. However, our prototype runs in Python RAM and scans each page linearly (`while`). At $n = 32$ (up to 64 keys per page), extra intra-page comparisons outweigh saving tree levels. Using `bisect` is an experimental hypothesis we could benchmark next.
-
-### Q11. What is the difference between your B-tree and a B+-tree?
-**Answer:**
-In our B-tree, records are stored in both internal and leaf pages, so a search can stop early at an internal node. In a B+-tree (used by PostgreSQL), all data records or pointers live in the leaves, internal nodes store only routing keys (giving higher fanout), and leaves are linked sequentially for fast range scans.
-
-### Q12. How would you add key deletion to `btree.py`?
-**Answer:**
-If the key is in an internal node, we first swap it with its in-order predecessor (largest key in left subtree) or successor (smallest key in right subtree) from a leaf, reducing deletion to a leaf deletion. If removing the key causes underflow ($< n$ keys), we first try **redistribution** (borrowing a key from an adjacent sibling with $> n$ keys via the parent separator). If both adjacent siblings have only $n$ keys, we **merge** the deficient page, a sibling, and their parent separator, propagating upward if the parent underflows; if the root becomes empty, its sole child becomes the new root and height decreases by 1.
+### Q10. How do you know `verifier_proprietes()` actually catches bugs?
+In `test_btree_complet.py` (`test_03`), we deliberately inject four structural faults into a valid B-tree—page overflow ($2n + 1$ keys), non-root underflow ($n - 1$ keys), unsorted intra-page keys, and uneven leaf depths—and assert that `verifier_proprietes()` returns `False` and reports every single violation.
 
 ---
 
-## Part II — Modeling, Normalization & PostgreSQL 14
+## Part II — University Recruitment Database (CSE, PostgreSQL 14)
 
-### Q13. Why is `HistoriqueGrade` a separate entity instead of an attribute of `Personne`?
-**Answer:**
-The database must retain 12 years of history. An Associate Professor (`MC`) can be promoted to Full Professor (`PR`) during that window. Storing `Corps` inside `Personne` would overwrite past status and break retrospective queries like Query `a)` and Query `b)`, which check who held rank `MC` at the exact date of application via `fn_corps_a_date`.
+### Q11. Why are `Mandat` and `TourVote` classified in 1NF* instead of BCNF?
+Because in `Mandat`, `(IdCSE, DateDebutMandat)` is a composite candidate key and `DateDebutMandat -> DateFinMandat` (+4 years) depends on a proper subset of that key—a **partial dependency** violating 2NF. Similarly, in `TourVote`, `(IdPoste, RangVise, NumeroTour)` is a composite candidate key and under the single-ranking-meeting rule, `IdPoste -> IdReunion` is a **partial dependency** on a proper subset of that key. Both are intentional denormalizations (simplifying interval queries and direct FK auditing), both reach BCNF if derived dynamically, and both are locked against update anomalies by `chk_mandat_4ans` and `trg_verif_tour_vote`. Meanwhile, `Qualification` and `Reunion` have single-attribute keys, so their derived columns create transitive FDs (**2NF\***), while the other **18 relations strictly satisfy BCNF**.
 
-### Q14. Why did you omit a direct foreign key `id_cse` inside `poste` and `reunion`?
-**Answer:**
-Because each `poste` and `reunion` references a `mandat` (`id_mandat`), and each `mandat` references exactly one `cse` (`id_cse`). Adding `id_cse` directly to `poste` would introduce the transitive dependency `id_poste -> id_mandat -> id_cse`, violating 3NF/BCNF and creating the risk of linking a position to a committee that contradicts its mandate.
+### Q12. What assumptions did you make for ATER applications?
+In `trg_verif_candidature`: (1) `ATER` applicants are exempt from CNU qualification; (2) they must hold either an awarded PhD or an ongoing PhD with `date_soutenance_prevue` within 18 months of `date_depot`; and (3) unlike `MC`/`PR`, we do not restrict an ATER applicant's doctoral CNU section to match the post's section. Other statutory French ATER categories (e.g., civil servants) are outside this simplified rule set.
 
-### Q15. What is the exact definition of BCNF, and why say "superkey" instead of "candidate key"?
-**Answer:**
-A relation is in Boyce-Codd Normal Form (BCNF) if, for every non-trivial functional dependency $X \to Y$, the determinant $X$ is a **superkey** (i.e., contains a candidate key, not necessarily minimal). For example, in `Personne`, `{IdPersonne, Nom} -> Prenom` is non-trivial and valid in BCNF because `{IdPersonne, Nom}` is a superkey, even though it is not minimal.
+### Q13. How does your 12-year retention policy work, and what are its limits?
+Eight `BEFORE DELETE` triggers (`trg_conservation_*`) block deletion on the 8 core recruitment workflow tables (`mandat`, `siege`, `reunion`, `poste`, `candidature`, `rapport`, `tour_vote`, `obtient_voix`) whenever the record's year exceeds `CURRENT_YEAR - 12`. Ancillary tables are indirectly shielded by `ON DELETE RESTRICT` FKs. Its documented limits are calendar-year granularity and the fact that `BEFORE DELETE` does not block `UPDATE` overwrites or superuser `TRUNCATE`.
 
-### Q16. Why are 3 relations (`Mandat`, `Qualification`, `Reunion`) not strictly BCNF, and why is `TourVote` in 3NF?
-**Answer:**
-`Mandat.DateFinMandat` ($+4$ years), `Qualification.DateFin` ($+4$ years), and `Reunion.AnneeSession` are derived temporal attributes determined by another non-key attribute. We kept them intentionally so range queries (`BETWEEN date_debut_mandat AND date_fin_mandat`) stay clean and readable, while locking them strictly with SQL `CHECK` constraints or triggers so update anomalies cannot occur. For `TourVote`, `#IdReunion` is kept as an explicit audit link to the ranking meeting, leaving it in 3NF.
-
-### Q17. How do you model the ternary `Supplee` relationship and guarantee both people sit on the same mandate?
-**Answer:**
-In the E/R model, `Supplee` links `Personne` twice (roles *Titular* and *Substitute*) to `Mandat`. In SQL, `supplee` has primary key `(id_mandat, id_titulaire)`, unique constraint `(id_mandat, id_suppleant)`, and two **composite foreign keys** referencing `siege(id_mandat, id_personne)`. A trigger also verifies that the titular and substitute belong to the same college (`PR_DR` or `MC_CR`).
-
-### Q18. Why use PL/pgSQL triggers when you already have `CHECK` constraints and foreign keys?
-**Answer:**
-In PostgreSQL, a `CHECK` constraint can only inspect columns of the single current row. Cross-table or aggregate rules—such as 12/12 parity across 24 titulars in `siege`, the restricted 12-member `PR` panel in `rapport` and `obtient_voix`, 4-year CNU qualification validity in `candidature`, strict chronology across three meetings, and 12-year delete protection across 8 tables—require querying other rows or tables, which is what PL/pgSQL triggers enforce.
-
-### Q19. How do you distinguish the 24-member ordinary CSE from the 12-member restricted `PR` panel?
-**Answer:**
-We do not duplicate the committee structure. Every mandate always has 24 titulars (12 `PR_DR` and 12 `MC_CR`). When `poste.type_poste = 'PR'`, `trg_verif_rapport` rejects any reviewer not in college `PR_DR`, and `trg_verif_obtient_voix` caps total votes per voting round at 12 instead of 24.
-
-### Q20. How is double negative preselection handled without causing automatic admission?
-**Answer:**
-`trg_maj_elimination_preselection` fires after insert/update on `rapport`. Only when `COUNT(DISTINCT id_rapporteur) = 2` AND `COUNT(*) FILTER (WHERE est_avis_negatif) = 2` does it set `admis_audition = FALSE`. When there are favorable reviews, `admis_audition` stays `NULL` until the committee explicitly records its decision—verified by test `T-DB16`.
-
-### Q21. How do you guarantee that a candidate cannot read another candidate's reports or spoof the president's account?
-**Answer:**
-All privileges on base tables are revoked from `PUBLIC`. The admin-only table `compte_utilisateur` maps each PostgreSQL login (`LOGIN NOSUPERUSER`) to its `id_personne`. Sensitive views (`v_mes_rapports_candidat`, `v_mes_rapports_membre_cse`, `v_mes_votes_president`) are created `WITH (security_barrier = true)` and filter on `session_user`. Because a non-superuser cannot change `session_user` via `SET ROLE` or `SET SESSION AUTHORIZATION`, spoofing fails—verified across 5 separate `psql -U` connections in `T-DB19` through `T-DB21`.
-
-### Q22. Why did you use `INTERSECT` in Queries `b)` and `e)`? Could you write them differently?
-**Answer:**
-`INTERSECT` maps directly to set intersection in relational algebra, making "Nancy AND Paris" or "Grenoble AND Nancy" immediately readable and duplicate-free. We could also write them with `EXISTS` or `GROUP BY ... HAVING COUNT(DISTINCT u.ville) = 2`, which produces the exact same result.
-
-### Q23. Why do your queries use `CURRENT_DATE` instead of hard-coded years?
-**Answer:**
-Using `CURRENT_DATE` (in Queries `d)`, `e)`, and `g)`) ensures the queries remain valid automatically over time: active mandates are resolved dynamically via `CURRENT_DATE BETWEEN date_debut_mandat AND date_fin_mandat`, and the 5-year window in Query `g)` computes `EXTRACT(YEAR FROM CURRENT_DATE)::INT - 4` to the current year (2022–2026 in 2026).
-
----
-
-## Methodology, Scope & Transparency
-
-### Q24. Are the data in Part II real or fictitious?
-**Answer:**
-Part I uses real public data from La Poste (`39,192` rows). Part II uses a **fictitious test dataset** (59 fictitious people, 5 complete 24-titular mandates across Nancy, Grenoble, and Paris from 2018 to 2026) designed specifically to exercise every business rule, SQL query, and confidentiality test without touching real personal data.
-
-### Q25. What was your personal contribution, and what role did AI assistance play?
-**Answer:**
-I carried out this project individually: I led the requirements analysis, validated every modeling and architectural choice, read and mastered the Python code and SQL scripts, and locally ran all unit tests, benchmarks, and PostgreSQL validation suites. An AI assistant was used as a support tool to help organize deliverables, assist with LaTeX drafting, English translation, and proofreading, support test-script refinement, and automate PDF contact-sheet inspection. Every result presented today was locally executed and verified.
+### Q14. How do you prevent a candidate or committee member from spoofing another user's identity?
+All public rights on the 23 base tables are revoked (`REVOKE ALL FROM PUBLIC`). Confidential views use `WITH (security_barrier = true)` and join against the DBA-only table `compte_utilisateur` filtering on `session_user` (never a client-supplied parameter). Because logins are `NOSUPERUSER`, `SET SESSION AUTHORIZATION` and `SET ROLE` fail with `insufficient_privilege`, verified in `T-DB19..T-DB21`.

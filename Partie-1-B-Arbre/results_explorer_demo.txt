@@ -1,0 +1,62 @@
+========================================================================
+  NBA PERFORMANCE ANALYSIS — B-TREE INDEXING ENGINE (L3 MIAGE)
+========================================================================
+  Loaded 136,189 box scores in 1.37s | Index build times (n=2): A=0.254s, B=0.907s, C=3.899s
+
+  === LeBron James (player_id=2544) ===
+  Seasons covered : 2020-2021, 2021-2022, 2022-2023, 2023-2024, 2024-2025
+  Teams           : Los Angeles Lakers
+  Games played    : 333 (W-L: 186-147, 55.9%)
+  Averages        : 26.55 PPG | 7.95 RPG | 7.48 APG | 1.16 SPG | 0.70 BPG | 35.3 MPG
+  Global shooting : FG 51.6% (3342/6477) | 3P 36.1% (756/2093) | FT 75.3% (1400/1858)
+  Career high (20-25): 56 PTS on 2022-03-05 vs Golden State Warriors
+  [Timing] B-tree lookup (Strategy A): 35.33 us | Stats aggregation: 888.54 us
+
+  === Stephen Curry — Season 2020-2021 (Strategy B key: (201939, '2020-2021')) ===
+  Games: 65 | Team(s): Golden State Warriors | Win%: 56.9%
+  Stats: 32.17 PPG | 5.48 RPG | 5.71 APG | 1.23 SPG | 0.12 BPG | +/- +3.88
+  Shooting: FG 48.2% | 3P 42.3% | FT 91.7% | Season high: 62 PTS
+  [Timing] B-tree lookup (Strategy B): 57.08 us | Stats aggregation: 166.71 us
+
+  === Comparison: LeBron James vs Victor Wembanyama (Full Available Window) ===
+  Note: Different active windows (2020-2021..2024-2025 vs 2023-2024..2024-2025).
+  Metric           |         LeBron James |    Victor Wembanyama
+  --------------------------------------------------------------
+  Games Played     |                  333 |                  117
+  PPG              |                26.55 |                22.55
+  RPG              |                 7.95 |                10.78
+  APG              |                 7.48 |                 3.78
+  SPG              |                 1.16 |                 1.20
+  BPG              |                 0.70 |                 3.68
+  Global FG%       |                 51.6 |                 46.9
+  Global 3P%       |                 36.1 |                 33.9
+  Global FT%       |                 75.3 |                 80.9
+  Single-game High |                   56 |                   50
+
+  --- Fair Shared-Period Comparison (2023-2024, 2024-2025) ---
+  LeBron James: 153 GP | 25.13 PPG | 7.60 RPG | 8.16 APG | 0.61 BPG | FG 52.4% | 3P 38.9%
+  Victor Wembanyama: 117 GP | 22.55 PPG | 10.78 RPG | 3.78 APG | 3.68 BPG | FG 46.9% | 3P 33.9%
+
+  === Season-by-Season Evolution: Victor Wembanyama (player_id=1641705) ===
+  Season    |  GP |   PPG |   RPG |   APG |  BPG |   FG% |   3P% |   FT%
+  -------------------------------------------------------------------
+  2023-2024 |  71 | 21.44 | 10.63 |  3.86 | 3.58 |  46.5 |  32.5 |  79.6
+  2024-2025 |  46 | 24.26 | 11.00 |  3.65 | 3.83 |  47.6 |  35.2 |  83.6
+
+  === Top 5 Single-Game Performances by POINTS (2020-2025) ===
+  1. Luka Doncic            | 73 PTS (73 PTS, 10 REB, 7 AST, 0 BLK) | 2024-01-26 Dallas Mavericks vs Atlanta Hawks
+  2. Donovan Mitchell       | 71 PTS (71 PTS, 8 REB, 11 AST, 1 BLK) | 2023-01-02 Cleveland Cavaliers vs Chicago Bulls
+  3. Damian Lillard         | 71 PTS (71 PTS, 6 REB, 6 AST, 0 BLK) | 2023-02-26 Portland Trail Blazers vs Houston Rockets
+  4. Joel Embiid            | 70 PTS (70 PTS, 18 REB, 5 AST, 1 BLK) | 2024-01-22 Philadelphia 76ers vs San Antonio Spurs
+  5. Giannis Antetokounmpo  | 64 PTS (64 PTS, 14 REB, 3 AST, 1 BLK) | 2023-12-13 Milwaukee Bucks vs Indiana Pacers
+
+  === B-Tree Structural Properties (order n = 2, max 2n = 4 keys/page) ===
+  Strategy A [player_id           ] : keys=    990 | h=5 | pages=   366 | occupancy=67.62% | valid=True (errors=0)
+  Strategy B [(player_id, season) ] : keys=  2,823 | h=6 | pages= 1,044 | occupancy=67.60% | valid=True (errors=0)
+  Strategy C [(player_id, game_id)] : keys=136,189 | h=10 | pages=64,828 | occupancy=52.52% | valid=True (errors=0)
+
+  === Equivalent Search Benchmark for Victor Wembanyama (n = 2, 136,189 rows) ===
+  Strategy A (all 117 games)        : B-tree =   1.96 us | Sequential =  14695.9 us | Speedup =  7512.3x
+  Strategy B (2024-2025, 46 games) : B-tree =   2.15 us | Sequential =  13665.3 us | Speedup =  6357.2x
+  Strategy C (game 22400769)      : B-tree =   3.35 us | Sequential =  12953.6 us | Speedup =  3861.9x
+  Result equivalence verified: identical record counts returned by both methods.

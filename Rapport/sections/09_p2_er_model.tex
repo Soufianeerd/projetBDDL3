@@ -2,7 +2,7 @@
 \section{Entity-Relationship Modelling}
 
 \subsection{Overview of the Conceptual Schema (16 Entities, 26 Relationships)}
-The conceptual schema captures the full CSE recruitment domain using classical entity-relationship notation: rectangular entity types with underlined identifiers, oval relationship types (carrying attributes where appropriate), explicit role labels on multi-branch or ternary relationships, and $(\min,\max)$ cardinalities on every branch. The complete diagram comprises \textbf{16 entities} and \textbf{26 relationships}.
+The conceptual schema captures the full CSE recruitment domain using strict entity-relationship notation: rectangular entity types with \textbf{underlined identifiers} and \textbf{zero foreign keys} (foreign keys belong strictly to the relational model and are introduced only in Section~11), oval relationship types (carrying own attributes where required), explicit role labels on multi-branch or ternary relationships, and $(\min,\max)$ cardinalities on every branch. The complete diagram comprises \textbf{16 entities} and \textbf{26 relationships}.
 
 \subsection{Structured Data Dictionary}
 Table~\ref{tab:data-dict} defines all 16 entities, their underlined identifiers, non-key attributes, and domain responsibilities. Table~\ref{tab:er-rels} lists all 26 relationships with their participating entities, cardinalities, own attributes, and modeling role.
@@ -39,39 +39,39 @@ Table~\ref{tab:data-dict} defines all 16 entities, their underlined identifiers,
 
 \begin{center}
 \begin{minipage}{\linewidth}
-  \centering\scriptsize
-  \captionof{table}{Complete inventory of the 26 E/R relationships, cardinalities, own attributes, and relational fate.}
+  \centering\scriptsize\setlength{\tabcolsep}{3.2pt}
+  \captionof{table}{Complete inventory and cardinality justification of all 26 E/R relationships (zero foreign keys in conceptual entities).}
   \label{tab:er-rels}
-  \begin{tabularx}{\linewidth}{@{}rl>{\raggedright\arraybackslash}Xll@{}}
+  \begin{tabularx}{\linewidth}{@{}rl>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{\#} & \textbf{Relationship} & \textbf{Connected entities and $(\min,\max)$ cardinalities} & \textbf{Own attributes} & \textbf{Type} \\
+    \textbf{\#} & \textbf{Relationship (Type)} & \textbf{Entities, $(\min,\max)$ cardinalities \& own attrs.} & \textbf{Business justification of cardinalities} \\
     \midrule
-    1 & \code{DetientGrade} & \code{Personne (1,n)} --- \code{(1,1) HistoriqueGrade} & --- & 1:$n$ \\
-    2 & \code{EstRattacheA} & \code{Personne (0,1)} --- \code{(0,n) Universite} & --- & 1:$n$ \\
-    3 & \code{PossedeDiplome} & \code{Personne (0,n)} --- \code{(1,1) Diplome} & --- & 1:$n$ \\
-    4 & \code{ConcerneDisciplineDip} & \code{Diplome (1,1)} --- \code{(0,n) Discipline} & --- & 1:$n$ \\
-    5 & \code{ObtientQualif} & \code{Personne (0,n)} --- \code{(1,1) Qualification} & --- & 1:$n$ \\
-    6 & \code{QualifieDans} & \code{Qualification (1,1)} --- \code{(0,n) Discipline} & --- & 1:$n$ \\
-    7 & \code{EstAuteur} & \code{Personne (0,n)} --- \code{(1,n) Publication} & \code{OrdreAuteur} & $n$:$m$ \\
-    8 & \code{AssureEnseignement} & \code{Personne (0,n)} --- \code{(1,1) Enseignement} & --- & 1:$n$ \\
-    9 & \codesm{AssumeCharge} & \codesm{Personne (0,n)} --- \codesm{(1,1) ChargeAdministrative} & --- & 1:$n$ \\
-    10 & \code{ReleveDe} & \code{CSE (1,1)} --- \code{(0,n) Universite} & --- & 1:$n$ \\
-    11 & \code{CouvreDiscipline} & \code{CSE (1,1)} --- \code{(0,n) Discipline} & --- & 1:$n$ \\
-    12 & \code{ADureeMandat} & \code{Mandat (1,1)} --- \code{(1,n) CSE} & --- & 1:$n$ \\
-    13 & \code{Siege} & \code{Personne (0,n)} --- \code{(24,n) Mandat} & \code{StatutMembre}, \code{College}, \code{RoleBureau} & $n$:$m$ \\
-    14 & \code{Supplee} & \code{Personne[Titular](0,n)} --- \code{Personne[Sub.](0,n)} --- \code{Mandat(0,n)} & --- & Ternary \\
-    15 & \code{ConcerneMandat} & \code{Poste (1,1)} --- \code{(0,n) Mandat} & --- & 1:$n$ \\
-    16 & \code{Depose} & \code{Personne (0,n)} --- \code{(1,1) Candidature} & --- & 1:$n$ \\
-    17 & \code{PostuleSur} & \code{Candidature (1,1)} --- \code{(0,n) Poste} & --- & 1:$n$ \\
-    18 & \code{OrganiseReunion} & \code{Reunion (1,1)} --- \code{(0,n) Mandat} & --- & 1:$n$ \\
-    19 & \code{TraitePoste} & \code{Reunion (1,n)} --- \code{(1,3) Poste} & --- & $n$:$m$ \\
-    20 & \code{ParticipeReunion} & \code{Personne (0,n)} --- \code{(1,n) Reunion} & \code{EstPresent}, \code{QualiteAudition} & $n$:$m$ \\
-    21 & \code{Evalue} & \code{Rapport (1,1)} --- \code{(2,2) Candidature} & --- & 1:$n$ \\
-    22 & \code{RedigePar} & \code{Rapport (1,1)} --- \code{(0,n) Personne} & --- & 1:$n$ (multi) \\
-    23 & \code{PresentePar} & \code{Rapport (0,1)} --- \code{(0,n) Personne} & --- & 1:$n$ (multi) \\
-    24 & \code{PorteSurPoste} & \code{TourVote (1,1)} --- \code{(0,n) Poste} & --- & 1:$n$ \\
-    25 & \code{SeDerouleLorsDe} & \code{TourVote (1,1)} --- \code{(0,n) Reunion} & --- & 1:$n$ \\
-    26 & \code{ObtientVoix} & \code{Candidature (0,n)} --- \code{(1,n) TourVote} & \code{NbVoix} & $n$:$m$ \\
+    1 & \codesm{DetientGrade} (1:$n$) & \codesm{Personne (1,n)} --- \codesm{(1,1) HistoriqueGrade} & Every person has $\ge 1$ rank period; each period belongs to 1 person. \\
+    2 & \codesm{EstRattacheA} (1:$n$) & \codesm{Personne (0,1)} --- \codesm{(0,n) Universite} & Affiliation optional (0 or 1 home org.); org.\ has 0..$n$ staff. \\
+    3 & \codesm{PossedeDiplome} (1:$n$) & \codesm{Personne (0,n)} --- \codesm{(1,1) Diplome} & Person holds 0..$n$ degrees; each degree record belongs to 1 person. \\
+    4 & \codesm{ConcerneDisciplineDip} (1:$n$) & \codesm{Diplome (1,1)} --- \codesm{(0,n) Discipline} & Each degree covers 1 CNU section; section has 0..$n$ degrees. \\
+    5 & \codesm{ObtientQualif} (1:$n$) & \codesm{Personne (0,n)} --- \codesm{(1,1) Qualification} & Optional (e.g.\ ATER); each 4-yr qualification belongs to 1 person. \\
+    6 & \codesm{QualifieDans} (1:$n$) & \codesm{Qualification (1,1)} --- \codesm{(0,n) Discipline} & Qualification granted for 1 exact CNU section. \\
+    7 & \codesm{EstAuteur} ($n$:$m$) & \codesm{Personne (0,n)} --- \codesm{(1,n) Publication} [\codesm{OrdreAuteur}] & Co-authored papers have $\ge 1$ author; person writes 0..$n$ papers. \\
+    8 & \codesm{AssureEnseignement} (1:$n$) & \codesm{Personne (0,n)} --- \codesm{(1,1) Enseignement} & CV teaching entries optional per person; each entry has 1 owner. \\
+    9 & \codesm{AssumeCharge} (1:$n$) & \codesm{Personne (0,n)} --- \codesm{(1,1) ChargeAdministrative} & Admin duties optional per person; each duty has 1 owner. \\
+    10 & \codesm{ReleveDe} (1:$n$) & \codesm{CSE (1,1)} --- \codesm{(0,n) Universite} & Every CSE belongs to 1 university; university hosts 0..$n$ CSEs. \\
+    11 & \codesm{CouvreDiscipline} (1:$n$) & \codesm{CSE (1,1)} --- \codesm{(0,n) Discipline} & Every CSE covers 1 CNU section; section exists in 0..$n$ universities. \\
+    12 & \codesm{ADureeMandat} (1:$n$) & \codesm{Mandat (1,1)} --- \codesm{(1,n) CSE} & Every mandate belongs to 1 CSE; each CSE has $\ge 1$ 4-yr mandate. \\
+    13 & \codesm{Siege} ($n$:$m$) & \codesm{Personne (0,n)} --- \codesm{(24,n) Mandat} [\codesm{Statut}, \codesm{College}, \codesm{RoleBureau}] & Mandate requires 24 titulars + optional substitutes; person sits on 0..$n$ mandates. \\
+    14 & \codesm{Supplee} (Tern.) & \codesm{Personne[Tit](0,n)}--\codesm{Personne[Sub](0,n)}--\codesm{Mandat(0,n)} & Substitution scoped per mandate (optional per member/mandate). \\
+    15 & \codesm{ConcerneMandat} (1:$n$) & \codesm{Poste (1,1)} --- \codesm{(0,n) Mandat} & Each post opens under 1 mandate; mandate handles 0..$n$ posts. \\
+    16 & \codesm{Depose} (1:$n$) & \codesm{Personne (0,n)} --- \codesm{(1,1) Candidature} & Person submits 0..$n$ applications; each application has 1 applicant. \\
+    17 & \codesm{PostuleSur} (1:$n$) & \codesm{Candidature (1,1)} --- \codesm{(0,n) Poste} & Each application targets 1 post; post receives 0..$n$ applications. \\
+    18 & \codesm{OrganiseReunion} (1:$n$) & \codesm{Reunion (1,1)} --- \codesm{(0,n) Mandat} & Each meeting belongs to 1 mandate; mandate holds 0..$n$ meetings. \\
+    19 & \codesm{TraitePoste} ($n$:$m$) & \codesm{Reunion (1,n)} --- \codesm{(1,3) Poste} & Meeting examines $\ge 1$ post; post passes through 1 to 3 meetings. \\
+    20 & \codesm{ParticipeReunion} ($n$:$m$) & \codesm{Personne (0,n)} --- \codesm{(1,n) Reunion} [\codesm{EstPresent}, \codesm{Qualite}] & Attendance tracked for $\ge 1$ member per meeting; 0..$n$ meetings/person. \\
+    21 & \codesm{Evalue} (1:$n$) & \codesm{Rapport (1,1)} --- \codesm{(2,2) Candidature} & Every evaluated application requires exactly 2 reports; report evaluates 1. \\
+    22 & \codesm{RedigePar} (1:$n$) & \codesm{Rapport (1,1)} --- \codesm{(0,n) Personne} & Every report has 1 mandatory reviewer author; reviewer writes 0..$n$. \\
+    23 & \codesm{PresentePar} (1:$n$) & \codesm{Rapport (0,1)} --- \codesm{(0,n) Personne} & Optional oral presenter (0 or 1) when titular reviewer is absent. \\
+    24 & \codesm{PorteSurPoste} (1:$n$) & \codesm{TourVote (1,1)} --- \codesm{(0,n) Poste} & Each ballot round concerns 1 post; post has 0..$n$ voting rounds. \\
+    25 & \codesm{SeDerouleLorsDe} (1:$n$) & \codesm{TourVote (1,1)} --- \codesm{(0,n) Reunion} & Each round occurs during 1 ranking meeting; meeting holds 0..$n$ rounds. \\
+    26 & \codesm{ObtientVoix} ($n$:$m$) & \codesm{Candidature (0,n)} --- \codesm{(1,n) TourVote} [\codesm{NbVoix}] & Round records votes for $\ge 1$ candidate; candidate receives tallies in 0..$n$ rounds. \\
     \bottomrule
   \end{tabularx}
 \end{minipage}

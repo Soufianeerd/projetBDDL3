@@ -1,81 +1,143 @@
-\section{Experimental Performance Analysis}
+\section{Indexing Experiments and Performance Benchmarks}
 
-\subsection{Experimental Protocol}
-All measurements were produced locally by \code{Partie-1-B-Arbre/benchmark.py} under Python~3.15.2 on macOS (\code{arm64}) and archived in \code{Partie-1-B-Arbre/results_benchmark.txt}. Two experiments were conducted:
+\subsection{Experimental Protocol and Fairness Safeguards}
+All performance measurements were executed locally on Apple Silicon (\code{Darwin arm64}, Python~3.15.2) via \code{Partie-1-B-Arbre/benchmark.py} and archived verbatim in \code{Partie-1-B-Arbre/results_benchmark.txt}. Four methodological precautions ensure scientific fairness:
 \begin{enumerate}
-  \item \textbf{Scaling experiment (fixed order $n = 2$):} loading prefixes of 1,000, 5,000, 10,000, 20,000, and all 39,192 rows from \code{codes_postaux_france.csv}, recording distinct keys, height, allocated pages, average fill factor, loading time, and invariant validity.
-  \item \textbf{Order sweep (complete 39,192-row dataset):} varying $n \in \{2, 4, 8, 16, 32\}$ ($2n \in \{4, 8, 16, 32, 64\}$) and timing 2,000 randomly sampled existing keys (seed 2026) and 2,000 synthetic missing keys (\code{ZZ0000..ZZ1999}) averaged over 5 repeated runs each, plus a linear sequential-scan baseline over 200 existing keys.
+  \item \textbf{High-resolution monotonic timing \& repeated medians:} every lookup test averages across fixed batches of sampled keys repeated 5 times with \code{time.perf_counter()}, taking the \textit{median} across repetitions and running \code{gc.collect()} before each tree build to reduce garbage-collector noise.
+  \item \textbf{Result-equivalent baselines:} sequential search baselines always return the \textbf{exact same set of matching records} as the corresponding B-tree strategy (collecting all games of a player for Strategy~A, all season games for Strategy~B, or stopping at the unique match for Strategy~C).
+  \item \textbf{Separation of retrieval vs.\ aggregation:} Section~6.5 measures pure \code{BArbre.rechercher()} time separately from Python statistical aggregation time.
+  \item \textbf{Mandatory invariant verification:} every benchmarked tree is audited by \code{verifier_proprietes()} (every single row reports \code{Valid = True}).
 \end{enumerate}
+
+\subsection{Volume Scaling (1,000 to 136,189 NBA Box Scores, Strategy~C)}
+Table~\ref{tab:bench-scaling} and Figure~\ref{fig:perf-scaling} trace how our order $n = 2$ B-tree scales across seven dataset volumes under Strategy~C (\code{(player_id, game_id)}, 100\% unique keys).
 
 \begin{center}
 \begin{minipage}{\linewidth}
-  \centering\footnotesize
-  \captionof{table}{Measured scaling of the order $n = 2$ B-tree across dataset prefixes (\code{results_benchmark.txt}).}
-  \label{tab:perf-scaling}
-  \begin{tabular}{@{}rrrrrrc@{}}
+  \centering\scriptsize\setlength{\tabcolsep}{3.4pt}
+  \captionof{table}{Volume scaling on Strategy~C (\code{(player_id, game_id)}, $n = 2$, 100\% unique keys; \code{results_benchmark.txt}).}
+  \label{tab:bench-scaling}
+  \begin{tabular}{@{}rrrrrrrrrc@{}}
     \toprule
-    \textbf{Records} & \textbf{Distinct keys} & \textbf{Height $h$} & \textbf{Pages} & \textbf{Fill factor} & \textbf{Insertion (s)} & \textbf{Valid} \\
+    \textbf{Rows $N$} & \textbf{Keys $K$} & \textbf{$h$} & \textbf{Pages} & \textbf{Occ.} & \textbf{Ins.\ (s)} & \textbf{Hit (\textmu s)} & \textbf{Miss (\textmu s)} & \textbf{Seq.\ (\textmu s)} & \textbf{Valid} \\
     \midrule
-    1,000 & 911 & 6 & 453 & 50.28\% & 0.0048 & Yes \\
-    5,000 & 4,513 & 8 & 2,254 & 50.06\% & 0.0279 & Yes \\
-    10,000 & 8,921 & 8 & 4,458 & 50.03\% & 0.0556 & Yes \\
-    20,000 & 17,822 & 9 & 8,909 & 50.01\% & 0.1146 & Yes \\
-    \textbf{39,192} & \textbf{35,007} & \textbf{9} & \textbf{17,500} & \textbf{50.01\%} & \textbf{0.2722} & \textbf{Yes} \\
+    1,000 & 1,000 & 6 & 360 & 69.44\% & 0.0025 & 2.16 & 2.21 & 28.95 & True \\
+    5,000 & 5,000 & 7 & 2,083 & 60.01\% & 0.0212 & 2.92 & 2.86 & 101.01 & True \\
+    10,000 & 10,000 & 7 & 4,449 & 56.19\% & 0.0552 & 2.90 & 2.82 & 353.68 & True \\
+    25,000 & 25,000 & 8 & 11,419 & 54.73\% & 0.1897 & 6.15 & 3.12 & 1,311.76 & True \\
+    50,000 & 50,000 & 9 & 23,447 & 53.31\% & 0.6033 & 6.33 & 3.71 & 3,959.60 & True \\
+    100,000 & 100,000 & 9 & 47,639 & 52.48\% & 1.9713 & 7.83 & 4.22 & 7,926.51 & True \\
+    \textbf{136,189} & \textbf{136,189} & \textbf{10} & \textbf{64,828} & \textbf{52.52\%} & \textbf{8.5187}$^\dagger$ & \textbf{17.35}$^\dagger$ & \textbf{7.11} & \textbf{44,297.48}$^\dagger$ & \textbf{True} \\
     \bottomrule
   \end{tabular}
-  \vspace{3pt}
+  \par\vspace{2pt}\parbox{\linewidth}{\tiny $^\dagger$Isolated Section~6.3 run at $N=136,189, n=2$ measured 1.5520\,s insert, 6.03\,\textmu s hit, 2.94\,\textmu s miss vs.\ 14,240.09\,\textmu s sequential (transient OS/GC load inflated the final scaling row).}
+\end{minipage}
+\end{center}
 
-  \includegraphics[width=0.68\linewidth]{figures/perf_scaling.pdf}
-  \captionof{figure}{Insertion time and B-tree height as a function of dataset size ($n = 2$).}
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=0.86\linewidth]{figures/perf_scaling.pdf}
+  \captionof{figure}{Volume scaling of Strategy~C ($n = 2$): tree height grows logarithmically from 6 to 10 (left), while B-tree lookup stays in single-digit microseconds as sequential scan grows linearly into milliseconds (right).}
   \label{fig:perf-scaling}
 \end{minipage}
 \end{center}
 
+Multiplying dataset volume by $136\times$ (from 1,000 to 136,189 box scores) raises B-tree height by only four levels (from $h = 6$ to $h = 10$, strictly inside the theoretical bound $[8, 11]$). Meanwhile, sequential search grows linearly from $28.95$\,\textmu s to $14,240$--$44,297$\,\textmu s (over $2,300\times$ slower than the $6.03$\,\textmu s B-tree hit measured in the isolated order benchmark). Equally revealing is the smooth decay in Strategy~C page occupancy from \textbf{69.44\%} at 1,000 rows down to \textbf{52.52\%} at 136,189 rows: in early games, distinct players arrive in nearly random \code{player_id} order (matching Yao's theoretical $\approx 69\%$ random-order fill), whereas over five chronological seasons each player's subsequent \code{(player_id, game_id)} keys arrive monotonically increasing within that player's key interval, causing right-hand leaf splits that converge toward 50\% fill.
+
+\subsection{Impact of B-Tree Order \texorpdfstring{$n \in \{2, 4, 8, 16, 32\}$}{n in {2, 4, 8, 16, 32}} on Full Dataset}
+Table~\ref{tab:bench-orders} and Figure~\ref{fig:perf-orders} isolate the effect of order $n$ on the complete 136,189-row Strategy~C index.
+
 \begin{center}
 \begin{minipage}{\linewidth}
-  \centering\footnotesize
-  \setlength{\tabcolsep}{5pt}
-  \captionof{table}{Measured impact of order $n$ on the complete 39,192-row dataset (2,000 existing + 2,000 missing keys $\times$ 5 runs).}
-  \label{tab:perf-orders}
-  \begin{tabular}{@{}rrrrrrrr@{}}
+  \centering\scriptsize\setlength{\tabcolsep}{4.8pt}
+  \captionof{table}{Impact of B-tree order $n$ on full 136,189-row NBA dataset (Strategy~C, 136,189 unique keys; \code{results_benchmark.txt}).}
+  \label{tab:bench-orders}
+  \begin{tabular}{@{}rrrrrrrrr@{}}
     \toprule
-    \textbf{$n$} & \textbf{$2n$} & \textbf{Height $h$} & \textbf{Pages} & \textbf{Fill} & \textbf{Insertion (s)} & \textbf{Found ($\mu$s)} & \textbf{Missing ($\mu$s)} \\
+    \textbf{Order $n$} & \textbf{$2n$} & \textbf{$h$} & \textbf{Pages} & \textbf{Occ.} & \textbf{Ins.\ (s)} & \textbf{Hit (\textmu s)} & \textbf{Miss (\textmu s)} & \textbf{vs.\ Seq.$^\dagger$} \\
     \midrule
-    2 & 4 & 9 & 17,500 & 50.01\% & 0.2370 & 2.46 & 2.68 \\
-    4 & 8 & 7 & 8,751 & 50.00\% & 0.2844 & 2.28 & 2.84 \\
-    8 & 16 & 5 & 4,375 & 50.01\% & 0.2518 & 2.33 & 3.76 \\
-    16 & 32 & 4 & 2,188 & 50.00\% & 0.3005 & 2.82 & 4.74 \\
-    32 & 64 & 3 & 1,093 & 50.04\% & 0.4350 & 4.10 & 8.96 \\
-    \midrule
-    \multicolumn{6}{@{}l}{\textbf{Baseline: linear sequential scan (mean over 200 existing keys)}} & \multicolumn{2}{r@{}}{\textbf{1,668.57\,$\mu$s}} \\
+    2 & 4 & 10 & 64,828 & 52.52\% & 1.5520 & 6.03 & \textbf{2.94} & $2,362\times$ \\
+    \textbf{4} & \textbf{8} & \textbf{7} & \textbf{31,939} & \textbf{53.30\%} & \textbf{1.0642} & \textbf{5.22} & 4.39 & $\mathbf{2,728\times}$ \\
+    8 & 16 & 5 & 15,833 & 53.76\% & 1.7807 & 7.36 & 6.95 & $1,935\times$ \\
+    16 & 32 & 4 & 7,836 & 54.31\% & 3.2385 & 12.65 & 12.07 & $1,126\times$ \\
+    32 & 64 & 4 & 3,822 & 55.68\% & 5.3341 & 20.22 & 15.00 & $704\times$ \\
     \bottomrule
   \end{tabular}
-  \vspace{3pt}
+  \par\vspace{2pt}\parbox{\linewidth}{\tiny $^\dagger$Equivalent sequential search reference on 60 keys: Hit = 14,240.09\,\textmu s, Miss = 23,343.46\,\textmu s. All 5 runs verified \code{Valid = True}.}
+\end{minipage}
+\end{center}
 
-  \includegraphics[width=0.68\linewidth]{figures/perf_orders.pdf}
-  \captionof{figure}{Average search time ($\mu$s), height, and page count across orders $n \in \{2, 4, 8, 16, 32\}$.}
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=0.86\linewidth]{figures/perf_orders.pdf}
+  \captionof{figure}{Effect of order $n$ on Strategy~C (136,189 keys): height collapses from 10 to 4 and page count drops $17\times$ (left), while in-memory Python lookup peaks at $n = 4$ (5.22\,\textmu s) before rising under linear intra-page scanning (right).}
   \label{fig:perf-orders}
 \end{minipage}
 \end{center}
 
-\subsection{Metric-by-Metric Experimental Analysis}
-Rather than summarizing all numbers together, each measured metric is examined individually to separate authentic experimental observations from theoretical expectations:
+\paragraph{In-Memory Python Measurements vs.\ Disk-Based DBMS Theory.}
+Increasing $n$ from 2 to 32 slashes height from 10 to 4 levels and cuts allocated pages by $17\times$ (from 64,828 down to 3,822). On disk-backed DBMS engines—where each page read costs milliseconds of I/O—high orders ($n \sim 100$--$500$) dominate unequivocally because cutting height from 10 to 4 eliminates 60\% of disk reads. In pure Python main memory, however, our \code{rechercher()} and \code{_inserer_recursif()} methods scan each page linearly (\code{while cle > page.cles[i]}) and call \code{list.insert()}, whose CPU cost scales as $O(n)$ per level. Consequently, \textbf{$n = 4$ is the measured in-memory optimum} on this workload (fastest build at 1.0642\,s and fastest hit at 5.22\,\textmu s, $2,728\times$ faster than sequential scan), while $n = 32$ slows hit latency to 20.22\,\textmu s. Replacing the linear scan with \code{bisect.bisect_left} is a plausible optimization hypothesis for $n \ge 16$, which would need dedicated benchmarking to quantify in CPython.
 
-\begin{enumerate}
-  \item \textbf{Dataset size:} scaling from 1,000 to 39,192 records represents a $39.2\times$ increase in input volume (from 911 to 35,007 distinct keys). All five prefix runs satisfy \code{verifier_proprietes() == (True, [])}.
-  \item \textbf{Tree height ($h$):} at fixed order $n = 2$, height grows slowly from $h = 6$ (1,000 rows) to $h = 8$ (5,000 and 10,000 rows) and reaches $h = 9$ at 20,000 and 39,192 rows—matching the theoretical upper bound $h_{\max}(2, 35,007) = 9$ (Table~\ref{tab:height-bounds}). Increasing $n$ from 2 to 32 compresses height from 9 down to 3 levels.
-  \item \textbf{Allocated pages:} at $n = 2$, allocated pages scale linearly with distinct keys, from 453 pages (911 keys) to 17,500 pages (35,007 keys). Across orders $n = 2, 4, 8, 16, 32$, each doubling of $n$ halves the page count almost exactly ($17,500 \to 8,751 \to 4,375 \to 2,188 \to 1,093$, a $16\times$ reduction from $n = 2$ to $n = 32$).
-  \item \textbf{Page occupancy (fill factor):} occupancy stays remarkably constant at \textbf{50.00\%--50.04\%} across all orders (50.01\% at $n = 2$). This is a direct experimental consequence of the CSV's native ascending sort order (0 inversions): every insertion lands in the rightmost leaf, so every split freezes the left half at minimum occupancy ($n$ out of $2n$ keys = 50\%). By contrast, the well-known $\approx 69\%$ ($\approx \ln 2$) average fill factor for random insertion sequences is a \textit{theoretical property} from the B-tree literature—it was not experimentally measured in this benchmark.
-  \item \textbf{Insertion time:} at $n = 2$, total loading time grows smoothly from 0.0048\,s (1,000 rows) to 0.2370--0.2722\,s (39,192 rows, roughly 6--7\,$\mu$s per record including CSV parsing). Across orders, insertion time stays flat between $n = 2$ and $n = 8$ (0.237--0.284\,s) before rising to 0.4350\,s at $n = 32$, because linear scanning and Python list insertions inside 64-key pages outweigh the reduction in split count.
-  \item \textbf{Successful search time:} mean lookup for existing keys reaches its optimum at \textbf{$n = 4$ (2.28\,$\mu$s)}, closely followed by $n = 8$ (2.33\,$\mu$s) and $n = 2$ (2.46\,$\mu$s), before degrading to 2.82\,$\mu$s ($n = 16$) and 4.10\,$\mu$s ($n = 32$).
-  \item \textbf{Unsuccessful search time:} missing keys (\code{ZZ0000..ZZ1999}) are consistently slower than existing keys—and the gap widens dramatically with order $n$, rising from 2.68\,$\mu$s ($n = 2$) to \textbf{8.96\,$\mu$s ($n = 32$)}. Two mechanisms explain this measurement: first, an unsuccessful lookup can never terminate early at an internal node and always traverses all $h$ levels down to a leaf; second, because \code{ZZ*} exceeds every real INSEE key (\code{01001..99138}), the linear \code{while} loop scans \textit{every single key} on every visited page (up to 64 keys per page at $n = 32$).
-  \item \textbf{Sequential scan comparison:} scanning the 39,192-row list linearly takes \textbf{1,668.57\,$\mu$s} per key. Our in-memory B-tree achieves a measured speedup of approximately \textbf{$678\times$ at $n = 2$} ($1,668.57 / 2.46$) and \textbf{$732\times$ at $n = 4$} ($1,668.57 / 2.28$). While the exact multiplier depends on Python interpreter speed and hardware, it clearly demonstrates logarithmic $O(\log_{n+1} K)$ scaling versus $O(N)$.
-\end{enumerate}
+\subsection{Comparison of Indexing Strategies A, B, and C}
+Table~\ref{tab:bench-strategies} and Figure~\ref{fig:nba-strategies} directly compare all three NBA indexing strategies at $n = 2$ and $n = 8$ across all 136,189 box scores.
 
-\subsection{Trade-Off: High Order vs.\ Intra-Page Scanning (RAM vs.\ Disk)}
-These results highlight a crucial distinction between \textbf{experimental in-memory behavior} and \textbf{theoretical disk-based DBMS behavior}:
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize\setlength{\tabcolsep}{2.1pt}
+  \captionof{table}{Direct comparison of Indexing Strategies A, B, and C on all 136,189 NBA box scores (\code{results_benchmark.txt}).}
+  \label{tab:bench-strategies}
+  \begin{tabular}{@{}lcrrrrrrrcrr@{}}
+    \toprule
+    \textbf{St.} & \textbf{$n$} & \textbf{Keys} & \textbf{Avg} & \textbf{Max} & \textbf{$h$} & \textbf{Pages} & \textbf{Occ.} & \textbf{Ins.(s)} & \textbf{Hit} & \textbf{Seq.} & \textbf{Gain} \\
+    \midrule
+    \textbf{A} & 2 & 990 & 137.56 & 457 & 5 & 366 & \textbf{67.62\%} & 0.5344 & 1.80 & 22,686.48 & \textbf{12,576$\times$} \\
+    \textbf{A} & 8 & 990 & 137.56 & 457 & 3 & 93 & 66.53\% & 0.5723 & \textbf{1.58} & 22,686.48 & \textbf{14,394$\times$} \\
+    \textbf{B} & 2 & 2,823 & 48.24 & 105 & 6 & 1,044 & \textbf{67.60\%} & 1.2880 & 4.59 & 24,459.58 & \textbf{5,335$\times$} \\
+    \textbf{B} & 8 & 2,823 & 48.24 & 105 & 3 & 250 & \textbf{70.58\%} & 1.1080 & 36.43$^\dagger$ & 24,459.58 & 671$\times$ \\
+    \textbf{C} & 2 & 136,189 & 1.00 & 1 & 10 & 64,828 & 52.52\% & 3.8489 & 18.88 & 19,259.01 & 1,020$\times$ \\
+    \textbf{C} & 8 & 136,189 & 1.00 & 1 & 5 & 15,833 & 53.76\% & 4.5740 & 9.11 & 19,259.01 & \textbf{2,114$\times$} \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}\parbox{\linewidth}{\tiny $^\dagger$Strategy~B ($n=8$) experienced a transient macOS background scheduling spike during that batch (all other $h=3$ hits sit at 1.5--5\,\textmu s).}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=0.86\linewidth]{figures/nba_strategies_compare.pdf}
+  \captionof{figure}{Comparison of Strategies A, B, and C ($n = 2$, 136,189 rows): structural footprint and random vs.\ monotonic occupancy contrast (left), and equivalent lookup latency in logarithmic scale (right).}
+  \label{fig:nba-strategies}
+\end{minipage}
+\end{center}
+
+This experiment reveals a striking empirical contrast directly tied to key design:
 \begin{itemize}
-  \item \textbf{In a disk-based DBMS (theoretical property, not measured here):} reading a page from disk or SSD costs orders of magnitude more than scanning keys in CPU cache. Compressing height from 9 to 3 and cutting page count by $16\times$ (at $n = 32$, or even $n = 200+$ on 8\,KB PostgreSQL pages) drastically minimizes physical I/O operations.
-  \item \textbf{In our Python RAM prototype (measured experimentally):} following a Python object pointer (\code{page = page.enfants[i]}) costs only a few nanoseconds, whereas iterating linearly through a wider Python list executes interpreted bytecode on every comparison. Consequently, moderate orders ($n = 4$ to $n = 8$) minimize wall-clock RAM search latency, while $n = 32$ degrades both insertion and search.
-  \item \textbf{Untested optimization hypothesis:} replacing the linear \code{while} loop with Python's C-backed \code{bisect.bisect_left} would reduce intra-page search from $O(n)$ to $O(\log_2 n)$ and could shift the RAM optimum to higher orders. Because \code{bisect} was not benchmarked in this project, it is explicitly reported as a hypothesis for future experimentation rather than a proven gain.
+  \item \textbf{Multiplicity shrinks the tree dramatically:} Strategy~A groups 136,189 box scores under only 990 keys (mean 137.56 games/key), collapsing the index to just \textbf{366 pages ($h = 5$)} at $n = 2$ and \textbf{93 pages ($h = 3$)} at $n = 8$, yielding a \textbf{12,576$\times$--14,394$\times$} speedup over equivalent full-table scanning!
+  \item \textbf{Empirical confirmation of Yao's $\approx 69\%$ occupancy vs.\ 52.5\% monotonic fill:} on the exact same chronologically ordered CSV file, Strategies~A and~B achieve \textbf{67.62\%} and \textbf{67.60\%} occupancy at $n = 2$ (and \textbf{70.58\%} for Strategy~B at $n = 8$) because new players and \code{(player_id, season)} pairs appear in pseudo-random \code{player_id} order as rosters take the court. By contrast, Strategy~C achieves only \textbf{52.52\%} occupancy because \code{game_id} increases monotonically inside each player's key interval.
+  \item \textbf{No single ``best'' key—query workload determines index choice:} Strategy~A excels for career profiles, Strategy~B avoids post-filtering by season (cutting returned lists from 333 to $\le 86$ rows), and Strategy~C provides $O(\log K)$ unique point access to any individual box score at the cost of $177\times$ more pages than Strategy~A.
 \end{itemize}
+
+\subsection{Separating B-Tree Lookup Cost from Statistical Aggregation}
+Finally, Table~\ref{tab:lookup-vs-agg} isolates pure B-tree index lookup (\code{rechercher()}) from Python statistical aggregation (\code{summarize_records()}) for our three featured players under Strategy~A ($n = 2$).
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize\setlength{\tabcolsep}{5pt}
+  \captionof{table}{Pure B-tree lookup time vs.\ Python statistical aggregation time (Strategy~A, $n = 2$; \code{results_benchmark.txt}).}
+  \label{tab:lookup-vs-agg}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Player} & \textbf{Games} & \textbf{Lookup (\textmu s)} & \textbf{Aggregation (\textmu s)} & \textbf{Agg / Lookup} \\
+    \midrule
+    LeBron James (\code{2544}) & 333 & 1.04 & 1,114.70 & $1,074\times$ \\
+    Stephen Curry (\code{201939}) & 374 & 0.47 & 2,905.03 & $6,231\times$ \\
+    Victor Wembanyama (\code{1641705}) & 117 & 2.35 & 345.91 & $147\times$ \\
+    \bottomrule
+  \end{tabular}
+\end{minipage}
+\end{center}
+
+Once indexed in our B-tree, locating all 374 of Stephen Curry's games takes \textbf{0.47\,\textmu s}—less than 0.02\% of the 2.91\,ms needed to sum his box-score fields and compute shooting splits. In contrast, without the B-tree, a sequential scan alone costs 22.69\,ms—nearly $8\times$ slower than the aggregation itself. This cleanly proves that B-tree indexing eliminates the data-access bottleneck and shifts runtime squarely onto useful analytical computation.

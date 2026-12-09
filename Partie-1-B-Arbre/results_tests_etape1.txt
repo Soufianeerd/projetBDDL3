@@ -2,12 +2,12 @@ test_01_arbre_vide (__main__.TestBArbreEtape1.test_01_arbre_vide) ... ok
 test_02_premiere_insertion_et_recherche (__main__.TestBArbreEtape1.test_02_premiere_insertion_et_recherche) ... ok
 test_03_insertion_page_non_pleine_ordre_maintenu (__main__.TestBArbreEtape1.test_03_insertion_page_non_pleine_ordre_maintenu) ... ok
 test_04_division_racine_premier_debordement (__main__.TestBArbreEtape1.test_04_division_racine_premier_debordement) ... ok
-test_05_exemple_exact_du_cours_slides_18_a_24 (__main__.TestBArbreEtape1.test_05_exemple_exact_du_cours_slides_18_a_24)
-Reproduit pas à pas l'arbre de la slide 18 puis ajoute O, S, W. ... ok
-test_06_cles_dupliquees (__main__.TestBArbreEtape1.test_06_cles_dupliquees)
-Hypothèse D-03 : une clé déjà présente cumule ses enregistrements. ... ok
+test_05_sequence_insertions_o_s_w (__main__.TestBArbreEtape1.test_05_sequence_insertions_o_s_w)
+Reproduces step-by-step insertions of O, S, and W at order n = 2. ... ok
+test_06_cles_dupliquees_nba (__main__.TestBArbreEtape1.test_06_cles_dupliquees_nba)
+Inserting multiple games for the same NBA player_id appends without key duplication. ... ok
 
 ----------------------------------------------------------------------
-Ran 6 tests in 0.001s
+Ran 6 tests in 0.000s
 
 OK

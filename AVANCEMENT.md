@@ -135,3 +135,28 @@
   - Suppression des 9 anciens fichiers de sections obsolètes (`01_intro.tex`..`09_conclusion_biblio.tex`), réexécution des 10/10 tests Python (`OK`).
 
 **État global final : RAPPORT UNIVERSITAIRE APPROFONDI LIVRÉ (Rapport EN 44 p. | Slides EN 14 p. | Démos EN Python 10/10 + PostgreSQL 21/21 | Kit oral EN 18 min | 11 fiches révision FR).**
+
+
+---
+
+## Séance finale NBA — Migration complète Partie I vers la NBA, approfondissement E/A → relationnel et clôture (2026-12-09)
+
+- **Sauvegarde Git préservée :** tag et branche locale `backup-codes-postaux-9375fb7` pointant sur l'état précédent (`9375fb7`).
+- **Collecte, audit et nettoyage NBA authentiques (`Partie-1-B-Arbre/prepare_nba_data.py` → `results_dataset_stats.txt`) :**
+  - Source : Kaggle *Historical NBA Data and Player Box Scores* (Eoin A. Moore, v571, licence `CC0: Public Domain`).
+  - Tranche chronologique ciblée de 55 Mio (`250 398` lignes brutes) filtrée sur 5 saisons complètes (`2020-2021` à `2024-2025`), excluant `11 980` matchs amicaux/All-Star et `33 341` lignes DNP (`minutes <= 0`), avec **0 doublon technique** sur `(player_id, game_id)`, **0 anomalie de tir** et normalisation `"LA Clippers"` $\to$ `"Los Angeles Clippers"` (**30 franchises**).
+  - Fichier nettoyé : `Partie-1-B-Arbre/data/nba_player_box_scores_2020_2025.csv` (**136 189 matchs joués**, 6 454 rencontres, 990 joueurs, 24 colonnes typées, 18,12 Mio, SHA-256 archivé dans `data/README_DATA.md`).
+- **Moteur B-arbre préservé (`btree.py`), chargeur multi-stratégies (`loader.py`), analyses sportives (`nba_analytics.py`) et CLI anglais (`nba_explorer.py`) :**
+  - Comparaison des 3 stratégies d'indexation : **A (`player_id`, 990 clés, $h=5$, 366 pages, 67,62 %)**, **B (`(player_id, season)`, 2 823 clés, $h=6$, 1 044 pages, 67,60 %)** et **C (`(player_id, game_id)`, 136 189 clés uniques, $h=10$, 64 828 pages, 52,52 %)**.
+  - Analyses sportives authentiques (`results_nba_analytics.txt`) sur LeBron James, Stephen Curry et Victor Wembanyama (dont comparaison équitable sur fenêtre commune `2023-2025` via Stratégie B, pourcentages globaux calculés depuis les totaux, record 73 PTS de Luka Doncic et 3 des 4 meilleurs matchs aux contres pour Wembanyama).
+  - Interface terminal anglaise 8 options (`nba_explorer.py` + mode `--demo`), démo `demo.py` (`O, S, W` + NBA), **10 / 10 tests Python réussis** (dont injection de fautes dans `verifier_proprietes()`), benchmarks complets (`results_benchmark.txt` : jusqu'à **14 394×** en Stratégie A, optimum RAM à $n=4$ en Stratégie C à **5,22 µs** / **2 728×**, séparation recherche pure `0,47 µs` vs agrégation `2 905 µs` pour Curry) et 4 graphiques vectoriels PDF générés (`perf_scaling.pdf`, `perf_orders.pdf`, `nba_strategies_compare.pdf`, `nba_stars_evolution.pdf`).
+- **Approfondissement Partie II (E/A → relationnel, normalisation, conservation 12 ans, hypothèses ATER) :**
+  - Vérification stricte de l'absence de clés étrangères dans les 16 entités du modèle E/A, justification des 26 cardinalités, ajout d'un **schéma vectoriel visuel de passage E/A → relationnel** (`fig:er-to-rel`) illustrant 1:N (`Personne`–`Candidature`), N:N (`Personne`–`Publication` $\to$ `EstAuteur`) et ternaire (`Supplee`), ainsi que la justification des clés composées et `UNIQUE`.
+  - Correction mathématique rigoureuse de la normalisation : **18 relations en BCNF**, **2 en 2FN\*** (`Qualification`, `Reunion`), **2 en 1FN\*** (`Mandat` et `TourVote`, DF partielles sur clés candidates composites verrouillées en SQL) ; clarification des hypothèses ATER, des limites de conservation 12 ans et de la fusion théorique B-arbre $(n-1) + n + 1 = 2n$.
+  - Réexécution complète sous PostgreSQL 14.17 (`run_all_pg14.sh`) : **21 / 21 tests réussis**, 7 requêtes SQL, 23 tables physiques.
+- **Livrables finaux compilés et vérifiés visuellement :**
+  - Rapport anglais : `Rapport/main.pdf` (**49 pages**, $\le 50$, 0 erreur / 0 warning / 0 overfull, 0 référence résiduelle aux codes postaux en Partie I, vérifié sur planches-contact dans `Rapport/.verification/`).
+  - Diaporama anglais : `Soutenance/presentation.pdf` (**14 diapositives 16:9**, 18 min démos comprises, intégrant l'exemple visuel E/A → relationnel sur la diapositive 11, vérifié dans `Soutenance/.verification/`).
+  - Kit oral anglais actualisé (`Soutenance/English/*.md` + `SCRIPT_ORAL_COMPLET.md`) et 11 fiches de révision écrites françaises (`Soutenance/Revision/*.md`) actualisées sur les exemples NBA et la normalisation.
+
+**État global final : MIGRATION NBA ET VALIDATION ACADÉMIQUE COMPLÈTES (Python 10/10 | PostgreSQL 21/21 | Rapport EN 49 p. | Slides EN 14 p. | Oral EN 18 min | Fiches écrites FR).**

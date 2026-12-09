@@ -5,7 +5,7 @@ This section documents all ten methods implemented across \code{Partie-1-B-Arbre
 \subsection{Search Algorithm: \texttt{rechercher}}
 \begin{itemize}
   \item \textbf{Purpose:} locate a key in the B-tree and return all associated records without modifying the tree.
-  \item \textbf{Inputs:} \code{cle: Any} (comparable search key, e.g., \code{'54395'}).
+  \item \textbf{Inputs:} \code{cle: Any} (comparable search key, e.g., \code{2544}, \code{(1641705, '2024-2025')}, or \code{(1641705, '22400769')}).
   \item \textbf{Returned value:} \code{list[Any]} containing all records stored under \code{cle}, or \code{None} if absent.
   \item \textbf{Algorithm:} starting at \code{self.racine}, scan \code{page.cles} left to right to find the first index \code{i} where \code{cle <= page.cles[i]}. If \code{page.cles[i] == cle}, return \code{page.valeurs[i]}. Otherwise, return \code{None} on a leaf or descend into \code{page.enfants[i]} iteratively.
 \end{itemize}
@@ -292,7 +292,7 @@ def parcours_ordonne(self) -> list[tuple[Any, list[Any]]]:
 \subsubsection*{Height Measurement: \texttt{hauteur}}
 \begin{itemize}
   \item \textbf{Purpose:} compute tree height $h$ (number of page levels from root to leaf).
-  \item \textbf{Inputs / Return:} no parameters; returns \code{int} (\code{0} if empty, \code{1} if non-empty leaf root, \code{9} on the full dataset at $n = 2$).
+  \item \textbf{Inputs / Return:} no parameters; returns \code{int} (\code{0} if empty, \code{1} if non-empty leaf root, \code{5} for Strategy~A, \code{6} for Strategy~B, and \code{10} for Strategy~C on the full NBA dataset at $n = 2$).
   \item \textbf{Algorithm, Edge Cases \& Complexity:} returns \code{0} when \code{len(self.racine.cles) == 0}; otherwise follows \code{page.enfants[0]} iteratively until \code{page.est_feuille} is \code{True}. Valid because all leaves share the exact same depth. Complexity: $O(h) = O(\log_{n+1} K)$ time, $O(1)$ space.
 \end{itemize}
 \begin{center}
@@ -329,8 +329,8 @@ def afficher(self) -> str:
 
 \subsubsection*{Page Counter (\texttt{compter\_pages}) and Level-Order Display (\texttt{afficher})}
 \begin{itemize}
-  \item \textbf{\code{compter_pages()}:} recursively sums \code{1 + sum(_compter(e) for e in page.enfants)} across all allocated pages. Returns \code{1} on an empty tree (the initial root page), \code{9} on State~3 of the \code{O/S/W} trace, and \code{17,500} on the full CSV at $n = 2$. Complexity: $O(P)$ where $P$ is the number of pages.
-  \item \textbf{\code{afficher()}:} performs a breadth-first traversal (BFS) collecting all pages at depth $d$ before advancing to depth $d + 1$, formatting each level as \code{Level d : [...] | [...]}. Complexity: $O(P)$ time and $O(P)$ space (suitable for small inspection trees, not meant to print 17,500 pages at once).
+  \item \textbf{\code{compter_pages()}:} recursively sums \code{1 + sum(_compter(e) for e in page.enfants)} across all allocated pages. Returns \code{1} on an empty tree (the initial root page), \code{9} on State~3 of the \code{O/S/W} trace, and \code{366} / \code{1,044} / \code{64,828} pages on Strategies~A / B / C at $n = 2$. Complexity: $O(P)$ where $P$ is the number of pages.
+  \item \textbf{\code{afficher()}:} performs a breadth-first traversal (BFS) collecting all pages at depth $d$ before advancing to depth $d + 1$, formatting each level as \code{Level d : [...] | [...]}. Complexity: $O(P)$ time and $O(P)$ space (intended for compact inspection trees rather than 64,828-page indexes).
 \end{itemize}
 
 \subsubsection*{Structural Invariant Auditor: \texttt{verifier\_proprietes}}
@@ -383,31 +383,45 @@ def verifier_proprietes(self) -> tuple[bool, list[str]]:
 \end{minipage}
 \end{center}
 
-\subsection{CSV Loader: \texttt{charger\_csv}}
+\subsection{NBA Multi-Strategy CSV Loader: \texttt{extract\_key} and \texttt{charger\_csv}}
 \begin{itemize}
-  \item \textbf{Purpose:} stream records from a semicolon-delimited \code{cp1252} CSV file and insert them into a new \code{BArbre} instance.
-  \item \textbf{Inputs:} \code{chemin} (default \code{codes_postaux_france.csv}), \code{colonne_cle} (default \texttt{"\#Code\_\allowbreak commune\_\allowbreak INSEE"}), \code{ordre} (default \code{2}), \code{limite} (\code{int | None = None}, optional row cap for scaling benchmarks).
-  \item \textbf{Returned value:} \code{(arbre, nb_lignes)} — the populated \code{BArbre} and exact count of inserted rows.
-  \item \textbf{Key instructions \& Edge cases:} \code{.strip()} trims stray whitespace on keys; \code{limite} enables clean sub-sampling (1,000, 5,000, 10,000, 20,000 rows) without loading temporary slices. Complexity: $O(N \cdot n \log_{n+1} K)$ for $N$ rows.
+  \item \textbf{Purpose:} stream typed NBA box scores from UTF-8 \code{nba_player_box_scores_2020_2025.csv} and build a \code{BArbre} under Strategy~A (\code{player_id}), Strategy~B (\code{(player_id, season)}), or Strategy~C (\code{(player_id, game_id)}) while preserving the original \code{charger_csv} function name.
+  \item \textbf{Inputs:} \code{chemin} (default cleaned NBA CSV), \code{colonne_cle} (default \code{"player_id"}), \code{ordre} (default \code{2}), \code{limite} (optional row cap for scaling benchmarks), and \code{strategie} (\code{"A"}, \code{"B"}, or \code{"C"}).
+  \item \textbf{Returned value:} \code{(arbre, nb_lignes)} — the populated \code{BArbre} and exact count of inserted box scores.
+  \item \textbf{Key instructions \& Complexity:} \code{parse_nba_row()} converts string fields into typed Python \code{int}/\code{float} values once at ingestion so statistical aggregations never re-parse strings. Insertion complexity is $O(N \cdot n \log_{n+1} K)$ for $N$ rows and $K$ distinct keys.
 \end{itemize}
 \begin{center}
 \begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Python,caption={Verbatim implementation of \texttt{charger\_csv} in \texttt{Partie-1-B-Arbre/loader.py}.}]
+\begin{lstlisting}[language=Python,caption={Verbatim implementation of \texttt{extract\_key} and \texttt{charger\_csv} in \texttt{Partie-1-B-Arbre/loader.py}.}]
+def extract_key(enregistrement: dict[str, Any], strategie: str = "A") -> Any:
+    s = strategie.upper()
+    if s == "A":
+        return enregistrement["player_id"]
+    if s == "B":
+        return (enregistrement["player_id"], enregistrement["season"])
+    if s == "C":
+        return (enregistrement["player_id"], enregistrement["game_id"])
+    raise ValueError(f"Unknown indexing strategy '{strategie}'.")
+
 def charger_csv(
     chemin: str | Path = CHEMIN_CSV_DEFAUT,
-    colonne_cle: str = "#Code_commune_INSEE",
+    colonne_cle: str = "player_id",
     ordre: int = 2,
     limite: int | None = None,
+    strategie: str | None = None,
 ) -> tuple[BArbre, int]:
+    strategie_eff = strategie.upper() if strategie else {
+        "player_id": "A", "player_season": "B", "player_game": "C"
+    }.get(colonne_cle, None)
     arbre = BArbre(ordre=ordre)
     nb_lignes = 0
-    with open(chemin, encoding="cp1252", newline="") as fichier:
-        lecteur = csv.DictReader(fichier, delimiter=";")
-        for enregistrement in lecteur:
+    with open(chemin, encoding="utf-8", newline="") as fichier:
+        for raw_row in csv.DictReader(fichier):
             if limite is not None and nb_lignes >= limite:
                 break
-            cle = enregistrement[colonne_cle].strip()
-            arbre.inserer(cle, enregistrement)
+            enr = parse_nba_row(raw_row)
+            cle = extract_key(enr, strategie_eff) if strategie_eff else raw_row[colonne_cle].strip()
+            arbre.inserer(cle, enr)
             nb_lignes += 1
     return arbre, nb_lignes
 \end{lstlisting}

@@ -1,94 +1,86 @@
-\section{Software Architecture and Data Structures}
+\section{Python Software Architecture and Data Structures}
 
-\subsection{Module Layout of Part~I}
-Part~I is implemented in standard Python~3 (verified under Python~3.15.2) with zero third-party runtime dependencies. Separating the generic B-tree engine from CSV ingestion, unit tests, demonstration scripts, and benchmark tooling ensures that the index stays reusable for arbitrary comparable keys (letters, integers, or INSEE strings) and remains straightforward to test in isolation.
+\subsection{Modular Separation Between Indexing Engine and NBA Analytics}
+Part~I is implemented in standard Python~3 (verified under Python~3.15.2) with zero third-party runtime dependencies. A core architectural decision was to keep the B-tree engine (\code{btree.py}) completely domain-agnostic: it accepts any mutually comparable Python keys—integers (\code{2544}), strings (\code{'O'}), or composite tuples (\code{(1641705, '2024-2025')})—without knowing anything about basketball. All NBA-specific CSV parsing, key extraction, statistical aggregation, and terminal interaction live in separate modules built on top of \code{btree.py}.
 
 \begin{center}
 \begin{minipage}{\linewidth}
-\begin{lstlisting}[style=outputstyle,caption={Directory structure of Part~I (\texttt{Partie-1-B-Arbre/}).}]
+\begin{lstlisting}[style=outputstyle,caption={Modular directory structure of Part~I (\texttt{Partie-1-B-Arbre/}).}]
 Partie-1-B-Arbre/
-|-- btree.py                    # Core B-tree engine (Page and BArbre classes, 9 methods)
-|-- loader.py                   # CSV reader (cp1252, ';') -> BArbre via charger_csv()
-|-- demo.py                     # Reproducible English live demo (O/S/W trace + 39,192 CSV)
-|-- benchmark.py                # In-memory scaling & order benchmarks (n = 2..32 + linear scan)
-|-- analyze_dataset.py          # CSV duplicate & selectivity analysis + chart generator
-|-- plot_benchmarks.py          # Generates vector PDF charts from results_benchmark.txt
+|-- btree.py                  # Domain-agnostic B-tree engine (Page & BArbre, 9 methods)
+|-- loader.py                 # NBA CSV reader & Strategy A/B/C key extractor (charger_csv)
+|-- prepare_nba_data.py       # Reproducible Kaggle slice cleaner & SHA-256 dataset auditor
+|-- nba_analytics.py          # Player career, season, comparison, & top-game aggregations
+|-- nba_explorer.py           # Interactive English 8-option terminal CLI (--demo supported)
+|-- demo.py                   # Reproducible defense demo (O/S/W trace + A/B/C NBA lookups)
+|-- benchmark.py              # Scaling, order (n=2..32), A/B/C, & lookup-vs-agg benchmarks
+|-- plot_benchmarks.py        # Generates 4 vector TikZ/PDF charts from authentic results
 |-- data/
-|   |-- codes_postaux_france.csv # La Poste official dataset (39,192 records, 1.48 MB)
-|   `-- README_DATA.md          # Provenance, licence, and checksum notes
+|   |-- nba_player_box_scores_2020_2025.csv  # 136,189 cleaned box scores (18.12 MiB, CC0)
+|   `-- README_DATA.md        # Source URL, version v571, license, cleaning rules, SHA-256
 |-- tests/
-|   |-- test_btree_etape1.py    # 6 core unit tests (empty tree, splits, O/S/W, duplicates)
-|   `-- test_btree_complet.py   # 4 full-scale unit tests (500 shuffled keys, 39,192 CSV)
-`-- results_*.txt               # Archived authentic outputs (demo, tests, benchmark, stats)
+|   |-- test_btree_etape1.py  # 6 core unit tests (empty tree, splits, O/S/W, NBA duplicates)
+|   `-- test_btree_complet.py # 4 integration tests (500 keys, invariant fault injection, A/B/C)
+`-- results_*.txt             # Archived authentic logs (dataset, analytics, demo, bench, tests)
 \end{lstlisting}
 \end{minipage}
 \end{center}
 
-Figure~\ref{fig:p1-arch} illustrates the dependency flow across these modules: only \code{loader.py}, \code{benchmark.py}, and \code{analyze_dataset.py} touch the CSV file directly, while all index queries, splits, and invariant checks pass through \code{btree.py}.
+Figure~\ref{fig:p1-arch} visualizes the dependency flow: \code{prepare_nba_data.py} produces the cleaned CSV once, \code{loader.py} maps rows into typed dictionaries and Strategy~A/B/C keys, and every analytical, interactive, benchmark, and testing module routes its indexed queries strictly through \code{BArbre.rechercher()}.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
   \begin{tikzpicture}[
-    scale=0.88, transform shape,
+    scale=0.78, transform shape,
     font=\sffamily\scriptsize,
-    mod/.style={rectangle, rounded corners=3pt, draw=idmcpetrol, fill=idmcbanner, line width=0.85pt, align=center, inner sep=5pt, minimum width=2.7cm},
-    core/.style={rectangle, rounded corners=3pt, draw=idmcpetrolfonce, fill=idmcpetrol!16, line width=1.2pt, align=center, inner sep=6pt, minimum width=3.2cm},
-    data/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.85pt, align=center, inner sep=5pt, minimum width=3.1cm},
-    outb/.style={rectangle, rounded corners=2pt, draw=idmcgris, dashed, fill=idmcbg, align=center, inner sep=4pt, minimum width=2.8cm},
+    mod/.style={rectangle, rounded corners=3pt, draw=idmcpetrol, fill=idmcbanner, line width=0.85pt, align=center, inner sep=4.5pt, minimum width=2.75cm},
+    core/.style={rectangle, rounded corners=3pt, draw=idmcpetrolfonce, fill=idmcpetrol!16, line width=1.2pt, align=center, inner sep=5.5pt, minimum width=3.15cm},
+    data/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.85pt, align=center, inner sep=4.5pt, minimum width=3.15cm},
+    outb/.style={rectangle, rounded corners=2pt, draw=idmcgris, dashed, fill=idmcbg, align=center, inner sep=3.8pt, minimum width=2.8cm},
     arr/.style={-{Stealth[length=4.5pt]}, draw=idmcpetrol, line width=0.75pt}
   ]
-    \node[data] (csv) at (0, 2.2) {\textbf{codes\_postaux\_france.csv}\\39,192 rows (\texttt{cp1252}, \texttt{;})};
-    \node[mod]  (ldr) at (4.4, 2.2) {\textbf{loader.py}\\\texttt{charger\_csv()}};
+    \node[data] (csv) at (0, 2.2) {\textbf{nba\_player\_box\_scores.csv}\\136,189 rows (UTF-8, 24 cols)};
+    \node[mod]  (ldr) at (4.4, 2.2) {\textbf{loader.py}\\Strat.\ A, B, C (\texttt{charger\_csv})};
     \node[core] (bt)  at (9.0, 2.2) {\textbf{btree.py}\\\texttt{Page}, \texttt{BArbre} (9 methods)};
 
-    \node[mod]  (anl) at (0, 0.35) {\textbf{analyze\_dataset.py}\\Duplicate \& column stats};
-    \node[mod]  (dem) at (4.4, 0.35) {\textbf{demo.py}\\O/S/W + full CSV demo};
+    \node[mod]  (anl) at (0, 0.35) {\textbf{nba\_analytics.py}\\Player stats \& rankings};
+    \node[mod]  (cli) at (4.4, 0.35) {\textbf{nba\_explorer.py / demo.py}\\English CLI \& O/S/W trace};
     \node[mod]  (tst) at (9.0, 0.35) {\textbf{tests/*.py}\\10 \texttt{unittest} scenarios};
-    \node[mod]  (bnk) at (13.2, 2.2) {\textbf{benchmark.py}\\Scaling \& order runs};
-    \node[mod]  (plt) at (13.2, 0.35) {\textbf{plot\_benchmarks.py}\\TikZ PDF generator};
+    \node[mod]  (bnk) at (13.3, 2.2) {\textbf{benchmark.py}\\Volume, order, A/B/C runs};
+    \node[mod]  (plt) at (13.3, 0.35) {\textbf{plot\_benchmarks.py}\\4 vector TikZ PDFs};
 
-    \node[outb] (o1) at (0, -1.25) {\texttt{results\_dataset\_stats.txt}\\\texttt{dataset\_duplicates.pdf}};
-    \node[outb] (o2) at (4.4, -1.25) {\texttt{results\_demo.txt}};
+    \node[outb] (o1) at (0, -1.25) {\texttt{results\_nba\_analytics.txt}\\\texttt{nba\_stars\_evolution.pdf}};
+    \node[outb] (o2) at (4.4, -1.25) {\texttt{results\_demo.txt}\\\texttt{results\_explorer\_demo.txt}};
     \node[outb] (o3) at (9.0, -1.25) {\texttt{results\_tests\_*.txt}\\10 / 10 OK};
-    \node[outb] (o4) at (13.2, -1.25) {\texttt{results\_benchmark.txt}\\\texttt{perf\_scaling/orders.pdf}};
+    \node[outb] (o4) at (13.3, -1.25) {\texttt{results\_benchmark.txt}\\\texttt{perf\_*.pdf}, \texttt{nba\_strat*.pdf}};
 
     \draw[arr] (csv.east) -- (ldr.west);
     \draw[arr] (ldr.east) -- (bt.west);
-    \draw[arr] (csv.south) -- (anl.north);
-    \draw[arr] (ldr.south) -- (dem.north);
-    \draw[arr] (bt.south west) -- (dem.north east);
+    \draw[arr] (ldr.south west) -- (anl.north east);
+    \draw[arr] (bt.south west) -- (cli.north east);
+    \draw[arr] (ldr.south) -- (cli.north);
+    \draw[arr] (anl.east) -- (cli.west);
     \draw[arr] (bt.south) -- (tst.north);
     \draw[arr] (ldr.south east) -- (tst.north west);
     \draw[arr] (bt.east) -- (bnk.west);
     \draw[arr] (bnk.south) -- (plt.north);
 
     \draw[arr, draw=idmcgris] (anl.south) -- (o1.north);
-    \draw[arr, draw=idmcgris] (dem.south) -- (o2.north);
+    \draw[arr, draw=idmcgris] (cli.south) -- (o2.north);
     \draw[arr, draw=idmcgris] (tst.south) -- (o3.north);
     \draw[arr, draw=idmcgris] (plt.south) -- (o4.north);
   \end{tikzpicture}
-  \captionof{figure}{Software architecture of Part~I showing module dependencies and generated authentic artifacts.}
+  \captionof{figure}{Modular Python architecture of Part~I separating the generic B-tree engine from NBA ingestion, analytics, CLI, tests, and benchmarks.}
   \label{fig:p1-arch}
 \end{minipage}
 \end{center}
 
 \subsection{The \texttt{Page} and \texttt{BArbre} Classes}
-The core engine in \code{Partie-1-B-Arbre/btree.py} consists of two tightly focused classes (Listing~\ref{lst:classes}):
+The core engine in \code{Partie-1-B-Arbre/btree.py} consists of two minimal classes (Listing~\ref{lst:classes}):
 \begin{itemize}
-  \item \textbf{\code{Page}} models a single B-tree node (either a leaf or an internal page). Its four attributes are:
-    \begin{itemize}
-      \item \code{est_feuille: bool} — distinguishes leaves (\code{True}, no children) from internal pages (\code{False});
-      \item \code{cles: list[Any]} — strictly ascending list of unique keys held in the page ($|\text{cles}| \le 2n$);
-      \item \code{valeurs: list[list[Any]]} — parallel list of record lists, where \code{valeurs[i]} holds all records mapped to \code{cles[i]};
-      \item \code{enfants: list[Page]} — child page references (empty for a leaf; length $|\text{cles}| + 1$ for an internal page).
-    \end{itemize}
-  \item \textbf{\code{BArbre}} manages the tree-level invariants and public API through three attributes:
-    \begin{itemize}
-      \item \code{ordre: int} — order $n \ge 1$ (validated in \code{__init__}, raising \code{ValueError} if $n < 1$);
-      \item \code{max_cles: int} — precomputed upper capacity $2n$ used to detect overflow;
-      \item \code{racine: Page} — reference to the current root page, initialized as an empty leaf \code{Page(est_feuille=True)}.
-    \end{itemize}
+  \item \textbf{\code{Page}} stores four attributes: \code{est_feuille: bool}, strictly ascending unique keys \code{cles: list[Any]} ($|\text{cles}| \le 2n$), parallel record lists \code{valeurs: list[list[Any]]} (where \code{valeurs[i]} gathers every box score sharing \code{cles[i]}), and child references \code{enfants: list[Page]} (length $0$ on leaves, $|\text{cles}| + 1$ on internal nodes).
+  \item \textbf{\code{BArbre}} validates \code{ordre >= 1}, caches \code{max_cles = 2 * ordre}, and initializes \code{racine = Page(est_feuille=True)}.
 \end{itemize}
 
 \begin{center}
@@ -115,7 +107,15 @@ class BArbre:
 \end{minipage}
 \end{center}
 
-Figures~\ref{fig:page-structure} and~\ref{fig:doublons-nancy-metz} depict the internal memory layout of a \code{Page} and how parallel record lists preserve duplicate INSEE keys such as Nancy (\code{54395}) and Metz (\code{57463}) without creating duplicate keys or spurious page splits.
+\subsection{Page Layout, Composite Tuple Keys, and Multi-Game Accumulation}
+Python compares tuples lexicographically: \code{(2544, '2023-2024')} $<$ \code{(2544, '2024-2025')} $<$ \code{(201939, '2020-2021')}. Because \code{BArbre} relies exclusively on \code{<}, \code{>}, and \code{==}, all three NBA indexing strategies work transparently without altering a single line of \code{btree.py}:
+\begin{itemize}
+  \item \textbf{Strategy~A (\code{player_id}):} integer key (e.g., \code{2544} for LeBron James) mapping to a list of all 333 played box scores.
+  \item \textbf{Strategy~B (\code{(player_id, season)}):} 2-tuple (e.g., \code{(1641705, '2024-2025')}) mapping to Victor Wembanyama's 46 games in that season.
+  \item \textbf{Strategy~C (\code{(player_id, game_id)}):} 2-tuple (e.g., \code{(1641705, '22400769')}) mapping to a 1-element list holding that exact single-game box score.
+\end{itemize}
+
+Figures~\ref{fig:page-structure} and~\ref{fig:doublons-nba} illustrate the memory layout of an order-$2$ \code{Page} and how parallel record lists in \code{page.valeurs} accumulate hundreds of NBA games under a single key without duplicating keys or triggering unnecessary splits.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -161,25 +161,30 @@ Figures~\ref{fig:page-structure} and~\ref{fig:doublons-nancy-metz} depict the in
 \begin{minipage}{\linewidth}
   \centering
   \begin{tikzpicture}[
+    scale=0.86, transform shape,
     font=\sffamily\scriptsize,
-    knode/.style={rectangle, draw=idmcpetrol, fill=idmcbanner, minimum width=1.7cm, minimum height=0.6cm, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+    knode/.style={rectangle, draw=idmcpetrol, fill=idmcbanner, minimum width=1.95cm, minimum height=0.6cm, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
     rec/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!70, fill=idmcbg, align=left, inner sep=4pt, font=\ttfamily\tiny},
     arr/.style={-{Stealth[length=4.5pt]}, draw=idmcpetrol, line width=0.7pt}
   ]
-    \node[knode] (c0) at (0,0) {'54395'};
-    \node[knode, right=0pt of c0] (c1) {'57463'};
+    \node[knode] (c0) at (0,0) {2544};
+    \node[knode, right=0pt of c0] (c1) {201939};
+    \node[knode, right=0pt of c1] (c2) {1641705};
     \node[left=6pt of c0, font=\sffamily\scriptsize\bfseries, text=idmcgris] {\texttt{page.cles}};
 
-    \node[rec, below left=16pt and -0.4cm of c0] (r0) {[\{'Commune': 'NANCY', 'CP': '54000'\},\\ \phantom{[}\{'Commune': 'NANCY', 'CP': '54100'\}]};
-    \node[rec, below right=16pt and -0.4cm of c1] (r1) {[\{'Commune': 'METZ', 'CP': '57000'\},\\ \phantom{[}\{'Commune': 'METZ', 'CP': '57050'\},\\ \phantom{[}\{'Commune': 'METZ', 'CP': '57070'\}]};
+    \node[rec, below left=18pt and -1.0cm of c0] (r0) {[\{'game\_id': '22000002', 'pts': 22\},\\ \phantom{[}\{'game\_id': '22100959', 'pts': 56\},\\ \phantom{[}\dots\ (333 total box scores)]};
+    \node[rec, below=18pt of c1] (r1) {[\{'game\_id': '22000086', 'pts': 62\},\\ \phantom{[}\{'game\_id': '42100406', 'pts': 34\},\\ \phantom{[}\dots\ (374 total box scores)]};
+    \node[rec, below right=18pt and -1.0cm of c2] (r2) {[\{'game\_id': '22300766', 'blk': 10\},\\ \phantom{[}\{'game\_id': '22400769', 'pts': 17\},\\ \phantom{[}\dots\ (117 total box scores)]};
 
     \draw[arr] (c0.south) -- (r0.north);
     \draw[arr] (c1.south) -- (r1.north);
+    \draw[arr] (c2.south) -- (r2.north);
 
-    \node[below=2pt of r0, font=\sffamily\tiny\itshape, text=idmcpetrol] {Nancy: 1 key, 2 records};
-    \node[below=2pt of r1, font=\sffamily\tiny\itshape, text=idmcpetrol] {Metz: 1 key, 3 records};
+    \node[below=2pt of r0, font=\sffamily\tiny\itshape, text=idmcpetrol] {LeBron James: 1 key, 333 games};
+    \node[below=2pt of r1, font=\sffamily\tiny\itshape, text=idmcpetrol] {Stephen Curry: 1 key, 374 games};
+    \node[below=2pt of r2, font=\sffamily\tiny\itshape, text=idmcpetrol] {V.\ Wembanyama: 1 key, 117 games};
   \end{tikzpicture}
-  \captionof{figure}{Lossless duplicate-key handling for Nancy (\code{54395}) and Metz (\code{57463}) via parallel record lists in \code{page.valeurs}.}
-  \label{fig:doublons-nancy-metz}
+  \captionof{figure}{Lossless multi-game accumulation in Strategy~A (\code{player_id}): one B-tree key per player stores a parallel list of all played box scores in \code{page.valeurs}.}
+  \label{fig:doublons-nba}
 \end{minipage}
 \end{center}

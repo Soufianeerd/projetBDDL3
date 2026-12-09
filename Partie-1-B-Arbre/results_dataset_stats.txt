@@ -1,32 +1,42 @@
-=== AUTHENTIC DATASET STATISTICAL ANALYSIS (codes_postaux_france.csv) ===
-File size (bytes)          : 1555485
-Total records              : 39192
-Distinct INSEE keys        : 35007 (mean 1.1195 rows/key, max 22)
-Distinct Postal Codes      : 6328 (mean 6.1934 rows/key, max 46)
-Distinct Municipality names: 32715
-Distinct Routing labels    : 32861
-Non-empty Ligne_5 rows     : 4804 (4548 distinct)
-Alphanumeric INSEE codes   : 360 (e.g., 2A001, 2A004, 2A006, 2A008, 2A011)
-File-order INSEE inversions: 0 (range 01001 .. 99138)
+=== NBA PLAYER BOX-SCORES DATASET AUDIT (2020-2021 TO 2024-2025) ===
+Extraction date            : 2026-12-09 15:43:40
+Kaggle source              : eoinamoore/historical-nba-data-and-player-box-scores (v571)
+License                    : CC0: Public Domain
+Pipeline docs              : https://github.com/eoinmooremath/nba-data-pipeline
+Raw slice size             : 57,671,681 bytes (SHA-256: e71ad920301e777ab528fa1b470b0d965ea07d9270a92e7a9a00647663391dc8)
+Raw slice total rows       : 250,398 (columns: 40)
+Rows in seasons 2020-2025  : 181,510
+Excluded exhibition rows   : 11,980 ({'All-Star Game': 145, 'Preseason': 11835})
+Competitive raw rows       : 169,530
+Technical duplicates (p,g) : 0
+Excluded DNP (empty min)   : 32,190
+Excluded non-played (<=0)  : 1,151
+Team name normalized       : 49 player rows, 43 opponent rows ('LA Clippers' -> 'Los Angeles Clippers')
+Shot logic anomalies       : 0 (made > attempted)
 
---- INSEE Key Multiplicity Breakdown ---
-Single-record keys         : 32709 keys (93.44%)
-Multi-record keys (>1 row) : 2298 keys (6.56%), covering 6483 rows (16.54%), 4185 extra duplicate rows
-      1 row(s):  32709 keys (93.44%) |  32709 rows (83.46%)
-      2 row(s):   1512 keys ( 4.32%) |   3024 rows ( 7.72%)
-      3 row(s):    410 keys ( 1.17%) |   1230 rows ( 3.14%)
-    4-5 row(s):    244 keys ( 0.70%) |   1058 rows ( 2.70%)
-   6-10 row(s):    105 keys ( 0.30%) |    765 rows ( 1.95%)
-   >=11 row(s):     27 keys ( 0.08%) |    406 rows ( 1.04%)
+--- Cleaned Dataset Summary ---
+Output file                : Partie-1-B-Arbre/data/nba_player_box_scores_2020_2025.csv
+Output size                : 19,003,293 bytes (18.12 MiB)
+Output SHA-256             : 3806748d914ac802c6a842bdf39df5fcbb1dadc170e2e65a8dc6984d98224466
+Cleaned played records     : 136,189
+Date span                  : 2020-12-22 to 2025-06-22
+Distinct players (Strat A) : 990 (multi-game players: 965, avg: 137.56, max: 457 [Mikal Bridges, id=1628969])
+Distinct (p,seas) (Strat B): 2,823 (multi-game keys: 2,779, avg: 48.24, max: 105 [Max Strus, 2022-2023])
+Distinct (p,game) (Strat C): 136,189 (100.00% unique, 0 duplicate keys)
+Distinct games             : 6,454
+Distinct NBA franchises    : 30
+Distinct seasons           : 5
 
---- Top 10 Municipalities by INSEE Record Count ---
-  14371 | LIVAROT PAYS D AUGE       | 22 rows | 2 distinct CP(s): 14140, 14290
-  14654 | ST PIERRE EN AUGE         | 22 rows | 2 distinct CP(s): 14140, 14170
-  14061 | SOULEUVRE EN BOCAGE       | 21 rows | 2 distinct CP(s): 14260, 14350
-  98729 | MOOREA MAIAO              | 20 rows | 2 distinct CP(s): 98728, 98729
-  50041 | LA HAGUE                  | 19 rows | 3 distinct CP(s): 50440, 50460, 50690
-  14431 | MEZIDON VALLEE D AUGE     | 18 rows | 4 distinct CP(s): 14140, 14270, 14340, 14370
-  76618 | PETIT CAUX                | 18 rows | 3 distinct CP(s): 76370, 76630, 76910
-  27049 | MESNIL EN OUCHE           | 17 rows | 3 distinct CP(s): 27270, 27330, 27410
-  98719 | GAMBIER                   | 17 rows | 3 distinct CP(s): 98755, 98792, 98793
-  49018 | BAUGE EN ANJOU            | 15 rows | 1 distinct CP(s): 49150
+--- Records per Season ---
+  2020-2021 : 24,774 records | 1,171 games | 540 distinct players
+  2021-2022 : 27,792 records | 1,323 games | 603 distinct players
+  2022-2023 : 27,469 records | 1,320 games | 541 distinct players
+  2023-2024 : 27,893 records | 1,319 games | 570 distinct players
+  2024-2025 : 28,261 records | 1,321 games | 569 distinct players
+
+--- Records per Competitive Game Type ---
+  Regular Season       : 125,396 records (92.07%)
+  Playoffs             :  8,769 records ( 6.44%)
+  NBA Emirates Cup     :  1,380 records ( 1.01%)
+  Play-in Tournament   :    620 records ( 0.46%)
+  NBA Cup              :     24 records ( 0.02%)

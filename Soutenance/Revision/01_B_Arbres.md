@@ -70,10 +70,10 @@ Soit $K$ le nombre de clés distinctes stockées dans un B-arbre d'ordre $n$, et
 - **Hauteur maximale** (racine à $1$ clé, autres pages à $n$ clés, facteur de branchement $n + 1$) :
   $$h_{\max} = 1 + \left\lfloor \log_{n+1}\!\left(\frac{K + 1}{2}\right) \right\rfloor$$
 
-**Application numérique (projet, $K = 35\,007$, $n = 2$) :**
-- $h_{\min} = \lceil \log_5(35\,008) \rceil = \lceil 6{,}50 \rceil = 7$
-- $h_{\max} = 1 + \lfloor \log_3(17\,504) \rfloor = 1 + \lfloor 8{,}89 \rfloor = 9$
-- Valeur mesurée sur `codes_postaux_france.csv` (trié croissant) : **$h = 9$** ($17\,500$ pages, remplissage $50{,}01\,\%$).
+**Application numérique (projet NBA, 136 189 box scores, $n = 2$) :**
+- **Stratégie A (`player_id`, $K = 990$) :** $h_{\min} = \lceil \log_5(991) \rceil = 5$, $h_{\max} = 1 + \lfloor \log_3(495{,}5) \rfloor = 6$ ; mesuré : **$h = 5$** ($366$ pages, remplissage $67{,}62\,\%$).
+- **Stratégie B (`(player_id, season)`, $K = 2\,823$) :** $h_{\min} = 5$, $h_{\max} = 7$ ; mesuré : **$h = 6$** ($1\,044$ pages, remplissage $67{,}60\,\%$).
+- **Stratégie C (`(player_id, game_id)`, $K = 136\,189$) :** $h_{\min} = \lceil \log_5(136\,190) \rceil = 8$, $h_{\max} = 1 + \lfloor \log_3(68\,095) \rfloor = 11$ ; mesuré : **$h = 10$** ($64\,828$ pages, remplissage $52{,}52\,\%$).
 
 ---
 

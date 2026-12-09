@@ -46,7 +46,7 @@ Rather than claiming indiscriminately that every table satisfies BCNF, Tables~\r
     \toprule
     \textbf{\#} & \textbf{Relation} & \textbf{Candidate key(s)} & \textbf{Non-trivial FDs (beyond PK $\to$ all)} & \textbf{NF} & \textbf{Justification} \\
     \midrule
-    12 & \code{Mandat} & \code{IdMandat}, (\code{IdCSE}, \code{DateDebutMandat}) & \code{DateDebutMandat} $\to$ \code{DateFinMandat} ($+4$ yrs) & 2NF* & Derived \code{DateFinMandat} locked by \code{chk_mandat_4ans}. BCNF if computed. \\
+    12 & \code{Mandat} & \code{IdMandat}, (\code{IdCSE}, \code{DateDebutMandat}) & \code{DateDebutMandat} $\to$ \code{DateFinMandat} ($+4$ yrs) & 1NF* & Partial FD on candidate key (\code{IdCSE}, \code{DateDebutMandat}); locked by \code{chk_mandat_4ans}. BCNF if computed. \\
     13 & \code{Siege} & (\code{IdMandat}, \code{IdPersonne}) & Full pair $\to$ \code{StatutMembre}, \code{College}, \code{RoleBureau} & BCNF & \code{College} depends on the mandate date (an \code{MC} can become \code{PR} later). \\
     14 & \code{Supplee} & (\code{IdMandat}, \code{IdTitulaire}), (\code{IdMandat}, \code{IdSuppleant}) & (\code{IdMandat}, \code{IdTitulaire}) $\leftrightarrow$ (\code{IdMandat}, \code{IdSuppleant}) & BCNF & Bijection per mandate; both pairs are candidate keys. \\
     15 & \code{Poste} & \code{IdPoste}, \code{ReferencePoste} & \code{ReferencePoste} $\to$ all; no \texttt{\#IdCSE} & BCNF & Omitting \texttt{\#IdCSE} removes transitive FD via \code{IdMandat}. \\
@@ -55,7 +55,7 @@ Rather than claiming indiscriminately that every table satisfies BCNF, Tables~\r
     18 & \code{TraitePoste} & (\code{IdReunion}, \code{IdPoste}) & None (all-key relation) & BCNF & All-key relation is trivially BCNF. \\
     19 & \code{ParticipeReunion} & (\code{IdReunion}, \code{IdPersonne}) & Full pair $\to$ \code{EstPresent}, \code{QualiteAudition} & BCNF & Attendance and audition status depend on the full pair. \\
     20 & \code{Rapport} & \code{IdRapport}, (\code{IdCandidature}, \code{IdRapporteur}) & (\code{IdCandidature}, \code{IdRapporteur}) $\to$ all & BCNF & \code{Defavorable} $\Rightarrow$ \code{EstAvisNegatif} is a one-way implication, not a total FD. \\
-    21 & \code{TourVote} & \code{IdTourVote}, (\code{IdPoste}, \code{RangVise}, \code{NumeroTour}) & (\code{IdPoste}, \code{RangVise}, \code{NumeroTour}) $\to$ all; \code{IdPoste} $\to$ \code{IdReunion} (under single ranking meeting rule) & 3NF & \texttt{\#IdReunion} intentionally kept as direct audit FK to the ranking meeting. \\
+    21 & \code{TourVote} & \code{IdTourVote}, (\code{IdPoste}, \code{RangVise}, \code{NumeroTour}) & (\code{IdPoste}, \code{RangVise}, \code{NumeroTour}) $\to$ all; \code{IdPoste} $\to$ \code{IdReunion} (single ranking meeting/post) & 1NF* & Partial FD on composite candidate key under single-meeting rule (BCNF if multiple ranking sessions allowed or \texttt{\#IdReunion} derived); locked by \code{trg_verif_tour_vote}. \\
     22 & \code{ObtientVoix} & (\code{IdTourVote}, \code{IdCandidature}) & Full pair $\to$ \code{NbVoix} & BCNF & Vote tally depends on both ballot round and candidate. \\
     \bottomrule
   \end{tabularx}
@@ -63,7 +63,7 @@ Rather than claiming indiscriminately that every table satisfies BCNF, Tables~\r
 \end{center}
 
 \paragraph{Honest Normalization Summary.}
-Out of 22 business relations, \textbf{18 strictly satisfy BCNF}; \textbf{3 relations} (\code{Qualification}, \code{Mandat}, \code{Reunion}) intentionally retain a single derived temporal column (\code{DateFin}, \code{DateFinMandat}, \code{AnneeSession}) to keep interval queries concise while preventing anomalies via \code{CHECK} constraints or triggers (strictly 2NF with the stored column, BCNF if computed on the fly); and \textbf{1 relation} (\code{TourVote}) sits in \textbf{3NF} because it retains \texttt{\#IdReunion} explicitly as a foreign-key audit link to the ranking meeting.
+Out of 22 business relations, \textbf{18 strictly satisfy BCNF}; \textbf{2 relations} (\code{Qualification}, \code{Reunion}) sit in strictly \textbf{2NF*} because they intentionally store a derived temporal attribute (\code{DateFin}, \code{AnneeSession}) creating a transitive non-key dependency on a single-attribute key (both reach BCNF if computed on the fly, and update anomalies are blocked by \code{chk_qualif_4ans} and \code{trg_verif_reunion_mandat}); and \textbf{2 relations} (\code{Mandat}, \code{TourVote}) sit strictly in \textbf{1NF*} because a proper subset of a composite candidate key determines a non-prime attribute—specifically \code{DateDebutMandat} $\to$ \code{DateFinMandat} inside (\code{IdCSE}, \code{DateDebutMandat}) for \code{Mandat}, and \code{IdPoste} $\to$ \code{IdReunion} inside (\code{IdPoste}, \code{RangVise}, \code{NumeroTour}) for \code{TourVote} under the single-ranking-meeting rule. Both intentional denormalizations simplify interval queries and direct audit foreign keys while being strictly locked against inconsistency by \code{chk_mandat_4ans} and \code{trg_verif_tour_vote} (and both reach BCNF if the redundant columns are derived dynamically).
 
 \subsection{Concrete Anomalies Prevented by Normalization}
 To illustrate why these normalization choices matter in practice, consider three concrete anomalies avoided by our schema:

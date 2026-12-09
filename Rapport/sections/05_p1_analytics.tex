@@ -1,0 +1,140 @@
+\section{NBA Player Performance Analysis (2020--2025)}
+
+\subsection{Statistical Methodology and Separation from Indexing}
+All sports analytics in \code{Partie-1-B-Arbre/nba_analytics.py} are computed strictly on top of records retrieved through our B-tree indexes (\code{Strategy A} for multi-season player totals, \code{Strategy B} for single-season breakdowns and fair-window comparisons), while keeping retrieval time and statistical computation strictly separated. Two methodological safeguards guarantee statistical rigor:
+\begin{enumerate}
+  \item \textbf{True global shooting percentages:} field-goal (\code{FG\%}), three-point (\code{3P\%}), and free-throw (\code{FT\%}) percentages are computed from \textit{aggregate shot totals}—$\text{FG\%} = 100 \times \sum \text{fg\_made} / \sum \text{fg\_attempted}$—never by taking the unweighted arithmetic mean of per-game percentages, which would bias low-volume games.
+  \item \textbf{Compatible comparison windows:} Victor Wembanyama was drafted in 2023 and therefore spans only two seasons (\code{2023-2024} and \code{2024-2025}, 117 games), whereas LeBron James (333 games) and Stephen Curry (374 games) span all five seasons (\code{2020-2025}). We therefore report both full-window profiles and a dedicated \textbf{shared two-season comparison (\code{2023-2025})} retrieved via Strategy~B.
+\end{enumerate}
+
+\subsection{Featured Player Profiles and Fair Shared-Window Comparison}
+Tables~\ref{tab:nba-featured} and~\ref{tab:nba-evolution} report authentic figures archived in \code{Partie-1-B-Arbre/results_nba_analytics.txt}, while Figure~\ref{fig:nba-stars} visualizes the five-season scoring trajectory and multi-dimensional shared-window profile of LeBron James, Stephen Curry, and Victor Wembanyama.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize\setlength{\tabcolsep}{3.2pt}
+  \captionof{table}{Featured NBA player profiles (full 2020--2025 window via Strategy~A) and fair shared-period comparison (2023--2025 via Strategy~B).}
+  \label{tab:nba-featured}
+  \begin{tabular}{@{}llrrrrrrrrrrr@{}}
+    \toprule
+    \textbf{Player} & \textbf{Window} & \textbf{GP} & \textbf{MPG} & \textbf{PPG} & \textbf{RPG} & \textbf{APG} & \textbf{SPG} & \textbf{BPG} & \textbf{FG\%} & \textbf{3P\%} & \textbf{FT\%} & \textbf{High} \\
+    \midrule
+    \multicolumn{13}{l}{\textit{Full available window in dataset (retrieved via Strategy~A: \code{player_id})}} \\
+    LeBron James (\codesm{2544}) & 20--25 & 333 & 35.3 & 26.55 & 7.95 & 7.48 & 1.16 & 0.70 & 51.6 & 36.1 & 75.3 & 56 \\
+    Stephen Curry (\codesm{201939}) & 20--25 & 374 & 33.5 & 27.49 & 5.10 & 5.83 & 1.08 & 0.35 & 46.2 & 40.5 & 91.3 & 62 \\
+    V.\ Wembanyama (\codesm{1641705}) & 23--25 & 117 & 30.7 & 22.55 & 10.78 & 3.78 & 1.20 & 3.68 & 46.9 & 33.9 & 80.9 & 50 \\
+    \midrule
+    \multicolumn{13}{l}{\textit{Fair shared two-season comparison: \code{2023-2024} \& \code{2024-2025} (retrieved via Strategy~B: \code{(player_id, season)})}} \\
+    LeBron James & 23--25 & 153 & 35.2 & 25.13 & 7.60 & \textbf{8.16} & \textbf{1.22} & 0.61 & \textbf{52.4} & 38.9 & 76.8 & $+0.93^\dagger$ \\
+    Stephen Curry & 23--25 & 154 & 32.3 & \textbf{25.42} & 4.51 & 5.50 & 0.94 & 0.42 & 45.0 & \textbf{40.3} & \textbf{92.8} & $\mathbf{+3.20^\dagger}$ \\
+    Victor Wembanyama & 23--25 & 117 & 30.7 & 22.55 & \textbf{10.78} & 3.78 & 1.20 & \textbf{3.68} & 46.9 & 33.9 & 80.9 & $-0.35^\dagger$ \\
+    \bottomrule
+    \multicolumn{13}{@{}l}{\tiny $^\dagger$Last column reports average game \code{plus_minus} ($+/-$) for the shared 2023--2025 comparison block.}
+  \end{tabular}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize
+  \captionof{table}{Season-by-season evolution of LeBron James, Stephen Curry, and Victor Wembanyama across 2020--2025.}
+  \label{tab:nba-evolution}
+  \begin{tabular}{@{}llrrrrrrrrr@{}}
+    \toprule
+    \textbf{Player} & \textbf{Season} & \textbf{GP} & \textbf{PPG} & \textbf{RPG} & \textbf{APG} & \textbf{SPG} & \textbf{BPG} & \textbf{FG\%} & \textbf{3P\%} & \textbf{FT\%} \\
+    \midrule
+    LeBron James & \code{2020-2021} & 52 & 24.77 & 7.69 & 7.85 & 1.13 & 0.54 & 50.6 & 36.8 & 69.0 \\
+    LeBron James & \code{2021-2022} & 56 & \textbf{30.27} & 8.20 & 6.23 & 1.30 & 1.05 & 52.4 & 35.9 & 75.6 \\
+    LeBron James & \code{2022-2023} & 72 & 27.94 & 8.68 & 6.74 & 0.94 & 0.72 & 50.0 & 31.1 & 76.8 \\
+    LeBron James & \code{2023-2024} & 78 & 25.74 & 7.33 & \textbf{8.28} & 1.36 & 0.58 & \textbf{53.7} & \textbf{40.5} & 75.6 \\
+    LeBron James & \code{2024-2025} & 75 & 24.49 & 7.88 & 8.04 & 1.07 & 0.64 & 51.1 & 37.5 & 78.2 \\
+    \midrule
+    Stephen Curry & \code{2020-2021} & 65 & \textbf{32.17} & 5.48 & 5.71 & 1.23 & 0.12 & 48.2 & \textbf{42.3} & 91.7 \\
+    Stephen Curry & \code{2021-2022} & 86 & 25.95 & 5.23 & 6.20 & 1.33 & 0.36 & 44.3 & 38.4 & 89.5 \\
+    Stephen Curry & \code{2022-2023} & 69 & 29.62 & 5.91 & 6.25 & 0.94 & 0.38 & 48.8 & 41.5 & 90.3 \\
+    Stephen Curry & \code{2023-2024} & 75 & 26.37 & 4.45 & 5.08 & 0.75 & 0.39 & 45.0 & 40.8 & 92.4 \\
+    Stephen Curry & \code{2024-2025} & 79 & 24.51 & 4.56 & 5.90 & 1.13 & 0.46 & 45.0 & 39.8 & \textbf{93.2} \\
+    \midrule
+    Victor Wembanyama & \code{2023-2024} & 71 & 21.44 & 10.63 & 3.86 & 1.24 & 3.58 & 46.5 & 32.5 & 79.6 \\
+    Victor Wembanyama & \code{2024-2025} & 46 & \textbf{24.26} & \textbf{11.00} & 3.65 & 1.13 & \textbf{3.83} & \textbf{47.6} & \textbf{35.2} & \textbf{83.6} \\
+    \bottomrule
+  \end{tabular}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=0.86\linewidth]{figures/nba_stars_evolution.pdf}
+  \captionof{figure}{Authentic NBA performance comparison generated from \code{results_nba_analytics.txt}: five-season PPG trajectory (left) and shared 2023--2025 multi-category profile (right).}
+  \label{fig:nba-stars}
+\end{minipage}
+\end{center}
+
+Three concrete basketball insights emerge directly from these authentic numbers:
+\begin{itemize}
+  \item \textbf{Three complementary archetypes on the same 2023--2025 window:} Stephen Curry leads in perimeter shooting efficiency (40.3\% 3P, 92.8\% FT) and on-court margin ($+3.20$ \code{+/-}); LeBron James combines elite overall field-goal accuracy (52.4\% FG, peaking at 53.7\% FG and 40.5\% 3P in \code{2023-2024}) with team-high playmaking (8.16 APG); Victor Wembanyama already dominates interior defense and glass control at age 20--21 (10.78 RPG and an extraordinary 3.68 BPG—six times LeBron's rate and nearly nine times Curry's).
+  \item \textbf{Rapid sophomore leap by Victor Wembanyama:} from his rookie campaign (\code{2023-2024}) to \code{2024-2025}, Wembanyama improved simultaneously in scoring ($+2.82$ PPG, from 21.44 to 24.26), rebounding (10.63 $\to$ 11.00), blocks (3.58 $\to$ 3.83), overall accuracy (46.5\% $\to$ 47.6\%), three-point shooting (32.5\% $\to$ 35.2\%), and free throws (79.6\% $\to$ 83.6\%), while playing 46 games due to a shortened second season.
+  \item \textbf{Playoff-inclusive game counts:} Curry's 86 games in \code{2021-2022} reflect Golden State's full championship postseason run, whereas LeBron's 30.27 PPG in \code{2021-2022} occurred over 56 regular-season appearances.
+\end{itemize}
+
+\subsection{League Leaders and Historic Single-Game Performances (2020--2025)}
+Beyond the three featured stars, \code{nba_analytics.py} ranks all 990 players (minimum 100 games played) and identifies the highest single-game scoring and defensive performances across all 136,189 competitive box scores (Tables~\ref{tab:nba-leaders} and~\ref{tab:nba-top-games}).
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize
+  \captionof{table}{Top 10 NBA scoring averages across 2020--2025 (minimum 100 competitive games played, global shooting percentages).}
+  \label{tab:nba-leaders}
+  \begin{tabular}{@{}rlrrrrrr@{}}
+    \toprule
+    \textbf{Rank} & \textbf{Player} & \textbf{GP} & \textbf{PPG} & \textbf{RPG} & \textbf{APG} & \textbf{FG\%} & \textbf{3P\%} \\
+    \midrule
+    1 & Joel Embiid & 280 & \textbf{30.35} & 10.65 & 4.03 & 51.1 & 34.9 \\
+    2 & Luka Doncic & 366 & 30.34 & 8.72 & 8.49 & 47.3 & 35.8 \\
+    3 & Giannis Antetokounmpo & 372 & 30.13 & 11.82 & 6.08 & 57.5 & 27.2 \\
+    4 & Shai Gilgeous-Alexander & 346 & 29.30 & 5.14 & 6.02 & 50.4 & 35.1 \\
+    5 & Kevin Durant & 306 & 28.10 & 6.85 & 5.18 & 52.6 & \textbf{41.1} \\
+    6 & Stephen Curry & 374 & 27.49 & 5.10 & 5.83 & 46.2 & 40.5 \\
+    7 & Jayson Tatum & 437 & 27.33 & 8.32 & 5.01 & 45.6 & 35.8 \\
+    8 & Nikola Jokic & 425 & 27.09 & \textbf{12.41} & \textbf{8.87} & \textbf{57.7} & 37.7 \\
+    9 & Damian Lillard & 299 & 27.04 & 4.42 & 7.22 & 44.1 & 37.1 \\
+    10 & Devin Booker & 378 & 26.68 & 4.53 & 5.71 & 47.9 & 35.8 \\
+    \bottomrule
+  \end{tabular}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+  \captionof{table}{Top single-game scoring performances (top 10) and rim-protection peaks (top 5 blocks) in 2020--2025.}
+  \label{tab:nba-top-games}
+  \begin{tabularx}{\linewidth}{@{}rllll>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{\#} & \textbf{Player} & \textbf{Stat line} & \textbf{Shooting} & \textbf{Date} & \textbf{Matchup (Team vs.\ Opponent)} \\
+    \midrule
+    \multicolumn{6}{l}{\textit{Top 10 single-game scoring performances}} \\
+    1 & Luka Doncic & \textbf{73 PTS}, 10 REB, 7 AST & 25/33 FG, 8/13 3P & \code{2024-01-26} & Dallas Mavericks vs.\ Atlanta Hawks \\
+    2 & Donovan Mitchell & \textbf{71 PTS}, 8 REB, 11 AST & 22/34 FG, 7/15 3P & \code{2023-01-02} & Cleveland Cavaliers vs.\ Chicago Bulls \\
+    3 & Damian Lillard & \textbf{71 PTS}, 6 REB, 6 AST & 22/38 FG, 13/22 3P & \code{2023-02-26} & Portland Trail Blazers vs.\ Houston Rockets \\
+    4 & Joel Embiid & \textbf{70 PTS}, 18 REB, 5 AST & 24/41 FG, 1/2 3P & \code{2024-01-22} & Philadelphia 76ers vs.\ San Antonio Spurs \\
+    5 & Giannis Antetokounmpo & \textbf{64 PTS}, 14 REB, 3 AST & 20/28 FG, 0/3 3P & \code{2023-12-13} & Milwaukee Bucks vs.\ Indiana Pacers \\
+    6 & Karl-Anthony Towns & \textbf{62 PTS}, 8 REB, 2 AST & 21/35 FG, 10/15 3P & \code{2024-01-22} & Minnesota Timberwolves vs.\ Charlotte Hornets \\
+    7 & Stephen Curry & \textbf{62 PTS}, 5 REB, 4 AST & 18/31 FG, 8/16 3P & \code{2021-01-03} & Golden State Warriors vs.\ Portland Trail Blazers \\
+    8 & Devin Booker & \textbf{62 PTS}, 5 REB, 4 AST & 22/37 FG, 6/12 3P & \code{2024-01-26} & Phoenix Suns vs.\ Indiana Pacers \\
+    9 & Nikola Jokic & \textbf{61 PTS}, 10 REB, 10 AST & 18/29 FG, 6/11 3P & \code{2025-04-01} & Denver Nuggets vs.\ Minnesota Timberwolves \\
+    10 & Jalen Brunson & \textbf{61 PTS}, 4 REB, 6 AST & 25/47 FG, 5/13 3P & \code{2024-03-29} & New York Knicks vs.\ San Antonio Spurs \\
+    \midrule
+    \multicolumn{6}{l}{\textit{Top 5 single-game shot-blocking performances (note Victor Wembanyama holding 3 of the top 4)}} \\
+    1 & Victor Wembanyama & \textbf{10 BLK}, 30 PTS, 7 REB & --- & \code{2024-12-21} & San Antonio Spurs vs.\ Portland Trail Blazers \\
+    2 & Victor Wembanyama & \textbf{10 BLK}, 27 PTS, 14 REB & --- & \code{2024-02-12} & San Antonio Spurs vs.\ Toronto Raptors \\
+    3 & Clint Capela & \textbf{10 BLK}, 13 PTS, 19 REB & --- & \code{2021-01-22} & Atlanta Hawks vs.\ Minnesota Timberwolves \\
+    4 & Victor Wembanyama & \textbf{9 BLK}, 24 PTS, 13 REB & --- & \code{2024-11-04} & San Antonio Spurs vs.\ Los Angeles Clippers \\
+    5 & Brook Lopez & \textbf{9 BLK}, 24 PTS, 10 REB & --- & \code{2023-03-09} & Milwaukee Bucks vs.\ Brooklyn Nets \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+\end{center}
+
+Notably, Joel Embiid (30.35 PPG), Luka Doncic (30.34 PPG), and Giannis Antetokounmpo (30.13 PPG) are the only three players averaging over 30 points per game over the five-year span, while Nikola Jokic combines 27.09 PPG with 12.41 RPG, 8.87 APG, and a league-best 57.7\% FG across 425 games—highlighted by a 61-point triple-double on \code{2025-04-01}. Defensively, Victor Wembanyama already owns three of the top four single-game block performances of the entire five-season period despite playing only two seasons.

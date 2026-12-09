@@ -40,14 +40,14 @@
 \setbeamercolor{block title example}{fg=idmcaccent,bg=idmcaccentbg}
 \setbeamercolor{block body example}{fg=black!88,bg=idmcaccentbg!50}
 
-\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{frametitle}{size=\fontsize{11.5}{13}\selectfont,series=\bfseries}
 \setbeamerfont{block title}{size=\small,series=\bfseries}
 \setbeamertemplate{itemize item}{\color{idmcpetrol}\scriptsize$\blacktriangleright$}
 \setbeamertemplate{itemize subitem}{\color{idmcgris}\tiny$\bullet$}
 
 \setbeamertemplate{frametitle}{%
   \nointerlineskip%
-  \begin{beamercolorbox}[wd=\paperwidth,ht=1.05cm,dp=0.22cm,leftskip=0.6cm,rightskip=0.6cm]{frametitle}%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=1.05cm,dp=0.22cm,leftskip=0.55cm,rightskip=0.55cm]{frametitle}%
     \usebeamerfont{frametitle}\insertframetitle%
     \hfill{\scriptsize\normalfont\color{idmcgris}\insertsectionhead}%
   \end{beamercolorbox}%
@@ -65,9 +65,9 @@
   \fi
 }
 
-% Clean listings style (matching the report)
+% Clean listings style
 \lstset{
-  basicstyle=\ttfamily\fontsize{6.4}{7.6}\selectfont,
+  basicstyle=\ttfamily\fontsize{6.3}{7.5}\selectfont,
   keywordstyle=\color{idmcpetrol}\bfseries,
   commentstyle=\color{idmccomment}\itshape,
   stringstyle=\color{idmcstring},
@@ -95,7 +95,6 @@
 \newcommand{\code}[1]{{\ttfamily\small\color{idmcpetrolfonce}#1}}
 \newcommand{\codesm}[1]{{\ttfamily\scriptsize\color{idmcpetrolfonce}#1}}
 
-% Clean card component
 \newcommand{\card}[2]{%
   \begin{beamercolorbox}[wd=\linewidth,rounded=true,sep=6pt]{block body}%
     {\small\bfseries\color{idmcpetrolfonce}#1}\par\vspace{3pt}%
@@ -106,7 +105,7 @@
 \begin{document}
 
 % ======================================================================
-% SLIDE 1 — DATABASE PROJECT — TITLE PAGE
+% SLIDE 1 — TITLE PAGE
 % ======================================================================
 \begin{frame}[plain]
   \vspace*{0.2cm}
@@ -120,18 +119,19 @@
     \end{column}
   \end{columns}
 
-  \vspace{0.9cm}
+  \vspace{0.8cm}
   {\color{idmcpetrol}\hrule height 1.6pt}
-  \vspace{0.45cm}
+  \vspace{0.4cm}
   {\LARGE\bfseries\color{idmcpetrolfonce} Database Project\par}
-  \vspace{0.22cm}
-  {\large\color{idmcgris} B-tree Indexing on Real Public Data and University Recruitment Database (CSE)\par}
-  \vspace{0.45cm}
+  \vspace{0.2cm}
+  {\large\color{idmcgris} NBA Player Performance Analysis and Efficient Data Indexing Using B-Trees,\\
+  and University Recruitment Database (CSE)\par}
+  \vspace{0.4cm}
   {\color{idmcpetrol}\hrule height 1.6pt}
 
-  \vspace{0.85cm}
+  \vspace{0.75cm}
   \begin{columns}[T]
-    \begin{column}{0.55\textwidth}
+    \begin{column}{0.53\textwidth}
       \small
       \begin{tabular}{@{}ll@{}}
         \textbf{\color{idmcpetrol}Student:} & Soufiane EL RHADI \\[3pt]
@@ -139,11 +139,11 @@
         \textbf{\color{idmcpetrol}Instructors:} & Pr K. Smaïli and A. Laggoun \\
       \end{tabular}
     \end{column}
-    \begin{column}{0.40\textwidth}
+    \begin{column}{0.44\textwidth}
       \raggedleft
       \small
       \textbf{\color{idmcpetrol}Academic year:} 2026--2027\\[3pt]
-      {\color{idmcgris}Oral Defense — December 2026}
+      {\color{idmcgris}Oral Defense — December 2026 (18 min)}
     \end{column}
   \end{columns}
 \end{frame}
@@ -154,79 +154,80 @@
 \section{Introduction}
 \begin{frame}{Project Objectives}
   \small
-  A DBMS combines two complementary layers: physical tree indexing for fast lookup, and constrained relational modeling for business-data integrity. This project was carried out individually across both layers.
+  \textbf{Core question (Part~I):} \textit{How can B-tree indexing improve access to large-scale historical NBA player performance data?} Paired with a complete PostgreSQL~14 relational system (Part~II).
 
-  \vspace{0.18cm}
+  \vspace{0.16cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \card{Part I — Python B-tree Index}{%
+      \card{Part I — NBA Analysis \& Python B-Tree Engine}{%
         \footnotesize
         \begin{itemize}
-          \item Collect a real public dataset ($\ge 10,000$ rows): La Poste French postal codes.
-          \item Implement an order-$n$ B-tree in standard Python (\codesm{btree.py}, \codesm{loader.py}).
-          \item Preserve duplicate keys without data loss.
-          \item Validate invariants with automated tests and run performance benchmarks.
+          \item Extract \& clean \textbf{136,189 authentic NBA box scores} (2020--2025, Kaggle \codesm{CC0}).
+          \item Build a reusable order-$n$ B-tree in pure Python (\codesm{btree.py}, \codesm{loader.py}).
+          \item Compare 3 key strategies: \codesm{player\_id}, \codesm{(player\_id, season)}, \codesm{(player\_id, game\_id)}.
+          \item Deliver player analytics, English CLI explorer, 10 unit tests, and benchmarks.
         \end{itemize}
       }
     \end{column}
     \begin{column}{0.48\textwidth}
-      \card{Part II — CSE Relational Database (PostgreSQL 14)}{%
+      \card{Part II — University Recruitment Database (CSE)}{%
         \footnotesize
         \begin{itemize}
-          \item Analyze 20 business rules for university recruitment committees (\code{ATER}, \code{MC}, \code{PR}).
-          \item Design the entity-relationship model and normalized relational schema.
-          \item Enforce constraints, PL/pgSQL triggers, and account-based confidentiality.
-          \item Execute 7 SQL queries and 21 automated tests on a fictitious dataset.
+          \item Model 6 actors and 20 business rules (\codesm{ATER}, \codesm{MC}, \codesm{PR} recruitment).
+          \item Design 16-entity E/R schema and 22-relation normalized model (23 physical tables).
+          \item Enforce PostgreSQL~14 constraints, triggers, 12-year retention, and \codesm{session\_user} privacy.
+          \item Validate 7 SQL queries and 21 automated tests on a coherent fictitious dataset.
         \end{itemize}
       }
     \end{column}
   \end{columns}
 
-  \vspace{0.16cm}
+  \vspace{0.14cm}
   \centering
   \scriptsize\color{idmcgris}
-  All Python programs, SQL scripts, automated tests, and measurements were executed and verified locally.
+  All sports records are 100\% authentic (\codesm{CC0}); all Python tests, benchmarks, and SQL outputs were executed locally.
 \end{frame}
 
 % ======================================================================
-% SLIDE 3 — PUBLIC DATASET: FRENCH POSTAL CODES
+% SLIDE 3 — NBA DATASET
 % ======================================================================
-\section{Part I: B-tree}
-\begin{frame}{Public Dataset: French Postal Codes}
+\section{Part I: NBA}
+\begin{frame}{NBA Dataset}
   \begin{columns}[T]
     \begin{column}{0.57\textwidth}
-      \footnotesize
-      \begin{itemize}
-        \item \textbf{Source:} \textit{Base officielle des codes postaux} (\codesm{laposte-hexasmal}), La Poste on \codesm{data.gouv.fr} (Open Licence v2.0).
-        \item \textbf{Volume:} 39,192 records ($\approx 1.48$\,MB, \codesm{cp1252}, delimiter \codesm{;}), 0 malformed rows.
-        \item \textbf{Index key:} INSEE municipality code (\codesm{\#Code\_commune\_INSEE}), far more selective than postal code.
-      \end{itemize}
-      \vspace{0.15cm}
       \scriptsize
-      \begin{tabular}{@{}lrrl@{}}
+      \begin{itemize}\setlength{\itemsep}{1.5pt}
+        \item \textbf{Source:} Eoin~A.~Moore, \textit{Historical NBA Data \& Player Box Scores} (Kaggle v571, \codesm{CC0: Public Domain}).
+        \item \textbf{Bounded extraction:} 55\,MiB HTTP range slice (250,398 raw rows) filtered to 5 complete seasons (\codesm{2020-21..2024-25}).
+        \item \textbf{Cleaning (\codesm{prepare\_nba\_data.py}):} $-11,980$ exhibition rows (Preseason/All-Star), $-33,341$ DNP rows (\codesm{minutes<=0}), \textbf{0 technical duplicates}, 0 shot anomalies, \codesm{LA Clippers} normalized (exact 30 franchises).
+      \end{itemize}
+      \vspace{0.08cm}
+      \scriptsize\setlength{\tabcolsep}{4pt}
+      \begin{tabular}{@{}lrrr@{}}
         \toprule
-        \textbf{Column} & \textbf{Non-empty} & \textbf{Distinct} & \textbf{Example} \\
+        \textbf{Season} & \textbf{Box scores} & \textbf{Games} & \textbf{Players} \\
         \midrule
-        \texttt{\#Code\_commune\_INSEE} & 39,192 & 35,007 & \texttt{54395} \\
-        \texttt{Nom\_de\_la\_commune} & 39,192 & 32,715 & \texttt{NANCY} \\
-        \texttt{Code\_postal} & 39,192 & 6,328 & \texttt{54000} \\
-        \texttt{Libellé\_d\_acheminement} & 39,192 & 32,861 & \texttt{NANCY} \\
-        \texttt{Ligne\_5} & 4,804 & 4,548 & \textit{(locality)} \\
+        \texttt{2020-2021} \textit{(72-g)} & 24,774 & 1,171 & 540 \\
+        \texttt{2021-22} / \texttt{2022-23} & 27,792 / 27,469 & 1,323 / 1,320 & 603 / 541 \\
+        \texttt{2023-24} / \texttt{2024-25} & 27,893 / 28,261 & 1,319 / 1,321 & 570 / 569 \\
+        \textbf{Total (24 cols)} & \textbf{136,189} & \textbf{6,454} & \textbf{990} \\
         \bottomrule
       \end{tabular}
     \end{column}
     \begin{column}{0.40\textwidth}
-      \begin{exampleblock}{Real-World Case: Duplicate Keys}
-        \footnotesize
-        2,298 municipalities share multiple postal codes:
+      \begin{exampleblock}{Three Indexing Key Profiles}
+        \scriptsize
         \begin{itemize}
-          \item \textbf{Nancy} (\codesm{54395}): 2 records (\codesm{54000}, \codesm{54100}).
-          \item \textbf{Metz} (\codesm{57463}): 3 records (\codesm{57000}, \codesm{57050}, \codesm{57070}).
-          \item Municipality \codesm{14371}: up to 22 records.
+          \item \textbf{Strategy A (\codesm{player\_id}):} 990 distinct keys, mean 137.6 games/key (max 457, Mikal Bridges).
+          \item \textbf{Strategy B (\codesm{player\_id, season}):} 2,823 keys, mean 48.2 games/key (max 105, Max Strus \codesm{22-23}).
+          \item \textbf{Strategy C (\codesm{player\_id, game\_id}):} \textbf{136,189 unique keys} (1.00 row/key).
         \end{itemize}
         \vspace{2pt}
-        $\Rightarrow$ Each key stores a list of records to avoid silent data loss.
+        \textbf{Key distinction:} 0 technical duplicates vs.\ legitimate multi-game key repetition!
       \end{exampleblock}
+      \vspace{0.06cm}
+      \scriptsize\color{idmcgris}
+      Cleaned CSV: 18.12\,MiB, UTF-8, SHA-256 archived in \codesm{README\_DATA.md}.
     \end{column}
   \end{columns}
 \end{frame}
@@ -238,27 +239,30 @@
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \footnotesize
-      A B-tree of order $n$ (default $n = 2$) is a balanced multi-way search tree maintaining five structural invariants:
+      Order-$n$ balanced multi-way search tree (default $n = 2$) preserving five structural invariants:
       \begin{enumerate}
-        \item At most $2n = 4$ keys and $2n + 1 = 5$ children per page.
-        \item At least $n = 2$ keys per non-root page ($\ge 1$ in non-empty root).
-        \item Keys strictly sorted inside each page.
-        \item Strict separation: $\text{enfants}[i] < k_i < \text{enfants}[i+1]$.
-        \item All leaf pages at the exact same depth.
+        \item Capacity: at most $2n = 4$ keys and $2n + 1 = 5$ children.
+        \item Minimum fill: $\ge n = 2$ keys outside root ($\ge 1$ in non-empty root).
+        \item Strict ascending order inside each page: $k_0 < k_1 < \dots < k_{x-1}$.
+        \item Subtree interval separation: $\text{enfants}[i] < k_i < \text{enfants}[i+1]$.
+        \item Uniform leaf depth across the entire tree.
       \end{enumerate}
-      \vspace{0.1cm}
-      \begin{block}{Theoretical Height Bounds ($K = 35,007$, $n = 2$)}
-        \scriptsize
-        \[
-          7 = \lceil \log_{5}(K+1) \rceil \;\le\; h \;\le\; 1 + \left\lfloor \log_{3}\!\left(\frac{K+1}{2}\right) \right\rfloor = 9
-        \]
+      \vspace{0.04cm}
+      \begin{block}{Exact Height Bounds at $n = 2$ (Verified Empirically)}
+        \tiny\setlength{\tabcolsep}{3.5pt}
+        \begin{tabular}{@{}lccc@{}}
+          \textbf{Strategy} & \textbf{Keys $K$} & \textbf{Bounds $[h_{\min}, h_{\max}]$} & \textbf{Measured $h$} \\
+          A (\codesm{player\_id}) & 990 & $[5, 6]$ & \textbf{5} \\
+          B (\codesm{player, season}) & 2,823 & $[5, 7]$ & \textbf{6} \\
+          C (\codesm{player, game}) & 136,189 & $[8, 11]$ & \textbf{10} \\
+        \end{tabular}
       \end{block}
     \end{column}
     \begin{column}{0.47\textwidth}
       \centering
-      \vspace{0.15cm}
+      \vspace{0.08cm}
       \begin{tikzpicture}[
-        scale=0.78, transform shape,
+        scale=0.73, transform shape,
         font=\sffamily\scriptsize,
         keybox/.style={rectangle, draw=idmcpetrol, fill=idmcbg, minimum width=1.28cm, minimum height=0.62cm, align=center, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
         ptrbox/.style={rectangle, draw=idmcpetrol!70, fill=white, minimum width=0.46cm, minimum height=0.62cm, align=center, font=\sffamily\tiny, text=idmcgris},
@@ -290,24 +294,24 @@
         \node[subbox, below=36pt of p4, xshift=0.1cm] (s4) {$> k_3$};
         \foreach \i in {0,1,2,3,4} {\draw[arr] (p\i.south) -- (s\i.north);}
       \end{tikzpicture}
-      \vspace{0.22cm}
+      \vspace{0.2cm}
       \begin{flushleft}
         \scriptsize
-        \textbf{Python attributes (\codesm{btree.py}):}\\
-        \codesm{est\_feuille}, \codesm{cles}, \codesm{valeurs} (lists of records), and \codesm{enfants}.
+        \textbf{Domain-agnostic Python engine (\codesm{btree.py}):}\\
+        Handles integer keys (\codesm{2544}), strings (\codesm{'O'}), and composite tuples (\codesm{(1641705, '2024-2025')}) via Python's lexicographic comparison.
       \end{flushleft}
     \end{column}
   \end{columns}
 \end{frame}
 
 % ======================================================================
-% SLIDE 5 — SEARCH ALGORITHM AND DUPLICATE KEYS
+% SLIDE 5 — SEARCH AND INDEXING STRATEGIES
 % ======================================================================
-\begin{frame}[fragile]{Search Algorithm and Duplicate Keys}
+\begin{frame}[fragile]{Search and Indexing Strategies}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
       \footnotesize
-      Iterative descent from the root (no recursion stack overhead):
+      Iterative descent in $O(1)$ extra memory (\codesm{btree.py}):
 \begin{lstlisting}[language=Python]
 def rechercher(self, cle):
     page = self.racine
@@ -321,49 +325,44 @@ def rechercher(self, cle):
             return None
         page = page.enfants[i]
 \end{lstlisting}
-      \vspace{0.15cm}
+      \vspace{0.1cm}
       \scriptsize
-      \textbf{Duplicate keys:} if a key already exists during insertion, the new record is appended to \codesm{page.valeurs[i]} without duplicating the key in \codesm{page.cles}.
+      \textbf{Multi-game storage:} duplicate keys append to \codesm{page.valeurs[i]} without duplicating keys or triggering splits.
     \end{column}
     \begin{column}{0.52\textwidth}
       \centering
       \begin{tikzpicture}[
-        scale=0.78, transform shape,
+        scale=0.75, transform shape,
         font=\sffamily\scriptsize,
-        page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbg, inner sep=3.5pt, font=\ttfamily\scriptsize},
-        hit/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
-        edge/.style={-{Stealth[length=4pt]}, draw=idmcgris!70, line width=0.6pt},
-        path/.style={-{Stealth[length=4.5pt]}, draw=idmcaccent, line width=1pt}
-      ]
-        \node[page, draw=idmcpetrol, line width=0.9pt] (root) at (0,0) {G \textbar{} M \textbar{} U};
-        \node[right=6pt of root, font=\sffamily\tiny\bfseries, text=idmcpetrolfonce] {\texttt{'O'} $\Rightarrow i=2$};
-        \node[page] (l0) at (-3.5,-1.35) {B \textbar{} D \textbar{} E};
-        \node[page] (l1) at (-1.45,-1.35) {H \textbar{} J};
-        \node[hit]  (l2) at (0.85,-1.35) {N \textbar{} \underline{O} \textbar{} R \textbar{} T};
-        \node[page] (l3) at (3.4,-1.35) {V \textbar{} X \textbar{} Y \textbar{} Z};
-        \draw[edge] (root.south west) -- (l0.north);
-        \draw[edge] ($(root.south)+(-0.25,0)$) -- (l1.north);
-        \draw[path] ($(root.south)+(0.25,0)$) -- node[right=1pt, font=\sffamily\tiny\bfseries, text=idmcaccent] {\texttt{enfants[2]}} (l2.north);
-        \draw[edge] (root.south east) -- (l3.north);
-      \end{tikzpicture}
-
-      \vspace{0.25cm}
-      \begin{tikzpicture}[
-        scale=0.78, transform shape,
-        font=\sffamily\scriptsize,
-        knode/.style={rectangle, draw=idmcpetrol, fill=idmcbanner, minimum width=1.6cm, minimum height=0.55cm, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
-        rec/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!70, fill=idmcbg, align=left, inner sep=3.5pt, font=\ttfamily\tiny},
+        knode/.style={rectangle, draw=idmcpetrol, fill=idmcbanner, minimum width=1.65cm, minimum height=0.52cm, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
+        rec/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!70, fill=idmcbg, align=left, inner sep=3pt, font=\ttfamily\tiny},
         arr/.style={-{Stealth[length=4pt]}, draw=idmcpetrol, line width=0.7pt}
       ]
-        \node[knode] (c0) at (0,0) {'54395'};
-        \node[knode, right=0pt of c0] (c1) {'57463'};
-        \node[rec, below left=12pt and -0.5cm of c0] (r0) {[\{'NANCY', '54000'\},\\ \phantom{[}\{'NANCY', '54100'\}]};
-        \node[rec, below right=12pt and -0.5cm of c1] (r1) {[\{'METZ', '57000'\},\\ \phantom{[}\{'METZ', '57050'\},\\ \phantom{[}\{'METZ', '57070'\}]};
+        \node[knode] (c0) at (0,0) {2544};
+        \node[knode, right=0pt of c0] (c1) {201939};
+        \node[knode, right=0pt of c1] (c2) {1641705};
+        \node[rec, below left=12pt and -0.85cm of c0] (r0) {LeBron James\\333 box scores};
+        \node[rec, below=12pt of c1] (r1) {Stephen Curry\\374 box scores};
+        \node[rec, below right=12pt and -0.85cm of c2] (r2) {V.\ Wembanyama\\117 box scores};
         \draw[arr] (c0.south) -- (r0.north);
         \draw[arr] (c1.south) -- (r1.north);
-        \node[below=1pt of r0, font=\sffamily\tiny\itshape, text=idmcpetrol] {Nancy: 1 key, 2 records};
-        \node[below=1pt of r1, font=\sffamily\tiny\itshape, text=idmcpetrol] {Metz: 1 key, 3 records};
+        \draw[arr] (c2.south) -- (r2.north);
       \end{tikzpicture}
+
+      \vspace{0.18cm}
+      \scriptsize
+      \begin{tabular}{@{}llrrl@{}}
+        \toprule
+        \textbf{Strat.} & \textbf{Key ($n=2$)} & \textbf{Pages} & \textbf{Occ.} & \textbf{Query target} \\
+        \midrule
+        \textbf{A} & \codesm{player\_id} & 366 & 67.6\% & Career stats \\
+        \textbf{B} & \codesm{(player\_id, season)} & 1,044 & 67.6\% & Season log \\
+        \textbf{C} & \codesm{(player\_id, game\_id)} & 64,828 & 52.5\% & Single game \\
+        \bottomrule
+      \end{tabular}
+      \par\vspace{4pt}
+      \tiny\color{idmcgris}
+      Notice: random-like player arrivals (A/B) reach $\approx 68\%$ fill (matching Yao's $\approx 69\%$ bound); monotonic \codesm{game\_id} suffixes (C) converge to 52.5\%.
     \end{column}
   \end{columns}
 \end{frame}
@@ -375,11 +374,11 @@ def rechercher(self, cle):
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
       \scriptsize
-      Three complementary methods in \codesm{btree.py}:
+      Three methods enforcing overflow splitting ($2n + 1$ keys):
       \begin{itemize}
-        \item \codesm{inserer}: creates a new root if a split reaches the top (only operation that increases $h$).
-        \item \codesm{\_inserer\_recursif}: descends to leaf, inserts, and propagates promoted medians upward.
-        \item \codesm{\_diviser\_page}: splits an overflowing page ($2n+1$ keys) around \codesm{milieu = n}:
+        \item \codesm{inserer}: allocates a new root if promotion reaches top (only place $h$ increases).
+        \item \codesm{\_inserer\_recursif}: appends duplicates, inserts into leaf, absorbs child promotions.
+        \item \codesm{\_diviser\_page}: extracts median at \codesm{milieu = n}:
       \end{itemize}
 \begin{lstlisting}[language=Python]
 def _diviser_page(self, page):
@@ -433,7 +432,7 @@ def _diviser_page(self, page):
         page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
         arr/.style={-{Stealth[length=4pt]}, draw=idmcpetrol, line width=0.75pt}
       ]
-        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.2, 0.85) {Overflowing root (5 keys, 6 children)};
+        \node[font=\sffamily\scriptsize\bfseries, text=idmcgris] at (-3.2, 0.85) {3. Root split after 'W' (6 children)};
         \node[box] (r0) at (-4.44,0) {G};
         \node[box, right=0pt of r0] (r1) {M};
         \node[med, right=0pt of r1] (r2) {R};
@@ -454,88 +453,79 @@ def _diviser_page(self, page):
 \end{frame}
 
 % ======================================================================
-% SLIDE 7 — VALIDATION AND LIVE PYTHON DEMONSTRATION
+% SLIDE 7 — NBA LIVE DEMONSTRATION
 % ======================================================================
-\begin{frame}{Validation and Live Python Demonstration}
+\begin{frame}[fragile]{NBA Live Demonstration}
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \card{10 / 10 Python Unit Tests Passed (\codesm{unittest})}{%
+    \begin{column}{0.46\textwidth}
+      \card{Interactive English CLI (\codesm{nba\_explorer.py})}{%
         \scriptsize
-        \begin{itemize}
-          \item \textbf{Core suite (6/6 OK, 0.001\,s):} empty tree, first insertion, non-full page, root split, \codesm{O, S, W} trace, Nancy duplicate key (\codesm{54395}).
-          \item \textbf{Full suite (4/4 OK, 0.34--0.36\,s):} empty-tree observations, 500 shuffled keys ($h \ge 3$), multi-level duplicates, full 39,192-row CSV load + 500-row cross-check.
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \code{[1]} Search player statistics (Strategy~A)
+          \item \code{[2]} Explore a player's season (Strategy~B)
+          \item \code{[3]} Compare two players (auto shared window)
+          \item \code{[4]} Display season-by-season evolution
+          \item \code{[5]} Find best single-game performances
+          \item \code{[6]} Inspect B-tree properties \& audit invariants
+          \item \code{[7]} Compare equivalent B-tree vs.\ sequential scan
+          \item \code{[0]} Exit
         \end{itemize}
       }
       \vspace{0.08cm}
-      \begin{exampleblock}{Live Run: \texttt{demo.py} ($n = 2$, full dataset)}
+      \begin{exampleblock}{10 / 10 Automated Python Tests Passed}
         \scriptsize
-        \begin{itemize}
-          \item 39,192 records / 35,007 keys loaded in \textbf{$\approx$ 0.24\,s}.
-          \item Height \textbf{$h = 9$} (bounds $[7,9]$), \textbf{17,500 pages}, \textbf{0 errors}.
-          \item \codesm{'54395'} $\to$ \codesm{['54000','54100']} \;|\; \codesm{'57463'} $\to$ 3 PCs \;|\; \codesm{'99999'} $\to$ \codesm{None}.
-        \end{itemize}
+        Core (\codesm{O,S,W} + duplicates): \textbf{6/6 OK}. Full NBA + \textbf{fault-injection invariant verifier}: \textbf{4/4 OK}.
       \end{exampleblock}
     \end{column}
-    \begin{column}{0.50\textwidth}
-      \centering
-      {\footnotesize\bfseries\color{idmcpetrolfonce}B-tree Produced by \texttt{demo.py} After \texttt{O}, \texttt{S}, \texttt{W}}\\[4pt]
-      \begin{tikzpicture}[
-        scale=0.54, transform shape,
-        font=\sffamily\scriptsize,
-        root/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, minimum width=1.0cm, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
-        inode/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, minimum width=1.5cm, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
-        leaf/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!75, fill=idmcbg, minimum width=1.45cm, inner sep=3pt, font=\ttfamily\scriptsize},
-        edge/.style={-{Stealth[length=4pt]}, draw=idmcpetrol!85, line width=0.65pt}
-      ]
-        \node[root]  (r)   at (0, 2.3)    {R};
-        \node[inode] (i1)  at (-3.1, 1.15) {G \textbar{} M};
-        \node[inode] (i2)  at (3.1, 1.15)  {U \textbar{} X};
-        \node[leaf] (f1) at (-5.4, 0) {B \textbar{} D \textbar{} E};
-        \node[leaf] (f2) at (-3.25, 0) {H \textbar{} J};
-        \node[leaf] (f3) at (-1.1, 0) {N \textbar{} O};
-        \node[leaf] (f4) at (1.1, 0)  {S \textbar{} T};
-        \node[leaf] (f5) at (3.25, 0) {V \textbar{} W};
-        \node[leaf] (f6) at (5.4, 0)  {Y \textbar{} Z};
-        \draw[edge] (r.south west) -- (i1.north);
-        \draw[edge] (r.south east) -- (i2.north);
-        \draw[edge] (i1.south west) -- (f1.north);
-        \draw[edge] (i1.south) -- (f2.north);
-        \draw[edge] (i1.south east) -- (f3.north);
-        \draw[edge] (i2.south west) -- (f4.north);
-        \draw[edge] (i2.south) -- (f5.north);
-        \draw[edge] (i2.south east) -- (f6.north);
-      \end{tikzpicture}
-      \par\vspace{3pt}
+    \begin{column}{0.52\textwidth}
+\begin{lstlisting}[basicstyle=\ttfamily\fontsize{5.8}{6.9}\selectfont]
+$ python3 Partie-1-B-Arbre/nba_explorer.py --demo
+Loaded 136,189 box scores | Build (n=2): A=0.25s, B=0.91s, C=3.90s
+
+=== LeBron James (player_id=2544) [Strategy A] ===
+Games: 333 (W-L 186-147) | 26.55 PPG, 7.95 RPG, 7.48 APG
+Global shooting: FG 51.6% | 3P 36.1% | FT 75.3% | High: 56 PTS
+
+=== Stephen Curry -- 2020-2021 [Strategy B] ===
+Games: 65 | 32.17 PPG, 5.48 RPG, 5.71 APG | 3P 42.3% | High: 62
+
+=== Victor Wembanyama (player_id=1641705) ===
+2023-2024: 71 GP | 21.44 PPG | 10.63 RPG | 3.58 BPG | 32.5% 3P
+2024-2025: 46 GP | 24.26 PPG | 11.00 RPG | 3.83 BPG | 35.2% 3P
+
+=== Live Equivalent Benchmark (Wembanyama, 136,189 rows) ===
+Strat A (117 games) : B-tree 1.96 us vs Seq 14,695.9 us (7,512x)
+Strat B (24-25, 46g): B-tree 2.15 us vs Seq 13,665.3 us (6,357x)
+Strat C (1 game)    : B-tree 3.35 us vs Seq 12,953.6 us (3,862x)
+\end{lstlisting}
+      \vspace{0.05cm}
       \scriptsize\color{idmcgris}
-      Height $h = 3$, 9 pages, 0 errors (\codesm{verifier\_proprietes()}).\\[3pt]
-      \begin{flushleft}
-        \textbf{Five invariants checked automatically:} capacity $[n, 2n]$, strict intra-page order, subtree bounds, child count $x+1$, and uniform leaf depth.
-      \end{flushleft}
+      Also verified via \codesm{demo.py}: \codesm{O,S,W} trace ($h=3$, 9 pages, 0 errors) + A/B/C full audits.
     \end{column}
   \end{columns}
 \end{frame}
 
 % ======================================================================
-% SLIDE 8 — PERFORMANCE ANALYSIS
+% SLIDE 8 — STATISTICAL ANALYSIS AND PERFORMANCE BENCHMARKS
 % ======================================================================
-\begin{frame}{Performance Analysis}
+\begin{frame}{Statistical Analysis and Performance Benchmarks}
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
       \centering
-      \includegraphics[width=0.78\textwidth]{../Rapport/figures/perf_scaling.pdf}
+      \includegraphics[width=0.94\textwidth]{../Rapport/figures/nba_stars_evolution.pdf}
     \end{column}
     \begin{column}{0.49\textwidth}
       \centering
-      \includegraphics[width=0.78\textwidth]{../Rapport/figures/perf_orders.pdf}
+      \includegraphics[width=0.94\textwidth]{../Rapport/figures/nba_strategies_compare.pdf}
     \end{column}
   \end{columns}
   \vspace{0.06cm}
-  \begin{block}{In-Memory Measurements (Python 3.15.2, macOS \texttt{arm64}) vs.\ Theory}
+  \begin{block}{Verified Findings (Python 3.15.2, macOS \texttt{arm64}, 136,189 NBA Box Scores)}
     \scriptsize
-    \begin{itemize}
-      \item \textbf{Search speedup (RAM):} \textbf{2.46\,$\mu$s} at $n=2$ (2.28\,$\mu$s at $n=4$) vs.\ \textbf{1,668.57\,$\mu$s} sequential scan ($\approx 678\times$ at $n=2$, $732\times$ at $n=4$).
-      \item \textbf{Measured 50.01\% fill factor:} caused by La Poste's natively sorted CSV (rightmost splits). The theoretical $\approx 69\%$ random-order fill factor was not measured here.
-      \item \textbf{RAM vs.\ disk ($n = 2 \to 32$):} $h$ drops from $9$ to $3$ and pages from $17,500$ to $1,093$ (theoretical disk I/O gain, not measured in RAM). In Python RAM, linear intra-page scanning slows $n=32$ (4.10\,$\mu$s); \codesm{bisect} remains a hypothesis to test.
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item \textbf{Sports (shared 2023--2025):} Curry leads 3P\% (40.3\%) \& +/- ($+3.20$); LeBron leads FG\% (52.4\%) \& APG (8.16); Wembanyama leads RPG (10.78) \& BPG (\textbf{3.68}, owning 3 of top 4 block games). Top single game: Luka Doncic \textbf{73 PTS}.
+      \item \textbf{Indexing speedup:} Strategy~A hits in \textbf{1.80\,$\mu$s} ($n=2$) / \textbf{1.58\,$\mu$s} ($n=8$) vs.\ 22,686\,$\mu$s sequential (\textbf{12,576$\times$--14,394$\times$}); Strategy~C optimal at $n=4$ (\textbf{5.22\,$\mu$s}, \textbf{2,728$\times$}) while $n=32$ cuts pages $17\times$ ($h=4$).
+      \item \textbf{Lookup vs.\ aggregation:} retrieving Curry's 374 games takes \textbf{0.47\,$\mu$s} vs.\ 2,905\,$\mu$s to aggregate stats ($6,231\times$ ratio).
     \end{itemize}
   \end{block}
 \end{frame}
@@ -550,10 +540,10 @@ def _diviser_page(self, page):
       \card{Actors, Academic Ranks, and Applications}{%
         \scriptsize
         \begin{itemize}
-          \item Single identity per person; academic rank (\codesm{Doctorant}, \codesm{ATER}, \codesm{MC}, \codesm{PR}, \codesm{CR}, \codesm{DR}) \textbf{tracked over 12 years}.
+          \item Single identity per person; career rank (\codesm{Doctorant}, \codesm{ATER}, \codesm{MC}, \codesm{PR}, \codesm{CR}, \codesm{DR}) \textbf{tracked over 12 years}.
           \item Multi-role support: an \codesm{MC} can sit on a CSE while applying for \codesm{PR}, or sit on both Nancy and Grenoble CSEs.
-          \item Degrees: ongoing PhD with planned defense date (\codesm{ATER}), awarded PhD (\codesm{MC}), awarded HDR (\codesm{PR}).
-          \item CNU qualification valid \textbf{4 years} per discipline section (e.g., section 27 Computer Science).
+          \item Degrees: awarded PhD (\codesm{MC}), awarded HDR (\codesm{PR}); \codesm{ATER} exempt from CNU (awarded PhD or ongoing PhD with planned defense $\le 18$ months).
+          \item CNU qualification valid \textbf{4 years} per discipline section (e.g., section~27).
         \end{itemize}
       }
     \end{column}
@@ -561,10 +551,10 @@ def _diviser_page(self, page):
       \card{Committees (CSE), Campaigns, and Privacy}{%
         \scriptsize
         \begin{itemize}
-          \item \textbf{4-year mandate:} \textbf{24 titulars} with strict parity (12 \codesm{PR}/\codesm{DR} + 12 \codesm{MC}/\codesm{CR}), university staff required, external members, 3-member board (\codesm{PR}/\codesm{PR}/\codesm{MC}), and substitutes.
+          \item \textbf{4-year mandate:} \textbf{24 titulars} with strict parity (12 \codesm{PR}/\codesm{DR} + 12 \codesm{MC}/\codesm{CR}), university staff required, externals required, 3-member board (\codesm{PR}/\codesm{PR}/\codesm{MC}), substitutes.
           \item \textbf{Restricted PR panel:} only the 12 \codesm{PR}/\codesm{DR} titulars review and vote ($\le 12$ votes).
-          \item \textbf{3 chronological meetings:} Preselection (2 reviewers; 2 negative reviews eliminate, no automatic admission) $<$ Audition $<$ Ranking ($\le 5$ ranked, cascade offers after refusal).
-          \item \textbf{12-year retention} and strict isolation of review reports and vote counts.
+          \item \textbf{3 chronological meetings:} Preselection (2 reviewers; 2 negative reviews eliminate, no auto-admit) $<$ Audition $<$ Ranking ($\le 5$ ranked, cascade offers).
+          \item \textbf{12-year retention} and strict report/vote confidentiality.
         \end{itemize}
       }
     \end{column}
@@ -589,27 +579,28 @@ def _diviser_page(self, page):
 % ======================================================================
 \begin{frame}{Relational Model and Normalization}
   \begin{columns}[T]
-    \begin{column}{0.45\textwidth}
-      \card{Translation to 22 Business Relations}{%
+    \begin{column}{0.46\textwidth}
+      \card{E/R $\to$ Relational (Foreign Keys Appear Here)}{%
         \scriptsize
-        \begin{itemize}
-          \item 16 entities $\to$ 16 relations (identifier becomes primary key).
-          \item 20 relationships (max $1$) $\to$ merged as foreign keys (e.g., \codesm{IdRapporteur}, \codesm{IdPresentateur}).
-          \item 6 many-to-many or ternary relationships $\to$ dedicated tables (\codesm{EstAuteur}, \codesm{Siege}, \codesm{Supplee}, \codesm{TraitePoste}, \codesm{ParticipeReunion}, \codesm{ObtientVoix}).
-          \item + 1 technical table (\codesm{compte\_utilisateur}) = \textbf{23 physical PostgreSQL tables}.
+        \textit{Zero FKs in E/R entities; \codesm{\#} added on translation:}
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{1:$n$} (\codesm{Personne}--\codesm{Candidature}): absorbed as \codesm{\#IdPersonne} inside \codesm{Candidature}.
+          \item \textbf{$n$:$m$} (\codesm{Personne}--\codesm{Publication}): associative \codesm{EstAuteur(\underline{\#IdPersonne,\#IdPublication}, Ordre)}.
+          \item \textbf{Ternary} (\codesm{Supplee}): \codesm{(\underline{\#IdMandat,\#IdTitulaire}, \#IdSuppleant)} + \codesm{UNIQUE(IdMandat,IdSuppleant)} + composite FKs to \codesm{Siege}.
+          \item \textbf{Total:} 16 entities + 6 assoc.\ = \textbf{22 business relations} (+ \codesm{compte\_utilisateur} = \textbf{23 tables}).
         \end{itemize}
       }
     \end{column}
-    \begin{column}{0.53\textwidth}
-      \begin{block}{Normalization (BCNF: every determinant of a non-trivial FD is a superkey)}
-        \scriptsize
-        \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.9cm}@{}}
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Exact Audit (BCNF: every determinant of non-trivial FD is a superkey)}
+        \scriptsize\setlength{\tabcolsep}{3.5pt}
+        \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.8cm}@{}}
           \toprule
-          \textbf{Level} & \textbf{Relations and Justification} \\
+          \textbf{Level} & \textbf{Relations and Mathematical Justification} \\
           \midrule
-          \textbf{18 BCNF} & \codesm{Personne} (rank extracted), \codesm{Siege} (no partial FD), \codesm{Supplee} (2 candidate keys), \codesm{Poste} (no transitive \codesm{\#IdCSE}), etc. \\
-          \textbf{3 derived} & \codesm{Mandat}, \codesm{Qualification}, \codesm{Reunion}: derived temporal attribute locked by \codesm{CHECK}/trigger. \\
-          \textbf{1 in 3NF} & \codesm{TourVote} keeps \codesm{\#IdReunion} to directly audit the ranking meeting. \\
+          \textbf{18 BCNF} & \codesm{Personne}, \codesm{Siege}, \codesm{Supplee} (2 CKs), \codesm{Poste} (no \codesm{\#IdCSE}), \codesm{Candidature}, \codesm{Rapport}, etc. \\
+          \textbf{2 in 2NF*} & \codesm{Qualification}, \codesm{Reunion}: single-col PK + transitive derived date/year (\codesm{CHECK}/trigger locked; BCNF if computed). \\
+          \textbf{2 in 1NF*} & \codesm{Mandat} (partial FD \codesm{DateDebut$\to$DateFin} on CK \codesm{(IdCSE,DateDebut)}, locked by \codesm{chk\_mandat\_4ans}); \codesm{TourVote} (partial FD \codesm{IdPoste$\to$IdReunion} under single-meeting rule, locked by \codesm{trg\_verif\_tour\_vote}). \\
           \bottomrule
         \end{tabular}
       \end{block}
@@ -626,14 +617,14 @@ def _diviser_page(self, page):
       \scriptsize
       \textbf{Three enforcement layers (\codesm{01\_creation.sql}, \codesm{02\_contraintes.sql}):}
       \begin{enumerate}
-        \item \textbf{Declarative:} composite primary/foreign keys (\codesm{supplee}), \codesm{CHECK} rules (4-year durations, ATER defense, rank 1--5), partial unique indexes (1 active rank, 1 board role holder).
-        \item \textbf{PL/pgSQL triggers:} 12/12 parity, restricted PR panel, 3 chronological meetings, double negative elimination, 12-year retention on 8 tables.
-        \item \textbf{Confidentiality:} \codesm{REVOKE ALL FROM PUBLIC}, admin-only \codesm{compte\_utilisateur}, \codesm{SECURITY BARRIER} views filtered on \codesm{session\_user}.
+        \item \textbf{Declarative:} composite PK/FKs (\codesm{supplee}), \codesm{CHECK} rules (4-yr periods, ATER defense, rank 1--5), 4 partial unique indexes.
+        \item \textbf{PL/pgSQL triggers:} 12/12 parity, restricted PR panel, 3 chronological meetings, double-negative elimination, 12-yr \codesm{BEFORE DELETE} guard on 8 core workflow tables.
+        \item \textbf{Confidentiality:} \codesm{REVOKE ALL FROM PUBLIC}, DBA-only \codesm{compte\_utilisateur}, 7 \codesm{SECURITY BARRIER} views on \codesm{session\_user}.
       \end{enumerate}
-      \vspace{0.1cm}
+      \vspace{0.08cm}
       \begin{exampleblock}{Automated Validation (\texttt{run\_all\_pg14.sh})}
         \scriptsize
-        \textbf{21 / 21 tests passed} (18 business rules + 3 confidentiality tests across 5 \codesm{psql -U} accounts, spoofing denied).
+        \textbf{21 / 21 tests passed} (18 business rules + 3 multi-account confidentiality tests across 5 \codesm{psql -U} logins).
       \end{exampleblock}
     \end{column}
     \begin{column}{0.51\textwidth}
@@ -672,8 +663,8 @@ GRANT SELECT ON v_mes_votes_president   TO role_president_cse;
 % ======================================================================
 \begin{frame}{SQL Queries and Live Demonstration}
   \scriptsize
-  Executed in PostgreSQL~14.17 (\codesm{04\_requetes.sql}, live run via \codesm{run\_all\_pg14.sh}) on a coherent fictitious dataset (59 people, 5 complete mandates, 2018--2026):
-  \vspace{0.14cm}
+  Executed in PostgreSQL~14.17 (\codesm{04\_requetes.sql}, live run via \codesm{run\_all\_pg14.sh}) on our coherent fictitious dataset (59 people, 5 complete mandates, 2018--2026):
+  \vspace{0.12cm}
   \begin{center}
   \begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{8.1cm}@{}}
     \toprule
@@ -690,7 +681,7 @@ GRANT SELECT ON v_mes_votes_president   TO role_president_cse;
   \end{tabular}
   \end{center}
   \vspace{0.08cm}
-  {\centering\footnotesize\color{idmcgris}All 54 rows of Query~\textit{d)} appear in Appendix~B of the report and in \codesm{resultats\_requetes.txt}.\par}
+  {\centering\footnotesize\color{idmcgris}All 54 rows of Query~\textit{d)} appear verbatim in Appendix~C of the report and in \codesm{resultats\_requetes.txt}.\par}
 \end{frame}
 
 % ======================================================================
@@ -700,26 +691,26 @@ GRANT SELECT ON v_mes_votes_president   TO role_president_cse;
 \begin{frame}{Conclusion and Limitations}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \card{Completed and Verified Results}{%
+      \card{Verified Achievements}{%
         \scriptsize
         \begin{itemize}
-          \item \textbf{Part I (Python B-tree):} reliable indexing of 39,192 real La Poste records (35,007 keys, $h=9$, 17,500 pages), lossless duplicate keys, 10/10 unit tests passed, RAM vs.\ disk performance analysis.
-          \item \textbf{Part II (CSE PostgreSQL 14):} 16-entity E/R model, 22 normalized business relations (23 physical tables), PL/pgSQL triggers, \codesm{session\_user} confidentiality, 21/21 tests and 7 SQL queries passed.
+          \item \textbf{Part I (NBA \& Python B-tree):} 136,189 authentic box scores cleaned (\codesm{CC0}), 3 key strategies compared (up to \textbf{14,394$\times$} speedup, 67.6\% vs.\ 52.5\% occupancy), LeBron/Curry/Wembanyama analytics, English CLI, 10/10 unit tests passed.
+          \item \textbf{Part II (CSE PostgreSQL 14):} 16-entity E/R model, 22 relations (18 BCNF, 2 in 2NF*, 2 in 1NF* SQL-locked), triggers, \codesm{session\_user} privacy, 21/21 tests and 7 queries passed.
         \end{itemize}
       }
     \end{column}
     \begin{column}{0.48\textwidth}
-      \card{Limitations and Future Work}{%
+      \card{Limitations and Perspectives}{%
         \scriptsize
         \begin{itemize}
-          \item \textbf{B-tree:} implement key deletion with redistribution/merging, benchmark \codesm{bisect} intra-page search experimentally, and explore disk pagination or leaf linking (B$^+$-tree).
-          \item \textbf{CSE database:} run \codesm{EXPLAIN ANALYZE} load tests on larger volumes, add targeted foreign-key indexes, and introduce confidential-query audit logging.
+          \item \textbf{B-tree:} implement key deletion (redistribution or merging an underflowing $(n-1)$-key page with an $n$-key sibling + 1 parent separator $= 2n$ keys), benchmark \codesm{bisect}, explore disk pagination / B$^+$-tree leaf links.
+          \item \textbf{CSE database:} add \codesm{EXPLAIN ANALYZE} scaling tests, targeted FK indexes, \codesm{UPDATE}-immutability rules for 12-year archives, and confidential read-audit logs.
         \end{itemize}
       }
     \end{column}
   \end{columns}
 
-  \vspace{0.55cm}
+  \vspace{0.5cm}
   \centering
   {\large\bfseries\color{idmcpetrolfonce} Thank you for your attention}\\[4pt]
   {\small\color{idmcgris} I am ready to answer your questions.}

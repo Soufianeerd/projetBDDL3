@@ -1,33 +1,64 @@
-# Oral Defense Script Index (14 English Slides — 18 Minutes Including Live Demos)
+# Script Oral Complet (Bilingue Anglais / Traduction Française — 18 minutes, 14 diapositives)
 
-The complete English oral defense script and progressive preparation kit live in [`Soutenance/English/`](English/):
-
-- **Complete 18-minute English oral script (14 slides + live demos + transitions + Q&A + backup sheet):** [`Soutenance/English/ORAL_SCRIPT.md`](English/ORAL_SCRIPT.md)
-- **Technical vocabulary & pronunciation guide (EN/FR):** [`Soutenance/English/TECHNICAL_VOCABULARY.md`](English/TECHNICAL_VOCABULARY.md)
-- **Live terminal demonstration runbook (Python & PostgreSQL 14):** [`Soutenance/English/LIVE_DEMO.md`](English/LIVE_DEMO.md)
-- **Detailed jury Q&A bank (25 questions):** [`Soutenance/English/JURY_QUESTIONS.md`](English/JURY_QUESTIONS.md)
-- **Short pocket answers for fast memorization:** [`Soutenance/English/SHORT_ANSWERS.md`](English/SHORT_ANSWERS.md)
-- **4-stage mock defense training plan:** [`Soutenance/English/MOCK_DEFENSE.md`](English/MOCK_DEFENSE.md)
-
-The synchronized 16:9 English Beamer slideshow is [`Soutenance/presentation.pdf`](presentation.pdf), and the French written-exam revision sheets are in [`Soutenance/Revision/`](Revision/).
+> **Support associé :** `Soutenance/presentation.pdf` (14 diapositives 16:9, anglais)
+> **Script anglais intégral :** `Soutenance/English/ORAL_SCRIPT.md`
+> **Guide démo live :** `Soutenance/English/LIVE_DEMO.md`
+> **Questions du jury :** `Soutenance/English/JURY_QUESTIONS.md`
 
 ---
 
-## Summary Timing Table (18 min 00 s)
+## Diapositive 1 — Title Page (0:00–0:45)
+- **EN:** Good morning everyone. I am Soufiane EL RHADI, a third-year MIAGE student at IDMC, Université de Lorraine. Today I present my Database Project: Part I covers NBA Player Performance Analysis and Efficient Data Indexing Using B-Trees in Python, and Part II covers the Design and Implementation of a University Recruitment Database (CSE) in PostgreSQL 14. The presentation lasts 18 minutes including two live terminal demos.
+- **FR :** Bonjour à tous. Je suis Soufiane EL RHADI, étudiant en L3 MIAGE à l'IDMC, Université de Lorraine. Je présente aujourd'hui mon projet de bases de données : la Partie I porte sur l'analyse des performances de joueurs NBA et l'indexation efficace par B-arbres en Python, et la Partie II sur la conception et l'implémentation d'une base de données de recrutement universitaire (CSE) sous PostgreSQL 14. La présentation dure 18 minutes, démonstrations en direct comprises.
 
-| Slide | Exact Title (`Soutenance/presentation.pdf`) | Duration | Cumulative |
-|---:|---|---:|---:|
-| 1 | Database Project — Title Page | 0 min 40 | 0 min 40 |
-| 2 | Project Objectives | 0 min 50 | 1 min 30 |
-| 3 | Public Dataset: French Postal Codes | 1 min 05 | 2 min 35 |
-| 4 | B-tree Structure and Properties | 1 min 10 | 3 min 45 |
-| 5 | Search Algorithm and Duplicate Keys | 1 min 10 | 4 min 55 |
-| 6 | Insertion and Page Splitting | 1 min 20 | 6 min 15 |
-| 7 | Validation and Live Python Demonstration *(+ live terminal demo)* | 2 min 15 | 8 min 30 |
-| 8 | Performance Analysis | 1 min 20 | 9 min 50 |
-| 9 | University Recruitment System | 1 min 05 | 10 min 55 |
-| 10 | Entity-Relationship Model | 1 min 20 | 12 min 15 |
-| 11 | Relational Model and Normalization | 1 min 20 | 13 min 35 |
-| 12 | PostgreSQL Implementation | 1 min 20 | 14 min 55 |
-| 13 | SQL Queries and Live Demonstration *(+ live terminal demo)* | 2 min 15 | 17 min 10 |
-| 14 | Conclusion and Limitations | 0 min 50 | **18 min 00** |
+## Diapositive 2 — Project Objectives (0:45–1:45)
+- **EN:** Part I asks how B-tree indexing improves access to large-scale historical NBA performance data. I cleaned 136,189 authentic NBA box scores (`CC0`), implemented an order-$n$ B-tree from scratch in Python, compared three indexing strategies (`player_id`, `(player_id, season)`, `(player_id, game_id)`), and built sports analytics, an interactive English CLI, 10 unit tests, and benchmarks. Part II models 20 statutory university recruitment rules across 16 entities, 22 normalized relations, and 23 PostgreSQL 14 tables with triggers, 12-year retention, and `session_user` privacy.
+- **FR :** La Partie I étudie comment l'indexation par B-arbre améliore l'accès à un grand volume de statistiques historiques NBA. J'ai nettoyé 136 189 feuilles de match authentiques (`CC0`), implémenté un B-arbre d'ordre $n$ en Python standard, comparé trois stratégies d'indexation (`player_id`, `(player_id, season)`, `(player_id, game_id)`), et produit des analyses sportives, un explorateur CLI en anglais, 10 tests unitaires et des benchmarks. La Partie II modélise 20 règles de gestion universitaires en 16 entités, 22 relations normalisées et 23 tables PostgreSQL 14 avec déclencheurs, conservation 12 ans et confidentialité par `session_user`.
+
+## Diapositive 3 — NBA Dataset (1:45–3:00)
+- **EN:** Data comes from Eoin A. Moore's Kaggle dataset (v571, `CC0`). A bounded 55 MiB slice (250,398 raw rows) was filtered to five complete competitive seasons (`2020-2021` to `2024-2025`), excluding 11,980 exhibition rows and 33,341 DNP rows (`minutes <= 0`) that would otherwise distort averages. We verified 0 technical duplicates on `(player_id, game_id)`, 0 shot anomalies, and normalized `"LA Clippers"` into exact 30 franchises. Result: **136,189 played box scores**, 6,454 games, 990 players, 24 typed columns.
+- **FR :** Les données proviennent du jeu Kaggle d'Eoin A. Moore (v571, `CC0`). Une tranche ciblée de 55 Mio (250 398 lignes brutes) a été filtrée sur cinq saisons complètes (`2020-2021` à `2024-2025`), en excluant 11 980 matchs amicaux/All-Star et 33 341 lignes DNP (`minutes <= 0`) qui fausseraient les moyennes. Nous avons vérifié 0 doublon technique sur `(player_id, game_id)`, 0 anomalie de tir et normalisé `"LA Clippers"` pour retrouver exactement 30 franchises : **136 189 matchs joués**, 6 454 rencontres, 990 joueurs, 24 colonnes typées.
+
+## Diapositive 4 — B-tree Structure and Properties (3:00–4:15)
+- **EN:** Our order-$n$ B-tree ($n=2$ default) enforces five invariants: at most $2n=4$ keys and $2n+1=5$ children, at least $n=2$ keys outside the root, strict intra-page sorting, subtree interval separation, and uniform leaf depth. All measured heights at $n=2$ fall strictly inside exact theoretical bounds: $h=5 \in [5,6]$ (Strategy A), $h=6 \in [5,7]$ (Strategy B), and $h=10 \in [8,11]$ (Strategy C). Because `btree.py` only uses Python `<`, `>`, `==`, it handles integers, strings, and composite tuples unchanged.
+- **FR :** Notre B-arbre d'ordre $n$ ($n=2$ par défaut) maintient cinq invariants : au plus $2n=4$ clés et $2n+1=5$ enfants, au moins $n=2$ clés hors racine, tri strict par page, séparation par intervalles et profondeur uniforme des feuilles. Toutes les hauteurs mesurées à $n=2$ respectent les bornes théoriques exactes : $h=5 \in [5,6]$ (Stratégie A), $h=6 \in [5,7]$ (Stratégie B) et $h=10 \in [8,11]$ (Stratégie C). `btree.py` accepte entiers, chaînes et tuples composites sans modification.
+
+## Diapositive 5 — Search and Indexing Strategies (4:15–5:30)
+- **EN:** `rechercher()` descends iteratively in $O(1)$ extra space. Multi-game key repetition (e.g., 333 games for LeBron James, 374 for Stephen Curry, 117 for Victor Wembanyama) is stored losslessly as a list in `page.valeurs[i]`. Striking empirical finding: Strategies A and B reach **67.6% occupancy** (matching Yao's ~69% random-order fill), whereas Strategy C drops to **52.5%** because `game_id` increases monotonically within each player's key interval.
+- **FR :** `rechercher()` descend de manière itérative en espace auxiliaire $O(1)$. Les répétitions légitimes de clés (333 matchs pour LeBron James, 374 pour Stephen Curry, 117 pour Victor Wembanyama) sont stockées sans perte dans une liste `page.valeurs[i]`. Constat expérimental marquant : les Stratégies A et B atteignent **67,6 % de remplissage** (proche des ~69 % théoriques de Yao en ordre aléatoire), tandis que la Stratégie C descend à **52,5 %** car `game_id` croît de façon monotone pour chaque joueur.
+
+## Diapositive 6 — Insertion and Page Splitting (5:30–6:45)
+- **EN:** Insertion descends recursively via `_inserer_recursif`. On overflow ($2n+1$ keys), `_diviser_page` extracts median index `n`, splits keys into $n$ left and $n$ right (and children into $n+1$ / $n+1$ on internal nodes), and promotes the median upward. Only a root split inside `inserer` increases height, as shown on the `O, S, W` trace (`R` promoted to leaf parent, then `R` becomes new root).
+- **FR :** L'insertion descend récursivement via `_inserer_recursif`. En cas de débordement ($2n+1$ clés), `_diviser_page` extrait la médiane d'indice `n`, scinde les clés en $n$ à gauche et $n$ à droite (et les enfants en $n+1$ / $n+1$ sur page interne), puis promeut la médiane. Seule la division de racine dans `inserer` augmente la hauteur, comme illustré par la trace `O, S, W`.
+
+## Diapositive 7 — NBA Live Demonstration (6:45–9:30 | DÉMO LIVE 1)
+- **EN:** Live execution of `demo.py` (`O, S, W` trace + full 136,189-row A/B/C indexing) and `nba_explorer.py --demo` (8-option English terminal CLI: LeBron career stats, Curry 2020-21 via Strategy B, LeBron vs. Wembanyama fair shared 2023-2025 comparison, B-tree invariant audit, and live equivalent B-tree vs. sequential search showing 3,800x–7,500x speedups). 10/10 Python unit tests pass, including fault injection on `verifier_proprietes()`.
+- **FR :** Exécution en direct de `demo.py` et `nba_explorer.py --demo` (interface terminal anglaise à 8 options : statistiques de LeBron, saison 2020-21 de Curry en Stratégie B, comparaison équitable 2023-2025 LeBron vs Wembanyama, audit des invariants et comparaison équivalente B-arbre vs séquentiel avec accélérations de 3 800× à 7 500×). 10/10 tests unitaires Python réussis, y compris l'injection de fautes sur `verifier_proprietes()`.
+
+## Diapositive 8 — Statistical Analysis and Performance Benchmarks (9:30–11:00)
+- **EN:** Left chart: fair 2023–2025 sports profiles with global shooting percentages (`sum(made)/sum(attempted)`): Curry leads 3P% (40.3%) and +/- (+3.20), LeBron leads FG% (52.4%) and APG (8.16), Wembanyama leads RPG (10.78) and BPG (3.68, 3 of top 4 block games); Luka Doncic holds the 73-point high. Right chart: Strategy A hits in 1.58–1.80 us (**up to 14,394x** faster than 22.7 ms sequential); Strategy C peaks at $n=4$ in Python RAM (5.22 us, 2,728x) while $n=32$ cuts pages 17x ($h=4$) for disk I/O. Separating lookup from aggregation shows Curry's 374 games load in **0.47 us** vs. **2,905 us** to aggregate ($6,231\times$).
+- **FR :** Graphique gauche : comparaison sportive équitable 2023-2025 avec pourcentages globaux (`somme réussis / somme tentés`) : Curry domine à 3 points (40,3 %) et en +/- (+3,20), LeBron aux tirs globaux (52,4 %) et passes (8,16), Wembanyama aux rebonds (10,78) et contres (3,68, 3 des 4 meilleurs matchs aux contres) ; Luka Doncic détient le record à 73 points. Graphique droit : Stratégie A en 1,58–1,80 µs (**jusqu'à 14 394×** plus rapide que 22,7 ms en séquentiel) ; Stratégie C optimale à $n=4$ en RAM Python (5,22 µs, 2 728×), tandis que $n=32$ divise les pages par 17 ($h=4$) pour le disque. Recherche pure pour Curry : **0,47 µs** contre **2 905 µs** d'agrégation ($6 231\times$).
+
+## Diapositive 9 — University Recruitment System (11:00–12:00)
+- **EN:** Part II models French university CSE recruitment (`ATER`, `MC`, `PR`): single person identity with 12-year rank history, multi-committee membership, explicit ATER assumptions (exempt from CNU, awarded PhD or ongoing PhD with defense within 18 months), 4-year mandates with 24 titulars (12/12 parity), restricted 12-member `PR` panels, 3 chronological meetings, double-negative elimination without auto-admission, max 5 ranked candidates, cascade offers, 12-year retention, and strict privacy.
+- **FR :** La Partie II modélise le recrutement universitaire par CSE (`ATER`, `MC`, `PR`) : identité unique avec historique des grades sur 12 ans, multi-appartenance, hypothèses ATER explicites (sans CNU, doctorat obtenu ou en cours avec soutenance prévue sous 18 mois), mandats de 4 ans à 24 titulaires (parité 12/12), formation restreinte `PR` (12 membres), 3 réunions chronologiques, élimination sur double avis négatif sans admission automatique, classement limité à 5, affectation en cascade, conservation 12 ans et confidentialité stricte.
+
+## Diapositive 10 — Entity-Relationship Model (12:00–13:00)
+- **EN:** 16 entities and 26 relationships: `HistoriqueGrade` separated from `Personne`, no redundant `Poste`/`Reunion`--`CSE` link, ternary `Supplee` scoped to `Mandat`, and dual links `RedigePar`/`PresentePar` on `Rapport`.
+- **FR :** 16 entités et 26 associations : `HistoriqueGrade` séparé de `Personne`, aucun lien transitif redondant `Poste`/`Reunion`--`CSE`, ternaire `Supplee` rattachée à `Mandat`, et double lien `RedigePar`/`PresentePar` sur `Rapport`.
+
+## Diapositive 11 — Relational Model and Normalization (13:00–14:15)
+- **EN:** Zero foreign keys exist in E/R entities; `#` foreign keys appear strictly on translation: 1:N (`Personne–Candidature` $\to$ `#IdPersonne` in `Candidature`), N:N (`Personne–Publication` $\to$ `EstAuteur(#IdPersonne, #IdPublication, OrdreAuteur)`), and ternary (`Supplee(#IdMandat, #IdTitulaire, #IdSuppleant)` + `UNIQUE(IdMandat, IdSuppleant)` + composite FKs to `Siege`). Total: 22 business relations + 1 technical table (`compte_utilisateur`) = 23 physical PostgreSQL tables. Exact audit under BCNF (every determinant of a non-trivial FD is a superkey): **18 strictly BCNF**, **2 in 2NF\*** (`Qualification`, `Reunion`: transitive derived dates locked by SQL), and **2 in 1NF\*** (`Mandat` and `TourVote`: partial FDs on composite candidate keys, intentionally kept for interval queries and direct audit FK, locked by `chk_mandat_4ans` and `trg_verif_tour_vote`).
+- **FR :** Aucune clé étrangère ne figure dans les entités du modèle E/A ; les clés étrangères `#` apparaissent uniquement lors du passage au relationnel : 1:N (`Personne–Candidature` $\to$ `#IdPersonne` dans `Candidature`), N:N (`Personne–Publication` $\to$ `EstAuteur(#IdPersonne, #IdPublication, OrdreAuteur)`), et ternaire (`Supplee(#IdMandat, #IdTitulaire, #IdSuppleant)` + `UNIQUE(IdMandat, IdSuppleant)` + clés étrangères composées vers `Siege`). Total : 22 relations métier + 1 table technique (`compte_utilisateur`) = 23 tables physiques PostgreSQL. Audit exact en BCNF (tout déterminant d'une DF non triviale est une superclé) : **18 strictement BCNF**, **2 en 2FN\*** (`Qualification`, `Reunion` : dates dérivées transitives verrouillées en SQL) et **2 en 1FN\*** (`Mandat` et `TourVote` : DF partielles sur clés candidates composites, dénormalisations volontaires verrouillées par `chk_mandat_4ans` et `trg_verif_tour_vote`).
+
+## Diapositive 12 — PostgreSQL Implementation (14:15–15:15)
+- **EN:** Three layers in PostgreSQL 14: declarative constraints & 4 partial unique indexes; 11 PL/pgSQL business triggers + 8 `BEFORE DELETE` 12-year retention guards; and `REVOKE ALL FROM PUBLIC` with 7 `SECURITY BARRIER` views joined to DBA-only `compte_utilisateur` on `session_user` to block spoofing. 21/21 automated tests pass.
+- **FR :** Trois couches sous PostgreSQL 14 : contraintes déclaratives et 4 index uniques partiels ; 11 déclencheurs métier PL/pgSQL + 8 gardes `BEFORE DELETE` de conservation 12 ans ; et `REVOKE ALL FROM PUBLIC` avec 7 vues `SECURITY BARRIER` filtrées sur `session_user` via `compte_utilisateur` (accessible uniquement au DBA) pour empêcher l'usurpation. 21/21 tests automatisés réussis.
+
+## Diapositive 13 — SQL Queries and Live Demonstration (15:15–17:15 | DÉMO LIVE 2)
+- **EN:** Live run of `zsh Partie-2-Conception/sql/run_all_pg14.sh`: executes all 7 required queries (`a` to `g`) on our coherent fictitious dataset (59 people, 5 mandates, 2018–2026) — 5 Nancy MC applicants, 3 Nancy & Paris via `INTERSECT`, 3 publications for G. Dupont in 2018, 54 active Nancy/Grenoble committee rows (verbatim in Appendix C), 4 shared members, 2018 public rankings, and 13 rolling 5-year rankings showing cascade offer on `NCY-2022-PR-01` — plus 21/21 passing tests across 5 `psql -U` logins.
+- **FR :** Exécution en direct de `zsh Partie-2-Conception/sql/run_all_pg14.sh` : exécute les 7 requêtes demandées (`a` à `g`) sur le jeu fictif cohérent (59 personnes, 5 mandats, 2018-2026) — dont les 54 lignes actives de `d)` en Annexe C et l'affectation en cascade de `g)` — ainsi que les 21/21 tests réussis sur 5 comptes `psql -U`.
+
+## Diapositive 14 — Conclusion and Limitations (17:15–18:00)
+- **EN:** Both systems are complete and verified locally (136,189 authentic NBA rows, up to 14,394x speedup, 10/10 Python tests; 23 PostgreSQL tables, 21/21 DB tests, 7 SQL queries). Future work: B-tree key deletion (redistribution or merging an underflowing $(n-1)$-key page with an $n$-key sibling and 1 parent separator into $2n$ keys), `bisect` benchmarking, disk/B$^+$-tree pagination, PostgreSQL `EXPLAIN ANALYZE` scaling, `UPDATE`-immutability rules, and read-audit logging. Thank you — I am ready for your questions.
+- **FR :** Les deux systèmes sont complets et vérifiés localement (136 189 lignes NBA authentiques, jusqu'à 14 394× d'accélération, 10/10 tests Python ; 23 tables PostgreSQL, 21/21 tests BDD, 7 requêtes SQL). Perspectives : suppression dans le B-arbre (redistribution ou fusion d'une page déficitaire à $n-1$ clés avec une voisine à $n$ clés et 1 séparateur parent $= 2n$ clés), benchmark `bisect`, pagination disque/B$^+$-arbre, tests de charge `EXPLAIN ANALYZE`, immutabilité en `UPDATE` et journalisation des lectures confidentielles. Merci pour votre attention, je suis prêt à répondre à vos questions.

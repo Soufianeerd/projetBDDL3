@@ -16,7 +16,72 @@ Translating our 16-entity, 26-relationship conceptual schema into a relational m
     \end{itemize}
 \end{enumerate}
 
-This transformation produces exactly $16 + 6 = \mathbf{22}$ \textbf{business relations}.
+This transformation produces exactly $16 + 6 = \mathbf{22}$ \textbf{business relations}. Crucially, \textbf{foreign keys (\texttt{\#}) never appear inside E/R entities}: they are introduced exclusively during this E/R-to-relational translation step, either when absorbing a 1:$n$ relationship into the max-1 relation or when materializing an $n$:$m$ or ternary relationship as an associative table. Figure~\ref{fig:er-to-rel} illustrates all three transformation mechanisms side by side on concrete CSE examples.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+  \centering
+  \begin{tikzpicture}[
+    scale=0.68, transform shape,
+    font=\sffamily\scriptsize,
+    erbox/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, align=left, inner sep=3.5pt, minimum width=2.4cm},
+    errel/.style={ellipse, draw=idmcpetrol, fill=white, align=center, inner sep=2pt, minimum width=1.65cm},
+    relbox/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, align=left, inner sep=4pt, minimum width=7.5cm},
+    card/.style={font=\sffamily\tiny\bfseries, fill=white, inner sep=1pt, text=idmcpetrolfonce},
+    trans/.style={-{Stealth[length=5.5pt]}, draw=idmcaccent, line width=1.2pt}
+  ]
+    % Column headers
+    \node[font=\sffamily\footnotesize\bfseries, text=idmcpetrol] at (-4.6, 5.1) {Conceptual E/R Model (Zero Foreign Keys)};
+    \node[font=\sffamily\footnotesize\bfseries, text=idmcaccent] at (4.4, 5.1) {Relational Model (Foreign Keys \texttt{\#} Introduced Here)};
+
+    % --- Row 1: 1:N Personne -- Depose -- Candidature ---
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris, anchor=west] at (-8.8, 4.35) {1. Binary 1:$n$ relationship (absorption into max-1 side):};
+    \node[erbox] (p1) at (-7.4, 3.45) {\textbf{Personne}\\\underline{IdPersonne}, Nom};
+    \node[errel] (d1) at (-4.6, 3.45) {\textbf{Depose}};
+    \node[erbox] (c1) at (-1.7, 3.45) {\textbf{Candidature}\\\underline{IdCandidature}, DateDepot};
+    \draw[line width=0.7pt] (p1.east) -- node[card,pos=0.35,above]{0,n} (d1.west);
+    \draw[line width=0.7pt] (d1.east) -- node[card,pos=0.65,above]{1,1} (c1.west);
+
+    \draw[trans] (-0.25, 3.45) -- node[above=1pt, font=\sffamily\tiny\bfseries, text=idmcaccent] {FK added} (0.6, 3.45);
+    \node[relbox] (r1) at (4.5, 3.45) {%
+      \textbf{Personne}(\underline{IdPersonne}, Nom, Prenom, Email, \dots)\\
+      \textbf{Candidature}(\underline{IdCandidature}, DateDepot, \dots, \textbf{\color{idmcaccent}\#IdPersonne})\\
+      {\tiny\color{idmcgris}\textit{Note:} \texttt{\#IdPersonne} is absent in E/R entity \texttt{Candidature}; added here via \texttt{(1,1)}.}
+    };
+
+    % --- Row 2: N:N Personne -- EstAuteur -- Publication ---
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris, anchor=west] at (-8.8, 2.25) {2. Binary $n$:$m$ relationship (dedicated associative table):};
+    \node[erbox] (p2) at (-7.4, 1.35) {\textbf{Personne}\\\underline{IdPersonne}, Nom};
+    \node[errel] (ea) at (-4.6, 1.35) {\textbf{EstAuteur}\\{\tiny OrdreAuteur}};
+    \node[erbox] (pu) at (-1.7, 1.35) {\textbf{Publication}\\\underline{IdPublication}, Titre};
+    \draw[line width=0.7pt] (p2.east) -- node[card,pos=0.35,above]{0,n} (ea.west);
+    \draw[line width=0.7pt] (ea.east) -- node[card,pos=0.65,above]{1,n} (pu.west);
+
+    \draw[trans] (-0.25, 1.35) -- node[above=1pt, font=\sffamily\tiny\bfseries, text=idmcaccent] {new table} (0.6, 1.35);
+    \node[relbox] (r2) at (4.5, 1.35) {%
+      \textbf{EstAuteur}(\underline{\textbf{\color{idmcaccent}\#IdPersonne}, \textbf{\color{idmcaccent}\#IdPublication}}, OrdreAuteur)\\
+      {\tiny\color{idmcgris}\textit{Composite PK} combines both entity IDs (both are FKs) and carries \texttt{OrdreAuteur}.}
+    };
+
+    % --- Row 3: Ternary Supplee ---
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcgris, anchor=west] at (-8.8, 0.15) {3. Ternary relationship (\textit{Titular}, \textit{Substitute}, \texttt{Mandat}):};
+    \node[erbox] (p3) at (-7.4, -0.85) {\textbf{Personne}\\\underline{IdPersonne}, Nom};
+    \node[errel] (sp) at (-4.6, -0.85) {\textbf{Supplee}};
+    \node[erbox] (m3) at (-1.7, -0.85) {\textbf{Mandat}\\\underline{IdMandat}, DateDebut};
+    \draw[line width=0.7pt] (p3.north east) to[bend left=14] node[card,pos=0.5,above]{0,n [Tit.]} (sp.155);
+    \draw[line width=0.7pt] (p3.south east) to[bend right=14] node[card,pos=0.5,below]{0,n [Sub.]} (sp.205);
+    \draw[line width=0.7pt] (sp.east) -- node[card,pos=0.65,above]{0,n} (m3.west);
+
+    \draw[trans] (-0.25, -0.85) -- node[above=1pt, font=\sffamily\tiny\bfseries, text=idmcaccent] {ternary table} (0.6, -0.85);
+    \node[relbox] (r3) at (4.5, -0.85) {%
+      \textbf{Supplee}(\underline{\textbf{\color{idmcaccent}\#IdMandat}, \textbf{\color{idmcaccent}\#IdTitulaire}}, \textbf{\color{idmcaccent}\#IdSuppleant})\\
+      {\tiny\color{idmcgris}\texttt{UNIQUE(IdMandat, IdSuppleant)}; composite FKs to \texttt{Siege(IdMandat, IdPersonne)}.}
+    };
+  \end{tikzpicture}
+  \captionof{figure}{Visual E/R-to-relational transformation illustrating where foreign keys (\texttt{\#}) appear across 1:$n$ (\code{Depose}), $n$:$m$ (\code{EstAuteur}), and ternary (\code{Supplee}) patterns.}
+  \label{fig:er-to-rel}
+\end{minipage}
+\end{center}
 
 \subsection{Complete Relational Schema (22 Business Relations)}
 Primary keys are underlined, foreign keys are prefixed with \texttt{\#}, and secondary candidate keys (enforced via \code{UNIQUE} in SQL) are noted explicitly.
@@ -51,6 +116,7 @@ Primary keys are underlined, foreign keys are prefixed with \texttt{\#}, and sec
 \subsection{Key Design Choices and the 23rd Technical Security Table}
 \begin{itemize}
   \item \textbf{Simple surrogate primary keys vs.\ natural/composite keys:} entity relations that accumulate historical rows or serve as foreign-key targets (\code{Personne}, \code{Mandat}, \code{Poste}, \code{Candidature}, \code{Rapport}, \code{TourVote}) use compact integer surrogate keys (\code{SERIAL}) while preserving natural business keys as \code{UNIQUE} constraints (e.g., \code{Email}, \code{ReferencePoste}, \code{(IdPersonne, IdPoste)}). By contrast, \code{Discipline} uses the official natural identifier \code{NumSectionCNU}, and the six associative tables use natural composite primary keys directly.
+  \item \textbf{Justification of composite keys and \code{UNIQUE} constraints:} all six associative tables use minimal natural composite primary keys directly (\code{EstAuteur}, \code{Siege}, \code{Supplee}, \code{TraitePoste}, \code{ParticipeReunion}, \code{ObtientVoix}) to forbid duplicate links natively (e.g., preventing a person from holding two seats in the same mandate or receiving two vote rows in the same ballot round). Meanwhile, natural business identifiers on entity tables are locked by \code{UNIQUE} constraints—\code{Email}, \code{NomUniversite}, \code{IntituleDiscipline}, \code{CodeCSE}, (\code{IdUniversite}, \code{NumSectionCNU}), (\code{IdCSE}, \code{DateDebutMandat}), \code{ReferencePoste}, (\code{IdPersonne}, \code{DateDebutGrade}), (\code{IdPersonne}, \code{IdPoste}), (\code{IdCandidature}, \code{IdRapporteur}), (\code{IdPoste}, \code{RangVise}, \code{NumeroTour}), and (\code{IdMandat}, \code{IdSuppleant})—preserving business uniqueness while keeping compact integer \code{SERIAL} foreign keys.
   \item \textbf{Composite foreign keys on \code{Supplee}:} rather than referencing \code{Mandat} and \code{Personne} independently, \code{Supplee} defines two composite foreign keys \code{(IdMandat, IdTitulaire)} and \code{(IdMandat, IdSuppleant)} referencing \code{Siege(IdMandat, IdPersonne)}. This declaratively makes it impossible to assign a substitute who does not sit on that exact mandate.
   \item \textbf{Distinction of the 23rd physical table (\code{compte\_utilisateur}):} in PostgreSQL~14 (\code{02_contraintes.sql}), one additional technical table—\code{compte_utilisateur}(\underline{\code{nom_compte_pg}}, \texttt{\#id\_personne})—binds each authenticated PostgreSQL login (\code{session_user}) to a unique \code{Personne}. Because it serves purely as a DBMS security mechanism rather than a domain concept, we strictly distinguish the \textbf{22 business relations} of the relational model from the \textbf{23 physical PostgreSQL tables} deployed in schema \code{cse}.
 \end{itemize}

@@ -36,9 +36,9 @@ Une décomposition doit préserver :
 - **Définition exacte :** pour **toute** dépendance fonctionnelle non triviale $X \to Y$, le déterminant $X$ doit être une **superclé** (c'est-à-dire contenir une clé candidate).
 - **Différence 3FN vs BCNF :** la BCNF est strictement plus forte que la 3FN ; elle interdit même qu'un attribut *appartenant à une clé candidate* soit déterminé par un ensemble qui n'est pas une superclé.
 - **Bilan projet CSE (22 relations métier) :**
-  - **18 relations en BCNF** (`Personne`, `Siege`, `Supplee`, `Poste`, etc.).
-  - **3 relations à attribut temporel dérivé contrôlé** (`Mandat`, `Qualification`, `Reunion`) verrouillé par `CHECK`/trigger.
-  - **1 relation en 3FN** (`TourVote`, qui conserve `#IdReunion` pour la traçabilité d'audit).
+  - **18 relations strictement en BCNF** (`Personne`, `Siege`, `Supplee`, `Poste`, etc.).
+  - **2 relations en 2FN\*** (`Qualification`, `Reunion`) : clé candidate mono-attribut + colonne temporelle dérivée (`DateFin`, `AnneeSession`, DF transitive verrouillée par `CHECK`/trigger ; BCNF si calculée à la volée).
+  - **2 relations en 1FN\*** (`Mandat`, `TourVote`) : DF partielle sur une clé candidate composite (`DateDebutMandat -> DateFinMandat` dans `(IdCSE, DateDebutMandat)` ; `IdPoste -> IdReunion` dans `(IdPoste, RangVise, NumeroTour)` sous la règle d'une seule réunion de classement par poste), volontairement conservées pour les requêtes d'intervalle et l'audit FK, et verrouillées par `chk_mandat_4ans` et `trg_verif_tour_vote`.
 
 ---
 

@@ -1,23 +1,39 @@
-=== BENCHMARK B-ARBRE (mesures réelles reproductibles) ===
-Date        : 2026-12-04T19:19:29
+=== NBA B-TREE BENCHMARK SUITE (AUTHENTIC MEASURED RESULTS) ===
+Date        : 2026-12-09 15:51:52
 Python      : 3.15.2
 Machine     : Darwin arm64
-Dataset     : codes_postaux_france.csv (39192 enregistrements, 35007 clés INSEE)
+Dataset     : nba_player_box_scores_2020_2025.csv (136,189 played box scores, 2020-2025)
 
---- 1. Montée en charge (ordre n = 2, max 4 clés/page) ---
-  Enreg. |    Clés | Hauteur |   Pages | Rempl.% | Insert (s) | Valide
-    1000 |     911 |       6 |     453 |  50.28% |     0.0048 |   True
-    5000 |    4513 |       8 |    2254 |  50.06% |     0.0279 |   True
-   10000 |    8921 |       8 |    4458 |  50.03% |     0.0556 |   True
-   20000 |   17822 |       9 |    8909 |  50.01% |     0.1146 |   True
-   39192 |   35007 |       9 |   17500 |  50.01% |     0.2722 |   True
+--- 1. Volume Scaling (Strategy C: (player_id, game_id), order n = 2) ---
+   Rows | Distinct Keys | Height |  Pages |  Occ.% | Insert(s) | Hit(us) | Miss(us) | SeqHit(us) | Valid
+   1000 |          1000 |      6 |    360 | 69.44% |    0.0025 |    2.16 |     2.21 |      28.95 |  True
+   5000 |          5000 |      7 |   2083 | 60.01% |    0.0212 |    2.92 |     2.86 |     101.01 |  True
+  10000 |         10000 |      7 |   4449 | 56.19% |    0.0552 |    2.90 |     2.82 |     353.68 |  True
+  25000 |         25000 |      8 |  11419 | 54.73% |    0.1897 |    6.15 |     3.12 |    1311.76 |  True
+  50000 |         50000 |      9 |  23447 | 53.31% |    0.6033 |    6.33 |     3.71 |    3959.60 |  True
+ 100000 |        100000 |      9 |  47639 | 52.48% |    1.9713 |    7.83 |     4.22 |    7926.51 |  True
+ 136189 |        136189 |     10 |  64828 | 52.52% |    8.5187 |   17.35 |     7.11 |   44297.48 |  True
 
---- 2. Impact de l'ordre n sur l'ensemble complet (39 192 enregistrements) ---
-   n |   2n | Hauteur |   Pages | Rempl.% | Insert (s) | Rech.OK(µs) | Rech.KO(µs)
-   2 |    4 |       9 |   17500 |  50.01% |     0.2370 |        2.46 |        2.68
-   4 |    8 |       7 |    8751 |  50.00% |     0.2844 |        2.28 |        2.84
-   8 |   16 |       5 |    4375 |  50.01% |     0.2518 |        2.33 |        3.76
-  16 |   32 |       4 |    2188 |  50.00% |     0.3005 |        2.82 |        4.74
-  32 |   64 |       3 |    1093 |  50.04% |     0.4350 |        4.10 |        8.96
+--- 2. Impact of Order n on Full Dataset (136,189 rows, Strategy C: 136,189 unique keys) ---
+   n |  2n | Height |  Pages |  Occ.% | Insert(s) | Hit(us) | Miss(us) | Valid
+   2 |   4 |     10 |  64828 | 52.52% |    1.5520 |    6.03 |     2.94 |  True
+   4 |   8 |      7 |  31939 | 53.30% |    1.0642 |    5.22 |     4.39 |  True
+   8 |  16 |      5 |  15833 | 53.76% |    1.7807 |    7.36 |     6.95 |  True
+  16 |  32 |      4 |   7836 | 54.31% |    3.2385 |   12.65 |    12.07 |  True
+  32 |  64 |      4 |   3822 | 55.68% |    5.3341 |   20.22 |    15.00 |  True
+Reference sequential search (Strategy C, 60 keys): Hit = 14240.09 us | Miss = 23343.46 us
 
-Référence — recherche séquentielle linéaire moyenne (200 clés) : 1668.57 µs
+--- 3. Indexing Strategy Comparison (Full 136,189 rows, n = 2 and n = 8) ---
+ Strat |   n | Distinct | AvgDup | MedDup | MaxDup | Height |  Pages |  Occ.% | Insert(s) | BTreeHit(us) | BTreeMiss(us) | SeqEquiv(us) | Speedup
+   A   |   2 |      990 | 137.56 |   97.0 |    457 |      5 |    366 | 67.62% |    0.5344 |         1.80 |          3.91 |     22686.48 | 12575.7x
+   A   |   8 |      990 | 137.56 |   97.0 |    457 |      3 |     93 | 66.53% |    0.5723 |         1.58 |          2.37 |     22686.48 | 14394.2x
+   B   |   2 |     2823 |  48.24 |   52.0 |    105 |      6 |   1044 | 67.60% |    1.2880 |         4.59 |          3.57 |     24459.58 | 5334.7x
+   B   |   8 |     2823 |  48.24 |   52.0 |    105 |      3 |    250 | 70.58% |    1.1080 |        36.43 |         30.84 |     24459.58 |  671.4x
+   C   |   2 |   136189 |   1.00 |    1.0 |      1 |     10 |  64828 | 52.52% |    3.8489 |        18.88 |          6.82 |     19259.01 | 1019.9x
+   C   |   8 |   136189 |   1.00 |    1.0 |      1 |      5 |  15833 | 53.76% |    4.5740 |         9.11 |          7.09 |     19259.01 | 2114.3x
+
+--- 4. Separation of Index Lookup Time vs Statistical Aggregation Time (Strategy A, n = 2) ---
+ Player               | Games | Lookup(us) | Aggregation(us) | Ratio (Agg/Lookup)
+ LeBron James         |   333 |       1.04 |         1114.70 |            1074.0x
+ Stephen Curry        |   374 |       0.47 |         2905.03 |            6230.6x
+ Victor Wembanyama    |   117 |       2.35 |          345.91 |             147.2x

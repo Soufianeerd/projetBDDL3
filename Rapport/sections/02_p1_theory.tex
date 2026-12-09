@@ -1,80 +1,75 @@
-\section{Theoretical Foundations of B-trees}
+\section{Theoretical Foundations of B-Trees}
 
-\subsection{Limitations of Classical Search Structures}
-Before adopting a B-tree, it is helpful to understand why simpler data structures fail to meet the dual requirements of fast search and dynamic updates on large datasets:
+\subsection{Limitations of Classical Search Structures on Large Sports Logs}
+Before adopting a B-tree for indexing 136,189 NBA box scores, it is instructive to compare simpler alternatives under mixed search and update workloads:
 \begin{itemize}
-  \item \textbf{Sequential scan on an unsorted file:} locating a key among $N$ records inspects $N/2$ rows on average and $N$ rows on a miss, giving $O(N)$ search time. Even on our 39,192-row CSV, linear scanning requires roughly 1.67\,ms per lookup in Python (Section~6)—unacceptable for interactive queries over millions of rows.
-  \item \textbf{Binary search on a sorted array:} sorting enables $O(\log_2 N)$ lookup (about 16 comparisons for 35,007 keys), but maintaining contiguous order under insertion or deletion requires shifting $O(N)$ elements on average. On disk, rewriting an entire sorted file per update is prohibitive.
-  \item \textbf{Unbalanced binary search tree (BST):} a BST supports $O(\log_2 N)$ search and insertion on random input, but degrades to a degenerate linked list of height $N$ whenever keys arrive in sorted order. Because \code{codes_postaux_france.csv} has 0 inversions, inserting its 35,007 keys into an unbalanced BST would produce a 35,007-level chain (exceeding Python's default recursion limit and collapsing lookup to $O(N)$).
-  \item \textbf{Balanced binary trees (AVL, Red-Black):} although balanced BSTs guarantee $O(\log_2 N)$ height, each node stores only one key and two child pointers. On block-oriented storage (disk pages of 4\,KB--16\,KB), binary branching wastes most of each page read and yields roughly $\log_2(35,007) \approx 16$ levels instead of a handful of multi-way page hops.
+  \item \textbf{Sequential scan on an unindexed list:} locating all games of one player or one exact \code{(player_id, game_id)} entry requires scanning up to $N = 136,189$ records—taking $14$--$24$\,ms per lookup in Python (Section~6). For repeated interactive comparisons or batch analytics, $O(N)$ scanning does not scale.
+  \item \textbf{Binary search on a sorted array:} sorting permits $O(\log_2 N)$ lookup ($\approx 17$ comparisons for 136,189 keys), but inserting new games after every NBA matchday requires shifting $O(N)$ elements in contiguous memory or rewriting sorted disk blocks.
+  \item \textbf{Unbalanced binary search tree (BST):} random arrivals yield $O(\log_2 N)$ depth, yet partially ordered streams—such as chronologically appended \code{game_id} values—skew BST subtrees severely, degrading worst-case lookup toward $O(N)$ and exhausting recursion limits.
+  \item \textbf{Balanced binary trees (AVL, Red-Black):} although height stays $O(\log_2 N)$ ($\approx 17$ levels for 136,189 unique keys), storing only one key per node wastes disk block bandwidth (4\,KB--16\,KB pages) and requires far more pointer hops than a multi-way page tree.
 \end{itemize}
 
-\subsection{Why B-trees Are Standard in Database Engines}
-Proposed by Bayer and McCreight in 1972, the \textbf{B-tree} is a self-balancing multi-way search tree specifically engineered for large ordered indexes. Rather than storing one key per node, each node—called a \textit{page}—packs multiple sorted keys and child pointers together, achieving a high branching factor (\textit{fanout}). Height grows only logarithmically in the branching base, all leaves remain strictly at the same depth, and page splits maintain a minimum occupancy of 50\% outside the root. These guarantees explain why B-trees and their B$^+$-tree variant (which stores all data pointers in linked leaves) remain the default index structure in PostgreSQL, MySQL/InnoDB, SQLite, Oracle, and SQL Server.
+\subsection{Why B-Trees Remain the Standard DBMS Index}
+Introduced by Bayer and McCreight in 1972, the \textbf{B-tree} is a self-balancing multi-way search tree designed to minimize page traversals while supporting dynamic updates. Each node—termed a \textit{page}—packs up to $2n$ sorted keys and $2n+1$ child pointers, providing high branching fanout, logarithmic height, uniform leaf depth, and guaranteed $\ge 50\%$ occupancy outside the root. Together with their B$^+$-tree variant (which links leaves sequentially for range scans), B-trees remain the default indexing engine in PostgreSQL, InnoDB, SQLite, Oracle, and SQL Server.
 
-\subsection{Formal Properties, Page Capacity, and Subtree Intervals}
-Following the classical order-$n$ convention ($n \ge 1$, set to $n = 2$ by default in our code), a B-tree satisfies five invariants at every moment:
+\subsection{Formal Order-\texorpdfstring{$n$}{n} Invariants and Subtree Separation}
+Following the classical order-$n$ convention ($n \ge 1$, default $n = 2$), a valid B-tree maintains five structural invariants at every state:
 \begin{enumerate}
-  \item \textbf{Maximum page capacity:} every page holds at most $2n$ keys and at most $2n + 1$ child pointers.
-  \item \textbf{Minimum page occupancy:} every non-root page holds at least $n$ keys (guaranteeing $\ge 50\%$ fill outside the root); a non-empty root holds at least $1$ key.
-  \item \textbf{Strict intra-page order:} within any page storing $x$ keys, $k_0 < k_1 < \dots < k_{x-1}$.
-  \item \textbf{Subtree interval separation:} an internal page with $x$ keys has exactly $x + 1$ child pointers $p_0, p_1, \dots, p_x$. Every key $k$ in subtree $p_0$ satisfies $k < k_0$; every key in $p_i$ ($1 \le i \le x - 1$) satisfies $k_{i-1} < k < k_i$; and every key in $p_x$ satisfies $k > k_{x-1}$.
-  \item \textbf{Uniform leaf depth:} all leaf pages lie at the exact same distance from the root.
+  \item \textbf{Maximum capacity:} every page holds at most $2n$ keys and at most $2n + 1$ child pointers.
+  \item \textbf{Minimum occupancy:} every non-root page holds at least $n$ keys ($\ge 50\%$ fill); a non-empty root holds at least $1$ key.
+  \item \textbf{Strict intra-page ordering:} within a page holding $x$ keys, $k_0 < k_1 < \dots < k_{x-1}$.
+  \item \textbf{Subtree interval separation:} an internal page with $x$ keys has exactly $x + 1$ children $p_0, \dots, p_x$ such that keys in $p_0$ are $< k_0$, keys in $p_i$ ($1 \le i \le x - 1$) satisfy $k_{i-1} < k < k_i$, and keys in $p_x$ are $> k_{x-1}$.
+  \item \textbf{Uniform leaf depth:} every leaf page sits at the exact same distance $h$ from the root.
 \end{enumerate}
 
-\subsection{Height Bounds and Asymptotic Complexity}
-Let $h$ be the number of page levels from the root ($h = 1$ for a single non-empty root page) down to the leaves, and $K \ge 1$ the number of distinct keys stored in a B-tree of order $n$.
-\begin{itemize}
-  \item \textbf{Maximum keys at height $h$ (densest tree):} every page holds $2n$ keys and branches into $2n + 1$ children, giving at most $K_{\max}(h) = (2n + 1)^h - 1$ keys. Solving for $h$ yields the lower bound:
-  \[
-    h \;\ge\; h_{\min}(n, K) \;=\; \left\lceil \log_{2n+1}(K + 1) \right\rceil.
-  \]
-  \item \textbf{Minimum keys at height $h \ge 2$ (sparsest valid tree):} the root holds $1$ key and $2$ children; every deeper level branches by $n + 1$ with $n$ keys per page, giving $K_{\min}(h) = 1 + 2n \sum_{j=0}^{h-2}(n+1)^j = 2(n+1)^{h-1} - 1$. Solving for $h$ yields the upper bound:
-  \[
-    h \;\le\; h_{\max}(n, K) \;=\; 1 + \left\lfloor \log_{n+1}\!\left(\frac{K + 1}{2}\right) \right\rfloor.
-  \]
-\end{itemize}
+\subsection{Exact Height Bounds and Complexity Across NBA Strategies}
+For a B-tree of order $n$ storing $K \ge 1$ distinct keys with height $h$ (root alone has $h = 1$), the densest valid tree packs $2n$ keys per page and branches by $2n+1$ ($K_{\max}(h) = (2n+1)^h - 1$), whereas the sparsest valid tree ($h \ge 2$) puts $1$ key in the root and $n$ keys in every other page ($K_{\min}(h) = 2(n+1)^{h-1} - 1$). Solving for $h$ yields the exact bounds:
+\[
+  h_{\min}(n, K) \;=\; \left\lceil \log_{2n+1}(K + 1) \right\rceil
+  \qquad\le\qquad h \qquad\le\qquad
+  h_{\max}(n, K) \;=\; 1 + \left\lfloor \log_{n+1}\!\left(\frac{K + 1}{2}\right) \right\rfloor.
+\]
 
-Table~\ref{tab:height-bounds} evaluates these exact bounds for our dataset ($K = 35,007$ distinct keys) across orders $n \in \{1, 2, 3, 4, 8, 16, 32\}$, together with page capacities and asymptotic operation complexities.
+Table~\ref{tab:height-bounds} evaluates these exact bounds for all three NBA indexing strategies—Strategy~A ($K = 990$), Strategy~B ($K = 2,823$), and Strategy~C ($K = 136,189$)—across orders $n \in \{1, 2, 4, 8, 16, 32\}$. Notice how every empirically measured height reported in Section~6 falls strictly inside these theoretical intervals (e.g., at $n = 2$: $h = 5 \in [5, 6]$ for Strategy~A, $h = 6 \in [5, 7]$ for Strategy~B, and $h = 10 \in [8, 11]$ for Strategy~C).
 
 \begin{center}
 \begin{minipage}{\linewidth}
-  \centering\footnotesize
-  \captionof{table}{Page capacities and exact theoretical height bounds for $K = 35,007$ distinct keys across orders $n$.}
+  \centering\scriptsize\setlength{\tabcolsep}{4.5pt}
+  \captionof{table}{Page capacities and exact theoretical height bounds $[h_{\min}, h_{\max}]$ evaluated on the three NBA indexing strategies.}
   \label{tab:height-bounds}
-  \begin{tabular}{@{}rrrrrrr@{}}
+  \begin{tabular}{@{}rrrrrccc@{}}
     \toprule
-    \textbf{Order $n$} & \textbf{Min keys ($n$)} & \textbf{Max keys ($2n$)} & \textbf{Min children} & \textbf{Max children} & \textbf{$h_{\min}(n, K)$} & \textbf{$h_{\max}(n, K)$} \\
+    \textbf{Order $n$} & \textbf{Min} & \textbf{Max} & \textbf{Min ch.} & \textbf{Max ch.} & \textbf{Strat.\ A ($990$)} & \textbf{Strat.\ B ($2,823$)} & \textbf{Strat.\ C ($136,189$)} \\
     \midrule
-    1 & 1 & 2 & 2 & 3 & 10 & 15 \\
-    \textbf{2 (default)} & \textbf{2} & \textbf{4} & \textbf{3} & \textbf{5} & \textbf{7} & \textbf{9} \\
-    3 & 3 & 6 & 4 & 7 & 6 & 8 \\
-    4 & 4 & 8 & 5 & 9 & 5 & 7 \\
-    8 & 8 & 16 & 9 & 17 & 4 & 5 \\
-    16 & 16 & 32 & 17 & 33 & 3 & 4 \\
-    32 & 32 & 64 & 33 & 65 & 3 & 3 \\
+    1 & 1 & 2 & 2 & 3 & $[7, 9]$ & $[8, 11]$ & $[11, 17]$ \\
+    \textbf{2 (default)} & \textbf{2} & \textbf{4} & \textbf{3} & \textbf{5} & $\mathbf{[5, 6]}$ & $\mathbf{[5, 7]}$ & $\mathbf{[8, 11]}$ \\
+    4 & 4 & 8 & 5 & 9 & $[4, 4]$ & $[4, 5]$ & $[6, 7]$ \\
+    8 & 8 & 16 & 9 & 17 & $[3, 3]$ & $[3, 4]$ & $[5, 6]$ \\
+    16 & 16 & 32 & 17 & 33 & $[2, 3]$ & $[3, 3]$ & $[4, 4]$ \\
+    32 & 32 & 64 & 33 & 65 & $[2, 2]$ & $[2, 3]$ & $[3, 4]$ \\
     \bottomrule
   \end{tabular}
 \end{minipage}
 \end{center}
 
-\paragraph{Operation Complexities.}
-In terms of visited pages (disk I/O metric), both \textbf{search} and \textbf{insertion} visit at most $h = O(\log_{n+1} K)$ pages, and an insertion triggers at most $h$ page splits in the worst case (cascading all the way to the root). In terms of CPU comparisons in main memory, a linear scan inside each page performs up to $2n$ comparisons per level, giving $O(n \log_{n+1} K)$ time for search and insertion (or $O(\log_2(2n) \log_{n+1} K) = O(\log_2 K)$ comparisons if binary search is used inside each page, though Python list insertions still shift up to $2n$ elements). In-order traversal visits every page and key once in $O(K)$ time.
+\paragraph{Page Complexity, CPU Cost, and Theoretical Deletion.}
+In disk-page terms, search and insertion visit at most $h = O(\log_{n+1} K)$ pages. In main memory, our linear intra-page scan inspects up to $2n$ keys per level, giving $O(n \log_{n+1} K)$ CPU comparisons for search and insertion (while in-order traversal visits all $K$ keys in $O(K)$ time). Replacing linear scanning with binary search would reduce comparisons to $O(\log_2(2n)\log_{n+1} K) = O(\log_2 K)$, though Python list shifts during insertion remain $O(n)$ per split.
+
+While key deletion is outside our implemented Python engine, its theoretical maintenance preserves the exact same five invariants: deleting an internal key swaps it with its in-order predecessor or successor in a leaf, and any resulting page underflow (a non-root page dropping to $n - 1$ keys) is repaired either by \textit{redistribution}—borrowing one key from an adjacent sibling holding $> n$ keys through the parent separator—or by \textit{merging (consolidation)}, which combines the underflowing $(n - 1)$-key page, an adjacent $n$-key sibling, and $1$ separator key from the parent into a single full page of $(n - 1) + n + 1 = 2n$ keys (propagating upward if the parent itself drops to $n - 1$ keys and decreasing height by $1$ if the root empties).
 
 \subsection{Illustrated Examples for Orders \texorpdfstring{$n = 1$, $n = 2$, and $n = 3$}{n = 1, n = 2, and n = 3}}
-To make the impact of order $n$ concrete, Figure~\ref{fig:orders-123} compares valid two-level B-trees storing keys at orders $n = 1$, $n = 2$, and $n = 3$. Higher orders pack more keys per page, widen each subtree interval fanout, and dramatically reduce the number of levels needed for a given dataset.
+Figure~\ref{fig:orders-123} compares valid two-level B-trees at orders $n = 1$, $n = 2$, and $n = 3$, illustrating how increasing $n$ packs more sorted keys into each page and expands fanout while strictly maintaining interval separation.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
   \begin{tikzpicture}[
-    scale=0.86, transform shape,
+    scale=0.84, transform shape,
     font=\sffamily\scriptsize,
     rt/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbanner, line width=0.85pt, inner sep=3.5pt, font=\ttfamily\scriptsize\bfseries, text=idmcpetrolfonce},
     lf/.style={rectangle, rounded corners=2pt, draw=idmcpetrol!75, fill=idmcbg, inner sep=3pt, font=\ttfamily\scriptsize},
     ed/.style={-{Stealth[length=4pt]}, draw=idmcpetrol!85, line width=0.6pt}
   ]
-    % Order n = 1 (max 2 keys, 3 children)
     \node[font=\sffamily\scriptsize\bfseries, text=idmcpetrol] at (-4.8, 1.85) {Order $n = 1$ (1--2 keys, 2--3 children)};
     \node[rt] (r1) at (-4.8, 1.15) {20 \textbar{} 40};
     \node[lf] (a1) at (-6.6, 0.0) {10};
@@ -84,7 +79,6 @@ To make the impact of order $n$ concrete, Figure~\ref{fig:orders-123} compares v
     \draw[ed] (r1.south) -- (a2.north);
     \draw[ed] (r1.south east) -- (a3.north);
 
-    % Order n = 2 (max 4 keys, 5 children)
     \node[font=\sffamily\scriptsize\bfseries, text=idmcpetrol] at (2.8, 1.85) {Order $n = 2$ (2--4 keys, 3--5 children)};
     \node[rt] (r2) at (2.8, 1.15) {G \textbar{} M \textbar{} U};
     \node[lf] (b1) at (-0.4, 0.0) {B \textbar{} D \textbar{} E};
@@ -96,8 +90,7 @@ To make the impact of order $n$ concrete, Figure~\ref{fig:orders-123} compares v
     \draw[ed] ($(r2.south)+(0.25,0)$) -- (b3.north);
     \draw[ed] (r2.south east) -- (b4.north);
 
-    % Order n = 3 (max 6 keys, 7 children)
-    \node[font=\sffamily\scriptsize\bfseries, text=idmcpetrol] at (0.0, -1.05) {Order $n = 3$ (3--6 keys outside root, 4--7 children; 21 keys in just 2 levels)};
+    \node[font=\sffamily\scriptsize\bfseries, text=idmcpetrol] at (0.0, -1.05) {Order $n = 3$ (3--6 keys outside root, 4--7 children; 21 keys in 2 levels)};
     \node[rt] (r3) at (0.0, -1.75) {15 \textbar{} 30 \textbar{} 50};
     \node[lf] (c1) at (-5.2, -2.95) {2 \textbar{} 5 \textbar{} 9 \textbar{} 12};
     \node[lf] (c2) at (-1.75, -2.95) {18 \textbar{} 21 \textbar{} 24 \textbar{} 27};
@@ -108,7 +101,7 @@ To make the impact of order $n$ concrete, Figure~\ref{fig:orders-123} compares v
     \draw[ed] ($(r3.south)+(0.3,0)$) -- (c3.north);
     \draw[ed] (r3.south east) -- (c4.north);
   \end{tikzpicture}
-  \captionof{figure}{Valid two-level B-tree examples for orders $n = 1$, $n = 2$, and $n = 3$, illustrating minimum occupancy ($n$ keys outside the root), maximum capacity ($2n$), and strict subtree separation.}
+  \captionof{figure}{Valid two-level B-tree examples for orders $n = 1$, $n = 2$, and $n = 3$, showing minimum occupancy ($n$ keys outside root), maximum capacity ($2n$), and strict subtree separation.}
   \label{fig:orders-123}
 \end{minipage}
 \end{center}

@@ -1,88 +1,78 @@
-\section{Functional Testing and Validation}
+\section{Automated Testing and Interactive Demonstration}
 
 \subsection{Automated Unit Testing Strategy (10 / 10 Passed)}
-To verify algorithmic correctness before benchmarking, we wrote two automated test suites using Python's standard \code{unittest} library and ran them under Python~3.15.2 (macOS \code{arm64}):
+All ten Python unit tests were updated for the NBA domain while preserving every domain-independent structural test (notably the \code{O, S, W} split trace and 500 shuffled keys) and strengthening the invariant verifier with an explicit \textbf{fault-injection robustness test}. Both suites pass 100\% under Python~3.15.2 (\code{results_tests_etape1.txt}, \code{results_tests_complet.txt}):
 \begin{itemize}
-  \item \textbf{Core suite (\code{Partie-1-B-Arbre/tests/test_btree_etape1.py}):} 6 targeted tests validating the empty tree, first insertion, in-page sorting, first root split, the exact \code{O/S/W} cascade trace, and duplicate-key accumulation (\code{Ran 6 tests in 0.000--0.001s — OK}).
-  \item \textbf{Full-scale suite (\code{Partie-1-B-Arbre/tests/test_btree_complet.py}):} 4 integration tests validating empty-tree observation methods, 500 shuffled keys (cascading splits to $h \ge 3$), multi-level duplicates, and full loading of all 39,192 CSV rows with a 500-row random integrity cross-check (\code{Ran 4 tests in 0.343--0.358s — OK}).
+  \item \textbf{Core suite (\code{Partie-1-B-Arbre/tests/test_btree_etape1.py}):} 6 targeted tests verifying empty lookup, first insertion, in-page sorting, first root split, the complete \code{O/S/W} cascade trace, and multi-game NBA duplicate-key accumulation (\code{Ran 6 tests in 0.000s — OK}).
+  \item \textbf{Full-scale NBA integration suite (\code{Partie-1-B-Arbre/tests/test_btree_complet.py}):} 4 integration tests covering empty-tree observation, 500 shuffled keys, explicit fault injection into \code{verifier_proprietes()} (verifying it catches injected overflow, underflow, unsorted keys, and leaf-depth skew!), and full 136,189-row verification across Strategies~A, B, and C (\code{Ran 4 tests in 5.410s — OK}).
 \end{itemize}
 
-\subsection{Detailed Breakdown of All Ten Python Unit Tests}
-Tables~\ref{tab:py-tests-core} and~\ref{tab:py-tests-full} document every individual test scenario, specifying its objective, initial state, operation executed, expected outcome, and locally observed result.
-
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering\scriptsize\setlength{\tabcolsep}{4pt}
-  \captionof{table}{Individual specification and results of the 6 core unit tests (\code{test_btree_etape1.py}).}
-  \label{tab:py-tests-core}
-  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}Xc@{}}
+  \captionof{table}{Specification and verified outcomes of all 10 Python unit tests (\code{test_btree_etape1.py} + \code{test_btree_complet.py}).}
+  \label{tab:py-tests-all}
+  \begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}Xc@{}}
     \toprule
-    \textbf{Test} & \textbf{Objective} & \textbf{Initial conditions} & \textbf{Operation performed} & \textbf{Expected result} & \textbf{Result} \\
+    \textbf{Suite} & \textbf{Test} & \textbf{Objective} & \textbf{Operation performed} & \textbf{Verified assertion} & \textbf{Status} \\
     \midrule
-    \codesm{test_01} & Validate empty-tree lookup & Empty \codesm{BArbre(2)} & \codesm{rechercher("A")} & Returns \codesm{None}; root keys \codesm{[]}; \codesm{est_feuille=True} & \textbf{OK} \\
-    \codesm{test_02} & First insertion and search & Empty \codesm{BArbre(2)} & Insert \codesm{"M"} (\codesm{id=1}); search \codesm{"M"}, \codesm{"A"}, \codesm{"Z"} & \codesm{["M"]} in root; record found for \codesm{"M"}; \codesm{None} for \codesm{"A"}/\codesm{"Z"} & \textbf{OK} \\
-    \codesm{test_03} & In-page sorting without split & Empty \codesm{BArbre(2)} & Insert \codesm{"U","G","M","B"} (4 keys = $2n$) & Single leaf root with sorted keys \codesm{["B","G","M","U"]} & \textbf{OK} \\
-    \codesm{test_04} & First overflow and root split & Empty \codesm{BArbre(2)} & Insert \codesm{"B","G","M","U","R"} (5 keys = $2n+1$) & Internal root \codesm{["M"]}; 2 leaf children \codesm{["B","G"]} and \codesm{["R","U"]} & \textbf{OK} \\
-    \codesm{test_05} & Leaf split then cascading root split & 2-level tree, root \codesm{["G","M","U"]}, 4 leaves & Insert \codesm{"O"}, then \codesm{"S"}, then \codesm{"W"}; search all 19 keys + 3 missing & Final root \codesm{["R"]}, internal \codesm{["G","M"]}/\codesm{["U","X"]}, 6 leaves, all lookups exact & \textbf{OK} \\
-    \codesm{test_06} & Duplicate-key record list & Empty \codesm{BArbre(2)} & Insert \codesm{"54395"} twice (\codesm{54000} and \codesm{54100}) & Single key \codesm{["54395"]} in root; \codesm{rechercher("54395")} has length 2 & \textbf{OK} \\
+    Core & \codesm{test_01} & Empty-tree lookup & \codesm{rechercher("A")} on empty \codesm{BArbre(2)} & Returns \codesm{None}; \codesm{racine.cles == []}; \codesm{est_feuille=True} & \textbf{OK} \\
+    Core & \codesm{test_02} & First insert \& lookup & Insert \codesm{"M"}; query \codesm{"M"}, \codesm{"A"}, \codesm{"Z"} & Root \codesm{["M"]}; hit returns record; misses return \codesm{None} & \textbf{OK} \\
+    Core & \codesm{test_03} & In-page sorting & Insert \codesm{"U","G","M","B"} ($2n=4$ keys) & Single leaf root sorted as \codesm{["B","G","M","U"]} & \textbf{OK} \\
+    Core & \codesm{test_04} & First root split & Insert 5th key \codesm{"R"} ($2n+1=5$) & Root \codesm{["M"]}; children \codesm{["B","G"]} and \codesm{["R","U"]} & \textbf{OK} \\
+    Core & \codesm{test_05} & \codesm{O, S, W} cascade & Insert \codesm{"O"}, \codesm{"S"}, \codesm{"W"} into 2-level tree & Final root \codesm{["R"]}, internal \codesm{["G","M"]}/\codesm{["U","X"]}, 6 leaves, all 19 hits + 3 misses exact & \textbf{OK} \\
+    Core & \codesm{test_06} & NBA duplicate key & Insert 3 box scores for LeBron (\codesm{2544}) & Single root key \codesm{[2544]}; \codesm{rechercher(2544)} returns all 3 games & \textbf{OK} \\
+    \midrule
+    Full & \codesm{test_01} & Empty observations & Call \codesm{parcours_ordonne}, \codesm{hauteur}, \codesm{compter_pages}, \codesm{afficher}, \codesm{verifier_proprietes} & \codesm{[]}, height \codesm{0}, \codesm{1} page, \codesm{"Level 0 : []"}, \codesm{(True, [])} & \textbf{OK} \\
+    Full & \codesm{test_02} & 500 shuffled keys & Insert 500 keys (seed 42); audit tree & $h \ge 3$, 0 invariant errors, in-order equals \codesm{sorted(keys)} & \textbf{OK} \\
+    Full & \codesm{test_03} & Verifier fault injection & Inject overflow, underflow, unsorted keys, leaf-depth skew into valid tree & \codesm{verifier_proprietes()} returns \codesm{False} and detects all 4 injected violations & \textbf{OK} \\
+    Full & \codesm{test_04} & Full 136,189-row A/B/C & Load NBA CSV into Strategies A, B, C; check LeBron/Curry/Wembanyama + 200 random rows & 136,189 rows, 990 / 2,823 / 136,189 distinct keys, 0 invariant errors, 200/200 exact hits & \textbf{OK} \\
     \bottomrule
   \end{tabularx}
 \end{minipage}
 \end{center}
 
-\begin{center}
-\begin{minipage}{\linewidth}
-  \centering\scriptsize\setlength{\tabcolsep}{4pt}
-  \captionof{table}{Individual specification and results of the 4 full-scale unit tests (\code{test_btree_complet.py}).}
-  \label{tab:py-tests-full}
-  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}Xc@{}}
-    \toprule
-    \textbf{Test} & \textbf{Objective} & \textbf{Initial conditions} & \textbf{Operation performed} & \textbf{Expected result} & \textbf{Result} \\
-    \midrule
-    \codesm{test_01} & Observation API on empty tree & Empty \codesm{BArbre(2)} & Call \codesm{rechercher}, \codesm{parcours_ordonne}, \codesm{hauteur}, \codesm{compter_pages}, \codesm{verifier_proprietes} & \codesm{None}, \codesm{[]}, height \codesm{0}, \codesm{1} page, \codesm{(True, [])} & \textbf{OK} \\
-    \codesm{test_02} & Cascading splits on shuffled keys & Empty \codesm{BArbre(2)}, 500 keys shuffled (seed 42) & Insert 500 keys, check invariants, in-order traversal, hits/misses, \codesm{afficher()} & $h \ge 3$, 0 invariant errors, sorted keys match \codesm{sorted(cles)}, non-empty display & \textbf{OK} \\
-    \codesm{test_03} & Multi-level duplicate keys & Empty \codesm{BArbre(2)} & Insert 60 records across 15 keys (\codesm{C00..C14}, 4 rows each) & 15 distinct keys, 60 total records, \codesm{len(rechercher("C00"))==4}, 0 errors & \textbf{OK} \\
-    \codesm{test_04} & Full 39,192-row CSV integrity & \codesm{codes_postaux_france.csv} on disk & \codesm{charger_csv(ordre=2)}; audit invariants; check Nancy/Metz/\codesm{99999}; cross-check 500 random CSV rows & 39,192 rows, 35,007 keys, $h=9$, 0 errors, Nancy 2 CPs, Metz 3 CPs, 500/500 rows found & \textbf{OK} \\
-    \bottomrule
-  \end{tabularx}
-\end{minipage}
-\end{center}
+\subsection{Interactive English Terminal Explorer (\texttt{nba\_explorer.py}) and Defense Demo}
+To present the B-tree engine concretely during the oral defense without adding unnecessary web frameworks, we built \code{Partie-1-B-Arbre/nba_explorer.py}—a clean, purely English terminal interface backed by live Strategy~A, B, and C B-tree indexes. The interactive menu provides eight direct operations:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item \code{[1] Search player statistics} — looks up any player by name or ID via Strategy~A and displays career averages, global shooting percentages, teams, and separate lookup vs.\ aggregation timings.
+  \item \code{[2] Explore a player's season} — queries composite key \code{(player_id, season)} via Strategy~B.
+  \item \code{[3] Compare two players} — compares two players side by side and automatically computes a fair shared-period comparison when their active seasons differ.
+  \item \code{[4] Display season-by-season evolution} — breaks down a player's trajectory season by season.
+  \item \code{[5] Find best performances} — ranks single-game peaks by \code{points}, \code{rebounds}, \code{assists}, \code{blocks}, or \code{steals}.
+  \item \code{[6] Inspect B-tree properties} — prints height, page count, distinct keys, occupancy, and live \code{verifier_proprietes()} audit across Strategies~A, B, and C.
+  \item \code{[7] Compare search algorithms} — benchmarks live equivalent B-tree vs.\ sequential search across Strategies~A, B, and C for a chosen player, verifying identical returned record counts.
+  \item \code{[0] Exit} — closes the terminal session cleanly.
+\end{enumerate}
 
-\subsection{Live Demonstration Output (\texttt{demo.py})}
-The reproducible demonstration script \code{Partie-1-B-Arbre/demo.py} executes both the step-by-step \code{O/S/W} trace and the complete dataset ingestion with real search queries, archiving its verbatim output in \code{Partie-1-B-Arbre/results_demo.txt} (Listing~\ref{lst:demo-output}).
+For reproducible script execution, \code{python3 Partie-1-B-Arbre/nba_explorer.py --demo} runs options \code{1--7} non-interactively (archived in \code{results_explorer_demo.txt}), while \code{demo.py} runs the \code{O/S/W} split trace alongside full NBA indexing (Listing~\ref{lst:demo-output}).
 
 \begin{center}
 \begin{minipage}{\linewidth}
-\begin{lstlisting}[style=outputstyle,caption={Authentic execution output of \texttt{python3 Partie-1-B-Arbre/demo.py} (\texttt{results\_demo.txt}).},label={lst:demo-output}]
-=== 1. Step-by-step B-tree trace (order n = 2, max 4 keys/page) ===
--- Initial B-tree structure --
-Level 0 : ['G', 'M', 'U']
-Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
--- After inserting 'O' (insertion into a non-full leaf) --
-Level 0 : ['G', 'M', 'U']
-Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
--- After inserting 'S' (leaf overflow -> split, median key 'R' promoted to parent) --
+\begin{lstlisting}[style=outputstyle,caption={Authentic excerpt of \texttt{python3 Partie-1-B-Arbre/demo.py} (\texttt{results\_demo.txt}) and \texttt{nba\_explorer.py --demo} (\texttt{results\_explorer\_demo.txt}).},label={lst:demo-output}]
+=== 1. Step-by-Step B-Tree Split Trace (n = 2: insertions O, S, W) ===
+-- After inserting 'S' (leaf split, median 'R' promoted) --
 Level 0 : ['G', 'M', 'R', 'U']
 Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'X', 'Y', 'Z']
--- After inserting 'W' (cascading split -> root split, new root ['R']) --
+-- After inserting 'W' (root split, new root ['R']) --
 Level 0 : ['R']
 Level 1 : ['G', 'M'] | ['U', 'X']
 Level 2 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'W'] | ['Y', 'Z']
-Structural invariants valid: True (errors=0) | Height=3 | Pages=9
+Invariants valid: True (errors=0) | Height=3 | Pages=9
 
-=== 2. Loading the complete public dataset (codes_postaux_france.csv, n = 2) ===
-Records inserted         : 39192
-Distinct INSEE keys      : 35007
-Verified records         : 39192 (strictly sorted in-order traversal)
-Loading time             : 0.2398 s
-B-tree height            : 9
-Total number of pages    : 17500
-Structural invariants    : True (errors=0)
+=== 2. Full NBA Dataset Indexing (136,189 played box scores, n = 2) ===
+Strat A [player_id]         : keys=    990 | 0.29s | h= 5 | pages=   366 | occ=67.62% | valid=True
+Strat B [(player, season)]  : keys=  2,823 | 0.73s | h= 6 | pages= 1,044 | occ=67.60% | valid=True
+Strat C [(player, game_id)] : keys=136,189 | 2.46s | h=10 | pages=64,828 | occ=52.52% | valid=True
 
-=== 3. Live search queries ===
-  rechercher('54395') [Nancy] -> 2 record(s): NANCY, postal codes=['54000', '54100']
-  rechercher('57463') [Metz] -> 3 record(s): METZ, postal codes=['57000', '57050', '57070']
-  rechercher('99999') [Missing key] -> None (not found)
+=== 3. Real Lookups & Equivalent Search Benchmark (Victor Wembanyama, id=1641705) ===
+Strat A rechercher(1641705)                -> 117 g | 22.55 PPG, 10.78 RPG, 3.68 BPG | FG 46.9%
+Strat B rechercher((1641705,'2024-2025'))  ->  46 g | 24.26 PPG, 11.00 RPG, 3.83 BPG
+Strat C rechercher((1641705,'22400769'))   ->   1 g (2025-02-12 vs Celtics: 17 PTS, 13 REB, 2 BLK)
+Equivalent benchmark (n=2, 136,189 rows, verified identical record counts):
+  Strat A (all 117 games)       : B-tree 1.96 us | Sequential 14,695.9 us | Speedup 7,512.3x
+  Strat B (2024-2025, 46 games) : B-tree 2.15 us | Sequential 13,665.3 us | Speedup 6,357.2x
+  Strat C (game 22400769)       : B-tree 3.35 us | Sequential 12,953.6 us | Speedup 3,861.9x
 \end{lstlisting}
 \end{minipage}
 \end{center}

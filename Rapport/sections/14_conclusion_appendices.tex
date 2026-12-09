@@ -4,8 +4,8 @@
 \subsection*{Technical Summary of Both Parts}
 This project addressed two complementary pillars of database engineering from first principles through verified local execution:
 \begin{itemize}
-  \item \textbf{Part~I — Python B-tree Implementation and Analysis:} we audited La Poste's real public postal-code dataset (39,192 records, 35,007 distinct INSEE keys, 2,298 multi-record municipalities, 360 alphanumeric Corsica codes, 0 inversions) and implemented a reusable order-$n$ B-tree engine in standard Python (\code{btree.py}, \code{loader.py}). All 10 automated unit tests passed, indexing the entire file at $n = 2$ in $\approx 0.24$\,s across 17,500 pages and 9 levels with zero invariant errors. Benchmarks demonstrated a $678\times$--$732\times$ lookup speedup over sequential scanning while rigorously separating experimental in-memory behavior (50.01\% occupancy on sorted input, optimum at $n = 4$ under linear intra-page scanning) from theoretical disk-based DBMS properties ($\approx 69\%$ random-order fill, disk I/O savings at higher orders).
-  \item \textbf{Part~II — University Recruitment Database (CSE):} we analyzed six actors and twenty statutory business rules, modeled 16 entities and 26 relationships in a modular E/R schema, translated them into 22 business relations (18 strictly in BCNF, 3 with SQL-locked derived temporal columns, 1 in 3NF), and deployed 23 physical tables in PostgreSQL~14. Declarative constraints, partial unique indexes, PL/pgSQL triggers, 12-year deletion guards, and \code{SECURITY BARRIER} views filtered on \code{session_user} passed all 21 automated tests (18 business + 3 multi-account confidentiality tests across 5 \code{psql -U} logins) and all 7 required SQL queries on our fictitious test dataset.
+  \item \textbf{Part~I — NBA Player Performance Analysis and B-Tree Indexing:} we extracted and cleaned \textbf{136,189 authentic NBA player box scores} (2020--2021 to 2024--2025, 990 players, 6,454 competitive games, 30 franchises, Kaggle \code{CC0}) from a 250,398-row raw slice, eliminating 33,341 DNP rows and normalizing franchise names with zero fabricated data. Our domain-agnostic order-$n$ Python B-tree engine (\code{btree.py}, \code{loader.py}) passed all 10 unit tests (including fault-injection checks on \code{verifier_proprietes()}) and powered an interactive English terminal explorer (\code{nba_explorer.py}) plus real sports analyses of LeBron James, Stephen Curry, and Victor Wembanyama. Benchmarks proved $1,020\times$--$14,394\times$ speedups over equivalent sequential scans, separated sub-microsecond B-tree lookup ($0.47$--$2.35$\,\textmu s) from millisecond statistical aggregation, confirmed an in-memory optimum at $n = 4$ under linear intra-page scanning, and revealed an empirical occupancy contrast between pseudo-random key arrival (67.6\% on Strategies~A and~B) and monotonic composite suffixes (52.5\% on Strategy~C).
+  \item \textbf{Part~II — University Recruitment Database (CSE):} we analyzed six actors and twenty statutory business rules, modeled 16 entities and 26 relationships in a modular E/R schema, translated them into 22 business relations (18 strictly in BCNF, 2 in 2NF* with SQL-locked derived temporal columns, and 2 in 1NF*—\code{Mandat} and \code{TourVote}—intentionally denormalized and locked by \code{CHECK}/trigger), and deployed 23 physical tables in PostgreSQL~14. Declarative constraints, partial unique indexes, PL/pgSQL triggers, 12-year deletion guards, and \code{SECURITY BARRIER} views filtered on \code{session_user} passed all 21 automated tests (18 business + 3 multi-account confidentiality tests across 5 \code{psql -U} logins) and all 7 required SQL queries on our fictitious test dataset.
 \end{itemize}
 
 \subsection*{Core Database Knowledge Applied}
@@ -14,8 +14,8 @@ Across both parts, the project put foundational third-year database concepts int
 \subsection*{Actual Limitations and Future Perspectives}
 Several well-defined limitations remain outside our current scope and provide concrete directions for future work:
 \begin{itemize}
-  \item \textbf{B-tree key deletion (not implemented):} our Python engine currently supports insertion and search only. Extending it with deletion would require replacing a deleted internal key by its in-order predecessor or successor from a leaf, then handling page underflow ($< n$ keys) through \textit{redistribution} (borrowing a key from an adjacent sibling with $> n$ keys via the parent separator) or \textit{merging} two $n$-key siblings with their parent separator (propagating upward and shrinking tree height if the root empties).
-  \item \textbf{Intra-page binary search and disk/B$^+$-tree variants:} replacing the linear \code{while} scan with \code{bisect.bisect_left} is an experimental hypothesis worth benchmarking at larger orders ($n \ge 16$). Similarly, linking leaf pages (B$^+$-tree) would support range queries (e.g., all municipalities in department \code{54*}), and serializing fixed-size pages to disk would allow measuring actual I/O counts.
+  \item \textbf{B-tree key deletion (not implemented):} our Python engine currently supports insertion and search only. Extending it with deletion would require replacing a deleted internal key by its in-order predecessor or successor from a leaf, then handling page underflow (a non-root page dropping to $n - 1$ keys) through \textit{redistribution} (borrowing one key from an adjacent sibling holding $> n$ keys via the parent separator) or \textit{merging (consolidation)}, combining the underflowing $(n - 1)$-key page, an adjacent $n$-key sibling, and $1$ parent separator into a single full page of $(n - 1) + n + 1 = 2n$ keys (propagating upward and shrinking tree height if the root empties).
+  \item \textbf{Intra-page binary search and disk/B$^+$-tree variants:} replacing the linear \code{while} scan with \code{bisect.bisect_left} is an experimental hypothesis worth benchmarking at larger orders ($n \ge 16$). Similarly, linking leaf pages (B$^+$-tree) would accelerate range queries (e.g., all box scores of a player between two dates or across a season span), and serializing fixed-size pages to disk would allow measuring actual I/O counts.
   \item \textbf{CSE database scalability and auditing:} Part~II was validated on a 59-person fictitious dataset without large-scale \code{EXPLAIN ANALYZE} query-plan profiling, targeted foreign-key B-tree indexes, or a confidential-access audit table logging read queries on \code{v_mes_votes_president} and \code{v_mes_rapports_*}. Adding those components and a web application layer would prepare the database for production deployment.
 \end{itemize}
 
@@ -31,11 +31,11 @@ This project was conducted individually by the student, who led requirements ana
   \item A.~Silberschatz, H.~F.~Korth, and S.~Sudarshan, \textit{Database System Concepts}, 7th~ed., McGraw-Hill, 2020.
   \item Pr K.~Smaïli, \textit{Database Design Course}, Licence~3 MIAGE, IDMC -- Université de Lorraine.
   \item Pr K.~Smaïli and A.~Laggoun, \textit{Database Project Specification}, Licence~3 MIAGE 2026--2027, Université de Lorraine.
-  \item La Poste, \textit{Base officielle des codes postaux (\code{laposte-hexasmal})}, French open-data portal \code{data.gouv.fr}, Open Licence v2.0 (Etalab).
+  \item E.~A.~Moore, \textit{Historical NBA Data and Player Box Scores (v571)}, Kaggle Public Dataset (\code{CC0: Public Domain}), \url{https://www.kaggle.com/datasets/eoinamoore/historical-nba-data-and-player-box-scores}, and data pipeline documentation \url{https://github.com/eoinmooremath/nba-data-pipeline}.
   \item PostgreSQL Global Development Group, \textit{PostgreSQL~14 Official Documentation}, \url{https://www.postgresql.org/docs/14/}.
 \end{itemize}
 
-\clearpage
+\needspace{10\baselineskip}
 \section*{Appendix A — Project File Organization}
 \addcontentsline{toc}{section}{Appendix A — Project File Organization}
 
@@ -46,7 +46,7 @@ This project was conducted individually by the student, who led requirements ana
   \toprule
   Directory & Main deliverables and scripts \\
   \midrule
-  \codesm{Partie-1-B-Arbre/} & B-tree engine (\codesm{btree.py}, \codesm{loader.py}), live demo (\codesm{demo.py}), dataset analyzer (\codesm{analyze_dataset.py}), benchmark suite (\codesm{benchmark.py}, \codesm{plot_benchmarks.py}), CSV dataset (\codesm{data/codes_postaux_france.csv}), 10 unit tests (\codesm{tests/}), archived logs (\codesm{results_*.txt}). \\
+  \codesm{Partie-1-B-Arbre/} & B-tree engine (\codesm{btree.py}, \codesm{loader.py}), NBA cleaner (\codesm{prepare_nba_data.py}), sports analytics (\codesm{nba_analytics.py}), English CLI (\codesm{nba_explorer.py}), demo (\codesm{demo.py}), benchmarks \& charts (\codesm{benchmark.py}, \codesm{plot_benchmarks.py}), cleaned NBA CSV (\codesm{data/nba_player_box_scores_2020_2025.csv}), 10 unit tests (\codesm{tests/}), archived logs (\codesm{results_*.txt}). \\
   \codesm{Partie-2-Conception/} & Business-rule analysis (\codesm{01_analyse_regles_gestion.md}), data dictionary (\codesm{02_dictionnaire_donnees_et_ea.md}), relational audit (\codesm{03_modele_relationnel.md}), vector E/R diagram (\codesm{modeles/schema_ea.tex}), PostgreSQL~14 scripts (\codesm{sql/01_creation.sql}--\codesm{05_tests.sql}, \codesm{run_all_pg14.sh}), verified logs. \\
   \codesm{Rapport/} & Modular English LaTeX sources (\codesm{main.tex}, \codesm{sections/00_intro.tex}--\codesm{14_conclusion_appendices.tex}), vector figures (\codesm{figures/}), visual verification sheets (\codesm{.verification/}, \codesm{planche_contact.pdf}), compiled PDF (\codesm{main.pdf}). \\
   \codesm{Soutenance/} & 14-slide 16:9 English Beamer deck (\codesm{presentation.tex}, \codesm{presentation.pdf}), 18-minute English oral defense kit (\codesm{English/}), 11 French written-exam revision sheets (\codesm{Revision/}). \\
@@ -63,11 +63,12 @@ Every experiment, test suite, chart, and PDF deliverable in this repository can 
 \begin{center}
 \begin{minipage}{\linewidth}
 \begin{lstlisting}[style=outputstyle,caption={Exact terminal commands to reproduce both live demonstrations, all 31 tests, and all PDF builds.}]
-# 1. Part I -- Live Python B-tree demo, 10 unit tests, dataset stats, benchmarks & charts
+# 1. Part I -- NBA B-tree demo, interactive CLI, 10 unit tests, analytics, benchmarks & charts
 python3 Partie-1-B-Arbre/demo.py
+python3 Partie-1-B-Arbre/nba_explorer.py --demo
 python3 Partie-1-B-Arbre/tests/test_btree_etape1.py
 python3 Partie-1-B-Arbre/tests/test_btree_complet.py
-python3 Partie-1-B-Arbre/analyze_dataset.py
+python3 Partie-1-B-Arbre/nba_analytics.py
 python3 Partie-1-B-Arbre/benchmark.py
 python3 Partie-1-B-Arbre/plot_benchmarks.py
 

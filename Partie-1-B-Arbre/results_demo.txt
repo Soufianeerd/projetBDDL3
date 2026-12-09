@@ -1,30 +1,30 @@
-=== 1. Step-by-step B-tree trace (order n = 2, max 4 keys/page) ===
--- Initial B-tree structure --
+=== 1. Step-by-Step B-Tree Split Trace (n = 2: insertions O, S, W) ===
+-- Initial state --
 Level 0 : ['G', 'M', 'U']
 Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
--- After inserting 'O' (insertion into a non-full leaf) --
+-- After inserting 'O' (leaf not full) --
 Level 0 : ['G', 'M', 'U']
 Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O', 'R', 'T'] | ['V', 'X', 'Y', 'Z']
--- After inserting 'S' (leaf overflow -> split, median key 'R' promoted to parent) --
+-- After inserting 'S' (leaf split, median 'R' promoted) --
 Level 0 : ['G', 'M', 'R', 'U']
 Level 1 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'X', 'Y', 'Z']
--- After inserting 'W' (cascading split -> root split, new root ['R']) --
+-- After inserting 'W' (root split, new root ['R']) --
 Level 0 : ['R']
 Level 1 : ['G', 'M'] | ['U', 'X']
 Level 2 : ['B', 'D', 'E'] | ['H', 'J'] | ['N', 'O'] | ['S', 'T'] | ['V', 'W'] | ['Y', 'Z']
-Structural invariants valid: True (errors=0) | Height=3 | Pages=9
+Invariants valid: True (errors=0) | Height=3 | Pages=9
 
-=== 2. Loading the complete public dataset (codes_postaux_france.csv, n = 2) ===
-Execution timestamp      : 2026-12-07T19:47:08
-Records inserted         : 39192
-Distinct INSEE keys      : 35007
-Verified records         : 39192 (strictly sorted in-order traversal)
-Loading time             : 0.2398 s
-B-tree height            : 9
-Total number of pages    : 17500
-Structural invariants    : True (errors=0)
+=== 2. Full NBA Dataset Indexing (2020-2021 to 2024-2025, n = 2) ===
+Execution timestamp      : 2026-12-09 15:48:06
+CSV load time            : 1.7156 s (136,189 played box scores)
+Strategy A [player_id           ] : keys=    990 | time=0.2944s | h=5 | pages=   366 | occ=67.62% | valid=True (errors=0)
+Strategy B [(player_id, season) ] : keys=  2,823 | time=0.7288s | h=6 | pages= 1,044 | occ=67.60% | valid=True (errors=0)
+Strategy C [(player_id, game_id)] : keys=136,189 | time=2.4643s | h=10 | pages=64,828 | occ=52.52% | valid=True (errors=0)
 
-=== 3. Live search queries ===
-  rechercher('54395') [Nancy] -> 2 record(s): NANCY, postal codes=['54000', '54100']
-  rechercher('57463') [Metz] -> 3 record(s): METZ, postal codes=['57000', '57050', '57070']
-  rechercher('99999') [Missing key] -> None (not found)
+=== 3. Real Player Lookups via B-Tree (Strategies A, B, C) ===
+  Strategy A rechercher(   2544) [LeBron James      ] -> 333 games | 26.55 PPG, 7.95 RPG, 7.48 APG, 0.70 BPG | FG 51.6%, 3P 36.1%
+  Strategy A rechercher( 201939) [Stephen Curry     ] -> 374 games | 27.49 PPG, 5.10 RPG, 5.83 APG, 0.35 BPG | FG 46.2%, 3P 40.5%
+  Strategy A rechercher(1641705) [Victor Wembanyama ] -> 117 games | 22.55 PPG, 10.78 RPG, 3.78 APG, 3.68 BPG | FG 46.9%, 3P 33.9%
+  Strategy B rechercher((1641705, '2024-2025')) [Wembanyama 24-25] -> 46 games | 24.26 PPG, 11.00 RPG, 3.83 BPG
+  Strategy C rechercher((1641705, '22400769')) -> 1 exact box score (2025-02-12 vs Boston Celtics: 17 PTS, 13 REB, 2 BLK)
+  Strategy A rechercher(999999999) [Missing key] -> None
