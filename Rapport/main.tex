@@ -1,12 +1,12 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[10pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[english]{babel}
-\usepackage[margin=2.0cm,headheight=15pt,headsep=12pt,footskip=22pt]{geometry}
+\usepackage[margin=1.75cm,headheight=14pt,headsep=10pt,footskip=20pt]{geometry}
 \usepackage[protrusion=true,expansion=true]{microtype}
-\usepackage[skip=4.5pt plus 1.2pt minus 0.8pt,indent=0pt]{parskip}
+\usepackage[skip=3.2pt plus 1pt minus 0.6pt,indent=0pt]{parskip}
 \usepackage{graphicx}
 \usepackage{pdflscape}
 \usepackage{tikz}
@@ -89,9 +89,9 @@
 \makeatletter
 \def\@listi{%
   \leftmargin\leftmargini
-  \parsep 1\p@ \@plus 1\p@ \@minus 0.5\p@
-  \topsep 3\p@ \@plus 1\p@ \@minus 1\p@
-  \itemsep 2\p@ \@plus 1\p@ \@minus 0.5\p@
+  \parsep 0.5\p@ \@plus 0.5\p@ \@minus 0.3\p@
+  \topsep 2\p@ \@plus 0.5\p@ \@minus 0.5\p@
+  \itemsep 1.2\p@ \@plus 0.5\p@ \@minus 0.3\p@
 }
 \let\@listI\@listi
 \@listi
@@ -130,21 +130,21 @@
 \makeatletter
 \renewcommand\section{%
   \@startsection{section}{1}{\z@}%
-  {-2.2ex \@plus -0.6ex \@minus -.2ex}%
-  {0.9ex \@plus .2ex}%
-  {\normalfont\Large\bfseries\color{idmcpetrol}}%
+  {-1.6ex \@plus -0.4ex \@minus -.2ex}%
+  {0.6ex \@plus .15ex}%
+  {\normalfont\large\bfseries\color{idmcpetrol}}%
 }
 \renewcommand\subsection{%
   \@startsection{subsection}{2}{\z@}%
-  {-1.7ex \@plus -0.4ex \@minus -.2ex}%
-  {0.6ex \@plus .15ex}%
-  {\normalfont\large\bfseries\color{idmcpetrolfonce}}%
+  {-1.2ex \@plus -0.3ex \@minus -.15ex}%
+  {0.4ex \@plus .1ex}%
+  {\normalfont\normalsize\bfseries\color{idmcpetrolfonce}}%
 }
 \renewcommand\subsubsection{%
   \@startsection{subsubsection}{3}{\z@}%
-  {-1.3ex \@plus -0.3ex \@minus -.1ex}%
-  {0.35ex \@plus .1ex}%
-  {\normalfont\normalsize\bfseries\color{idmcpetrol}}%
+  {-0.9ex \@plus -0.2ex \@minus -.1ex}%
+  {0.25ex \@plus .08ex}%
+  {\normalfont\small\bfseries\color{idmcpetrol}}%
 }
 \makeatother
 \AddToHook{cmd/section/before}{\needspace{6\baselineskip}}
@@ -156,21 +156,21 @@
 % ======================================================================
 \renewcommand{\lstlistingname}{Listing}
 \lstset{
-  basicstyle=\ttfamily\footnotesize,
+  basicstyle=\ttfamily\scriptsize,
   keywordstyle=\color{idmcpetrol}\bfseries,
   commentstyle=\color{idmccomment}\itshape,
   stringstyle=\color{idmcstring},
   backgroundcolor=\color{idmcbg},
   frame=leftline,
-  framerule=2.2pt,
+  framerule=2pt,
   rulecolor=\color{idmcpetrol},
-  framesep=6pt,
-  framexleftmargin=3pt,
-  xleftmargin=24pt,
-  xrightmargin=3pt,
+  framesep=4.5pt,
+  framexleftmargin=2pt,
+  xleftmargin=20pt,
+  xrightmargin=2pt,
   numbers=left,
   numberstyle=\tiny\color{idmcgris},
-  numbersep=15pt,
+  numbersep=12pt,
   stepnumber=1,
   columns=fullflexible,
   keepspaces=true,
@@ -178,8 +178,8 @@
   breakatwhitespace=true,
   showstringspaces=false,
   tabsize=4,
-  aboveskip=5pt,
-  belowskip=5pt,
+  aboveskip=3.5pt,
+  belowskip=3.5pt,
   upquote=true,
   literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ù}{{\`u}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {œ}{{\oe}}1 {É}{{\'E}}1 {À}{{\`A}}1
 }

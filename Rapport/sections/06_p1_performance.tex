@@ -6,16 +6,16 @@ All performance measurements were executed locally on Apple Silicon (\code{Darwi
   \item \textbf{High-resolution monotonic timing \& repeated medians:} every lookup test averages across fixed batches of sampled keys repeated 5 times with \code{time.perf_counter()}, taking the \textit{median} across repetitions and running \code{gc.collect()} before each tree build to reduce garbage-collector noise.
   \item \textbf{Result-equivalent baselines:} sequential search baselines always return the \textbf{exact same set of matching records} as the corresponding B-tree strategy (collecting all games of a player for Strategy~A, all season games for Strategy~B, or stopping at the unique match for Strategy~C).
   \item \textbf{Separation of retrieval vs.\ aggregation:} Section~6.5 measures pure \code{BArbre.rechercher()} time separately from Python statistical aggregation time.
-  \item \textbf{Mandatory invariant verification:} every benchmarked tree is audited by \code{verifier_proprietes()} (every single row reports \code{Valid = True}).
+  \item \textbf{Mandatory invariant verification:} every benchmarked tree is checked by \code{verifier_proprietes()} (every row reports \code{Valid = True}).
 \end{enumerate}
 
 \subsection{Volume Scaling (1,000 to 136,189 NBA Box Scores, Strategy~C)}
-Table~\ref{tab:bench-scaling} and Figure~\ref{fig:perf-scaling} trace how our order $n = 2$ B-tree scales across seven dataset volumes under Strategy~C (\code{(player_id, game_id)}, 100\% unique keys).
+Table~\ref{tab:bench-scaling} and Figure~\ref{fig:perf-scaling} trace how our order $n = 2$ B-tree scales across seven dataset volumes under Strategy~C (\code{(player_id, game_id)}, unique keys).
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering\scriptsize\setlength{\tabcolsep}{3.4pt}
-  \captionof{table}{Volume scaling on Strategy~C (\code{(player_id, game_id)}, $n = 2$, 100\% unique keys; \code{results_benchmark.txt}).}
+  \captionof{table}{Volume scaling on Strategy~C (\code{(player_id, game_id)}, $n = 2$, unique keys; \code{results_benchmark.txt}).}
   \label{tab:bench-scaling}
   \begin{tabular}{@{}rrrrrrrrrc@{}}
     \toprule
@@ -37,7 +37,7 @@ Table~\ref{tab:bench-scaling} and Figure~\ref{fig:perf-scaling} trace how our or
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
-  \includegraphics[width=0.86\linewidth]{figures/perf_scaling.pdf}
+  \includegraphics[width=0.80\linewidth]{figures/perf_scaling.pdf}
   \captionof{figure}{Volume scaling of Strategy~C ($n = 2$): tree height grows logarithmically from 6 to 10 (left), while B-tree lookup stays in single-digit microseconds as sequential scan grows linearly into milliseconds (right).}
   \label{fig:perf-scaling}
 \end{minipage}
@@ -71,7 +71,7 @@ Table~\ref{tab:bench-orders} and Figure~\ref{fig:perf-orders} isolate the effect
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
-  \includegraphics[width=0.86\linewidth]{figures/perf_orders.pdf}
+  \includegraphics[width=0.80\linewidth]{figures/perf_orders.pdf}
   \captionof{figure}{Effect of order $n$ on Strategy~C (136,189 keys): height collapses from 10 to 4 and page count drops $17\times$ (left), while in-memory Python lookup peaks at $n = 4$ (5.22\,\textmu s) before rising under linear intra-page scanning (right).}
   \label{fig:perf-orders}
 \end{minipage}
@@ -107,7 +107,7 @@ Table~\ref{tab:bench-strategies} and Figure~\ref{fig:nba-strategies} directly co
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
-  \includegraphics[width=0.86\linewidth]{figures/nba_strategies_compare.pdf}
+  \includegraphics[width=0.80\linewidth]{figures/nba_strategies_compare.pdf}
   \captionof{figure}{Comparison of Strategies A, B, and C ($n = 2$, 136,189 rows): structural footprint and random vs.\ monotonic occupancy contrast (left), and equivalent lookup latency in logarithmic scale (right).}
   \label{fig:nba-strategies}
 \end{minipage}

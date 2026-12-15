@@ -143,7 +143,7 @@
       \raggedleft
       \small
       \textbf{\color{idmcpetrol}Academic year:} 2026--2027\\[3pt]
-      {\color{idmcgris}Oral Defense — December 2026 (18 min)}
+      {\color{idmcgris}Oral Defense — December 2026}
     \end{column}
   \end{columns}
 \end{frame}
@@ -162,7 +162,7 @@
       \card{Part I — NBA Analysis \& Python B-Tree Engine}{%
         \footnotesize
         \begin{itemize}
-          \item Extract \& clean \textbf{136,189 authentic NBA box scores} (2020--2025, Kaggle \codesm{CC0}).
+          \item Extract \& clean \textbf{136,189 NBA box scores} (2020--2025, Kaggle \codesm{CC0}).
           \item Build a reusable order-$n$ B-tree in pure Python (\codesm{btree.py}, \codesm{loader.py}).
           \item Compare 3 key strategies: \codesm{player\_id}, \codesm{(player\_id, season)}, \codesm{(player\_id, game\_id)}.
           \item Deliver player analytics, English CLI explorer, 10 unit tests, and benchmarks.
@@ -185,7 +185,7 @@
   \vspace{0.14cm}
   \centering
   \scriptsize\color{idmcgris}
-  All sports records are 100\% authentic (\codesm{CC0}); all Python tests, benchmarks, and SQL outputs were executed locally.
+  NBA data under \codesm{CC0} public domain license; all Python tests, benchmarks, and SQL queries were executed on Python~3 and PostgreSQL~14.
 \end{frame}
 
 % ======================================================================
@@ -248,7 +248,7 @@
         \item Uniform leaf depth across the entire tree.
       \end{enumerate}
       \vspace{0.04cm}
-      \begin{block}{Exact Height Bounds at $n = 2$ (Verified Empirically)}
+      \begin{block}{Theoretical vs.\ Measured Height at $n = 2$}
         \tiny\setlength{\tabcolsep}{3.5pt}
         \begin{tabular}{@{}lccc@{}}
           \textbf{Strategy} & \textbf{Keys $K$} & \textbf{Bounds $[h_{\min}, h_{\max}]$} & \textbf{Measured $h$} \\
@@ -466,13 +466,13 @@ def _diviser_page(self, page):
           \item \code{[3]} Compare two players (auto shared window)
           \item \code{[4]} Display season-by-season evolution
           \item \code{[5]} Find best single-game performances
-          \item \code{[6]} Inspect B-tree properties \& audit invariants
+          \item \code{[6]} Inspect B-tree properties \& invariants
           \item \code{[7]} Compare equivalent B-tree vs.\ sequential scan
           \item \code{[0]} Exit
         \end{itemize}
       }
       \vspace{0.08cm}
-      \begin{exampleblock}{10 / 10 Automated Python Tests Passed}
+      \begin{exampleblock}{Unit Tests (10 / 10 Passed)}
         \scriptsize
         Core (\codesm{O,S,W} + duplicates): \textbf{6/6 OK}. Full NBA + \textbf{fault-injection invariant verifier}: \textbf{4/4 OK}.
       \end{exampleblock}
@@ -500,7 +500,7 @@ Strat C (1 game)    : B-tree 3.35 us vs Seq 12,953.6 us (3,862x)
 \end{lstlisting}
       \vspace{0.05cm}
       \scriptsize\color{idmcgris}
-      Also verified via \codesm{demo.py}: \codesm{O,S,W} trace ($h=3$, 9 pages, 0 errors) + A/B/C full audits.
+      Also demonstrated via \codesm{demo.py}: \codesm{O,S,W} trace ($h=3$, 9 pages, 0 errors) + A/B/C invariant checks.
     \end{column}
   \end{columns}
 \end{frame}
@@ -520,7 +520,7 @@ Strat C (1 game)    : B-tree 3.35 us vs Seq 12,953.6 us (3,862x)
     \end{column}
   \end{columns}
   \vspace{0.06cm}
-  \begin{block}{Verified Findings (Python 3.15.2, macOS \texttt{arm64}, 136,189 NBA Box Scores)}
+  \begin{block}{Experimental Results (Python 3.15.2, macOS \texttt{arm64}, 136,189 NBA Box Scores)}
     \scriptsize
     \begin{itemize}\setlength{\itemsep}{1pt}
       \item \textbf{Sports (shared 2023--2025):} Curry leads 3P\% (40.3\%) \& +/- ($+3.20$); LeBron leads FG\% (52.4\%) \& APG (8.16); Wembanyama leads RPG (10.78) \& BPG (\textbf{3.68}, owning 3 of top 4 block games). Top single game: Luka Doncic \textbf{73 PTS}.
@@ -580,7 +580,7 @@ Strat C (1 game)    : B-tree 3.35 us vs Seq 12,953.6 us (3,862x)
 \begin{frame}{Relational Model and Normalization}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
-      \card{E/R $\to$ Relational (3-Step Course Method)}{%
+      \card{E/R $\to$ Relational Transformation}{%
         \scriptsize
         \textit{Zero FKs in E/R; convert all $\to$ minimize keys $\to$ merge same-key:}
         \begin{itemize}\setlength{\itemsep}{1.5pt}
@@ -592,7 +592,7 @@ Strat C (1 game)    : B-tree 3.35 us vs Seq 12,953.6 us (3,862x)
       }
     \end{column}
     \begin{column}{0.52\textwidth}
-      \begin{block}{Exact Audit (BCNF: every determinant of non-trivial FD is a superkey)}
+      \begin{block}{Normalization Analysis (BCNF: every non-trivial FD determinant is a superkey)}
         \scriptsize\setlength{\tabcolsep}{3.5pt}
         \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.8cm}@{}}
           \toprule
@@ -668,7 +668,7 @@ GRANT SELECT ON v_mes_votes_president   TO role_president_cse;
   \begin{center}
   \begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{8.1cm}@{}}
     \toprule
-    \textbf{Query} & \textbf{Key SQL Mechanism} & \textbf{Verified Result on Fictitious Data} \\
+    \textbf{Query} & \textbf{Key SQL Mechanism} & \textbf{Result on Test Dataset} \\
     \midrule
     \texttt{a)} & \codesm{fn\_corps\_a\_date} + \codesm{STRING\_AGG} & 5 MC applicants in Nancy (Benali, Dupont, Laurent, Martin, Roux) \\
     \texttt{b)} & \codesm{INTERSECT} & 3 MC applicants in \textbf{both} Nancy and Paris (Dupont, Laurent, Martin) \\
@@ -691,10 +691,10 @@ GRANT SELECT ON v_mes_votes_president   TO role_president_cse;
 \begin{frame}{Conclusion and Limitations}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \card{Verified Achievements}{%
+      \card{Summary of Results}{%
         \scriptsize
         \begin{itemize}
-          \item \textbf{Part I (NBA \& Python B-tree):} 136,189 authentic box scores cleaned (\codesm{CC0}), 3 key strategies compared (up to \textbf{14,394$\times$} speedup, 67.6\% vs.\ 52.5\% occupancy), LeBron/Curry/Wembanyama analytics, English CLI, 10/10 unit tests passed.
+          \item \textbf{Part I (NBA \& Python B-tree):} 136,189 NBA box scores cleaned (\codesm{CC0}), 3 key strategies compared (up to \textbf{14,394$\times$} speedup, 67.6\% vs.\ 52.5\% occupancy), LeBron/Curry/Wembanyama analytics, English CLI, 10/10 unit tests passed.
           \item \textbf{Part II (CSE PostgreSQL 14):} 16-entity E/R model, 22 relations (18 BCNF, 2 in 2NF*, 2 in 1NF* SQL-locked), triggers, \codesm{session\_user} privacy, 21/21 tests and 7 queries passed.
         \end{itemize}
       }
@@ -704,7 +704,7 @@ GRANT SELECT ON v_mes_votes_president   TO role_president_cse;
         \scriptsize
         \begin{itemize}
           \item \textbf{B-tree:} implement key deletion (redistribution or merging an underflowing $(n-1)$-key page with an $n$-key sibling + 1 parent separator $= 2n$ keys), benchmark \codesm{bisect}, explore disk pagination / B$^+$-tree leaf links.
-          \item \textbf{CSE database:} add \codesm{EXPLAIN ANALYZE} scaling tests, targeted FK indexes, \codesm{UPDATE}-immutability rules for 12-year archives, and confidential read-audit logs.
+          \item \textbf{CSE database:} add \codesm{EXPLAIN ANALYZE} scaling tests, targeted FK indexes, \codesm{UPDATE}-immutability rules for 12-year archives, and confidential read-access logs.
         \end{itemize}
       }
     \end{column}

@@ -1,7 +1,7 @@
-\section{NBA Dataset, Data Collection, and Cleaning Audit}
+\section{NBA Dataset, Data Collection, and Cleaning}
 
 \subsection{Domain Motivation and Indexing Problem Statement}
-Professional basketball generates dense, structured event logs: every competitive National Basketball Association (NBA) game produces individual statistical box scores for roughly twenty participating players across thirty franchises. Over a five-season window, these records easily exceed one hundred thousand rows while presenting three classic database indexing patterns within a single authentic dataset:
+Professional basketball generates dense, structured event logs: every competitive National Basketball Association (NBA) game produces individual statistical box scores for roughly twenty participating players across thirty franchises. Over a five-season window, these records exceed one hundred thousand rows while presenting three classic database indexing patterns within a single dataset:
 \begin{enumerate}
   \item \textbf{High-multiplicity lookups (many rows per key):} retrieving a player's full multi-season game log by \code{player_id} returns dozens to hundreds of box scores per key.
   \item \textbf{Medium-multiplicity composite lookups:} retrieving a player's log for one specific campaign by \code{(player_id, season)} narrows the result set to at most one season's games (up to $\approx 105$ including playoffs).
@@ -11,17 +11,17 @@ Professional basketball generates dense, structured event logs: every competitiv
 This structure directly motivates our central question: \textit{how do key design, key multiplicity, insertion order, and B-tree order $n$ govern lookup latency, page count, tree height, and page occupancy on large-scale historical NBA performance data?}
 
 \subsection{Data Provenance, License, and Targeted Extraction}
-To guarantee 100\% authentic sports records without fabricating any statistics, we selected the public dataset \textbf{Historical NBA Data and Player Box Scores} maintained by Eoin~A.~Moore on Kaggle (\code{eoinamoore/historical-nba-data-and-player-box-scores}, version~571, updated December 2026) and documented in the open-source pipeline repository \code{github.com/eoinmooremath/nba-data-pipeline}. The dataset is published under the \textbf{CC0: Public Domain} license, permitting unrestricted academic analysis, reproducible redistribution of cleaned subsets, and transparent auditing.
+We selected the public dataset \textbf{Historical NBA Data and Player Box Scores} maintained by Eoin~A.~Moore on Kaggle (\code{eoinamoore/historical-nba-data-and-player-box-scores}, version~571, updated December 2026) and documented in \code{github.com/eoinmooremath/nba-data-pipeline}. Published under the \textbf{CC0: Public Domain} license, it permits academic analysis and reproducible redistribution of cleaned subsets.
 
 Because the full historical archive spans every NBA season since 1947 (over 1.5 million rows), downloading the entire table unnecessarily would waste bandwidth and storage. Inspecting the CSV layout revealed that \code{PlayerStatistics.csv} is ordered reverse-chronologically from the newest games backward. Our reproducible extraction script (\code{Partie-1-B-Arbre/prepare_nba_data.py}) therefore downloads only a bounded 55\,MiB HTTP byte-range prefix (57,671,681 bytes, SHA-256 \codesm{e71ad920...3391dc8}, containing 250,398 raw rows across 40 columns), filters and validates the five complete competitive seasons from \code{2020-2021} through \code{2024-2025}, sorts the output chronologically ascending, and archives the exact SHA-256 digest of the cleaned file (\codesm{3806748d914ac802c6a842bdf39df5fcbb1dadc170e2e65a8dc6984d98224466}, 19,003,293 bytes / 18.12\,MiB).
 
-\subsection{Data Quality Audit and Deterministic Cleaning Pipeline}
+\subsection{Data Quality Verification and Deterministic Cleaning Pipeline}
 Raw sports box scores contain roster entries for injured or inactive players (``Did Not Play'' / DNP), exhibition games, and franchise naming variations that would distort per-game averages if left unfiltered. Table~\ref{tab:nba-cleaning} traces every row from the raw 55\,MiB slice down to the final cleaned dataset, as recorded in \code{Partie-1-B-Arbre/results_dataset_stats.txt}.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering\footnotesize
-  \captionof{table}{Deterministic data-cleaning funnel applied by \code{prepare_nba_data.py} (zero fabricated rows).}
+  \captionof{table}{Deterministic data-cleaning funnel applied by \code{prepare_nba_data.py}.}
   \label{tab:nba-cleaning}
   \begin{tabularx}{\linewidth}{@{}lrr>{\raggedright\arraybackslash}X@{}}
     \toprule
@@ -39,17 +39,17 @@ Raw sports box scores contain roster entries for injured or inactive players (``
 \end{minipage}
 \end{center}
 
-Crucially, this audit distinguishes \textbf{technical duplicates} from \textbf{legitimate key multiplicity}: there are \textbf{zero} duplicate \code{(player_id, game_id)} pairs in the competitive dataset, confirming that every row represents a genuinely distinct player-game appearance. By contrast, a single \code{player_id} legitimately repeats across every game that player played (up to 457 times for Mikal Bridges over 2020--2025). Removing the 33,341 DNP entries is equally critical: retaining zero-minute inactive rows would artificially depress PPG, RPG, and APG denominators by nearly 20\%.
+This verification distinguishes \textbf{technical duplicates} from \textbf{legitimate key multiplicity}: there are \textbf{zero} duplicate \code{(player_id, game_id)} pairs in the competitive dataset, confirming that every row represents a distinct player-game appearance. By contrast, a single \code{player_id} legitimately repeats across every game that player played (up to 457 times for Mikal Bridges over 2020--2025). Removing the 33,341 DNP entries is equally critical: retaining zero-minute inactive rows would artificially depress PPG, RPG, and APG denominators by nearly 20\%.
 
 \subsection{Cleaned Schema, Season Coverage, and Game Types}
 The cleaned UTF-8 CSV file (\code{Partie-1-B-Arbre/data/nba_player_box_scores_2020_2025.csv}) retains \textbf{24 typed columns} spanning \code{2020-12-22} to \code{2025-06-22}: identifiers and context (\code{player_id}, \code{player_name}, \code{game_id}, \code{game_date}, \code{season}, \code{game_type}, \code{team}, \code{opponent}, \code{home}, \code{win}), volume and counting stats (\code{minutes}, \code{points}, \code{rebounds}, \code{assists}, \code{steals}, \code{blocks}, \code{turnovers}), shooting splits (\code{fg_made}, \code{fg_attempted}, \code{fg3_made}, \code{fg3_attempted}, \code{ft_made}, \code{ft_attempted}), and impact (\code{plus_minus}).
 
-Tables~\ref{tab:nba-seasons} and~\ref{tab:nba-strategies-card} summarize the exact seasonal breakdown, competitive game-type distribution, and key-cardinality profiles across our three B-tree indexing strategies. Note that \code{2020-2021} contains fewer games (1,171 vs.\ $\approx 1,320$) because the NBA played a shortened 72-game regular season following the 2020 pandemic disruption—an authentic domain nuance that we preserve transparently.
+Tables~\ref{tab:nba-seasons} and~\ref{tab:nba-strategies-card} summarize the seasonal breakdown, competitive game-type distribution, and key-cardinality profiles across our three B-tree indexing strategies. Note that \code{2020-2021} contains fewer games (1,171 vs.\ $\approx 1,320$) because the NBA played a shortened 72-game regular season following the 2020 pandemic disruption.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering\scriptsize\setlength{\tabcolsep}{4.5pt}
-  \captionof{table}{Verified record distribution across the five NBA seasons and five competitive game types.}
+  \captionof{table}{Record distribution across the five NBA seasons and five competitive game types.}
   \label{tab:nba-seasons}
   \begin{tabular}{@{}lrrr@{\hspace{0.55cm}}lrr@{}}
     \toprule
@@ -78,7 +78,7 @@ Tables~\ref{tab:nba-seasons} and~\ref{tab:nba-strategies-card} summarize the exa
     \midrule
     \textbf{A} & \code{player_id} & 990 & 137.56 & 97.0 & 457 & Full multi-season player career log (non-unique; 965/990 keys repeat; max: Mikal Bridges) \\
     \textbf{B} & \code{(player_id, season)} & 2,823 & 48.24 & 52.0 & 105 & Player stats for a single season (non-unique; 2,779/2,823 keys repeat; max: Max Strus \code{22-23}) \\
-    \textbf{C} & \code{(player_id, game_id)} & 136,189 & 1.00 & 1.0 & 1 & Exact single-game box score lookup (\textbf{100\% unique verified}, 0 duplicate keys) \\
+    \textbf{C} & \code{(player_id, game_id)} & 136,189 & 1.00 & 1.0 & 1 & Exact single-game box score lookup (\textbf{unique}, 0 duplicate keys) \\
     \bottomrule
   \end{tabularx}
 \end{minipage}

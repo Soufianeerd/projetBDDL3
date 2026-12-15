@@ -9,13 +9,13 @@ A \textit{functional dependency} (FD), written $X \to Y$, states that whenever t
   \item \textbf{BCNF (Boyce-Codd Normal Form):} \textbf{every determinant of a non-trivial functional dependency must be a superkey} (that is, $X$ must contain at least one candidate key, though $X$ itself need not be minimal).
 \end{itemize}
 
-\subsection{Individual Normalization Audit of All 22 Business Relations}
-Rather than claiming indiscriminately that every table satisfies BCNF, Tables~\ref{tab:norm-1} and~\ref{tab:norm-2} examine all 22 business relations individually, stating their candidate keys, non-trivial functional dependencies, exact normal form, and engineering justification.
+\subsection{Individual Normalization Analysis of All 22 Business Relations}
+Rather than assuming every table satisfies BCNF, Tables~\ref{tab:norm-1} and~\ref{tab:norm-2} examine all 22 business relations individually, stating their candidate keys, non-trivial functional dependencies, exact normal form, and design justification.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering\scriptsize\setlength{\tabcolsep}{4pt}
-  \captionof{table}{Individual functional dependency and normalization audit — Relations 1 to 11.}
+  \captionof{table}{Individual functional dependency and normalization analysis — Relations 1 to 11.}
   \label{tab:norm-1}
   \begin{tabularx}{\linewidth}{@{}rl>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{4.3cm}c>{\raggedright\arraybackslash}X@{}}
     \toprule
@@ -40,7 +40,7 @@ Rather than claiming indiscriminately that every table satisfies BCNF, Tables~\r
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering\scriptsize
-  \captionof{table}{Individual functional dependency and normalization audit — Relations 12 to 22.}
+  \captionof{table}{Individual functional dependency and normalization analysis — Relations 12 to 22.}
   \label{tab:norm-2}
   \begin{tabularx}{\linewidth}{@{}rl>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{4.3cm}c>{\raggedright\arraybackslash}X@{}}
     \toprule
@@ -62,8 +62,8 @@ Rather than claiming indiscriminately that every table satisfies BCNF, Tables~\r
 \end{minipage}
 \end{center}
 
-\paragraph{Honest Normalization Summary.}
-Out of 22 business relations, \textbf{18 strictly satisfy BCNF}; \textbf{2 relations} (\code{Qualification}, \code{Reunion}) sit in strictly \textbf{2NF*} because they intentionally store a derived temporal attribute (\code{DateFin}, \code{AnneeSession}) creating a transitive non-key dependency on a single-attribute key (both reach BCNF if computed on the fly, and update anomalies are blocked by \code{chk_qualif_4ans} and \code{trg_verif_reunion_mandat}); and \textbf{2 relations} (\code{Mandat}, \code{TourVote}) sit strictly in \textbf{1NF*} because a proper subset of a composite candidate key determines a non-prime attribute—specifically \code{DateDebutMandat} $\to$ \code{DateFinMandat} inside (\code{IdCSE}, \code{DateDebutMandat}) for \code{Mandat}, and \code{IdPoste} $\to$ \code{IdReunion} inside (\code{IdPoste}, \code{RangVise}, \code{NumeroTour}) for \code{TourVote} under the single-ranking-meeting rule. Both intentional denormalizations simplify interval queries and direct audit foreign keys while being strictly locked against inconsistency by \code{chk_mandat_4ans} and \code{trg_verif_tour_vote} (and both reach BCNF if the redundant columns are derived dynamically).
+\paragraph{Normalization Summary.}
+Out of 22 business relations, \textbf{18 strictly satisfy BCNF}; \textbf{2 relations} (\code{Qualification}, \code{Reunion}) sit in strictly \textbf{2NF*} because they intentionally store a derived temporal attribute (\code{DateFin}, \code{AnneeSession}) creating a transitive non-key dependency on a single-attribute key (both reach BCNF if computed on the fly, and update anomalies are blocked by \code{chk_qualif_4ans} and \code{trg_verif_reunion_mandat}); and \textbf{2 relations} (\code{Mandat}, \code{TourVote}) sit strictly in \textbf{1NF*} because a proper subset of a composite candidate key determines a non-prime attribute—specifically \code{DateDebutMandat} $\to$ \code{DateFinMandat} inside (\code{IdCSE}, \code{DateDebutMandat}) for \code{Mandat}, and \code{IdPoste} $\to$ \code{IdReunion} inside (\code{IdPoste}, \code{RangVise}, \code{NumeroTour}) for \code{TourVote} under the single-ranking-meeting rule. Both intentional denormalizations simplify interval queries and direct relational traceability while being strictly locked against inconsistency by \code{chk_mandat_4ans} and \code{trg_verif_tour_vote} (and both reach BCNF if the redundant columns are derived dynamically).
 
 \subsection{Concrete Anomalies Prevented by Normalization}
 To illustrate why these normalization choices matter in practice, consider three concrete anomalies avoided by our schema:

@@ -10,12 +10,12 @@ The database is deployed on \textbf{PostgreSQL~14.17} inside a dedicated schema 
   \item \code{05_tests.sql}: executes 18 internal business-rule tests (\code{T-DB01..T-DB18}), followed in \code{run_all_pg14.sh} by 3 multi-account confidentiality and anti-spoofing tests (\code{T-DB19..T-DB21}) across five separate \code{psql -U} connections.
 \end{enumerate}
 
-Table~\ref{tab:pg-inventory} summarizes the verified row counts across all \textbf{23 physical PostgreSQL tables} recorded in \code{inventaire_tables.txt}.
+Table~\ref{tab:pg-inventory} summarizes the row counts across all \textbf{23 physical PostgreSQL tables} recorded in \code{inventaire_tables.txt}.
 
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering\scriptsize
-  \captionof{table}{Verified physical table inventory and fictitious row counts in schema \code{cse} (23 tables).}
+  \captionof{table}{Physical table inventory and fictitious test-dataset row counts in schema \code{cse} (23 tables).}
   \label{tab:pg-inventory}
   \begin{tabular}{@{}lrlrlr@{}}
     \toprule
@@ -220,4 +220,4 @@ GRANT SELECT ON v_mes_votes_president TO role_president_cse;
 \end{center}
 
 \paragraph{Strengths and Practical Limitations of Enforcement.}
-Enforcing rules inside PostgreSQL protects data integrity regardless of which client connects. Four practical boundaries remain clearly documented: (1)~mandate completeness (24 titulars + board) cannot be checked on every individual \code{siege} insert during bulk loading, so it is validated via \code{fn_verifier_mandat_complet} before any \code{poste} or \code{reunion} attaches to that mandate; (2)~the 12-year retention guard (\code{trg_conservation_*}) attaches directly as a \code{BEFORE DELETE} trigger on the 8 core recruitment workflow tables (\code{mandat}, \code{siege}, \code{reunion}, \code{poste}, \code{candidature}, \code{rapport}, \code{tour_vote}, \code{obtient_voix}) using calendar-year granularity (\code{v_annee > CURRENT_YEAR - 12}), while ancillary CV and reference tables rely on default \code{ON DELETE RESTRICT} foreign keys—and \code{BEFORE DELETE} alone does not block historical \code{UPDATE} overwrites or superuser \code{TRUNCATE}; (3)~the DBA superuser remains a trusted actor capable of altering \code{compte_utilisateur} or disabling triggers; and (4)~no automatic \code{SELECT} audit log currently records reads on confidential views (a natural production extension).
+Enforcing rules inside PostgreSQL protects data integrity regardless of which client connects. Four practical boundaries remain clearly documented: (1)~mandate completeness (24 titulars + board) cannot be checked on every individual \code{siege} insert during bulk loading, so it is validated via \code{fn_verifier_mandat_complet} before any \code{poste} or \code{reunion} attaches to that mandate; (2)~the 12-year retention guard (\code{trg_conservation_*}) attaches directly as a \code{BEFORE DELETE} trigger on the 8 core recruitment workflow tables (\code{mandat}, \code{siege}, \code{reunion}, \code{poste}, \code{candidature}, \code{rapport}, \code{tour_vote}, \code{obtient_voix}) using calendar-year granularity (\code{v_annee > CURRENT_YEAR - 12}), while ancillary CV and reference tables rely on default \code{ON DELETE RESTRICT} foreign keys—and \code{BEFORE DELETE} alone does not block historical \code{UPDATE} overwrites or superuser \code{TRUNCATE}; (3)~the DBA superuser remains a trusted actor capable of altering \code{compte_utilisateur} or disabling triggers; and (4)~no automatic \code{SELECT} access log currently records reads on confidential views (a natural production extension).

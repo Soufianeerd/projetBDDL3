@@ -3,12 +3,7 @@
 This section documents all ten methods implemented across \code{Partie-1-B-Arbre/btree.py} and \code{Partie-1-B-Arbre/loader.py}. Each method is presented with its purpose, inputs, return value, algorithm, verbatim source code, key implementation details, execution example, edge cases, and time/space complexity. Key deletion is deliberately outside the implemented scope; its theoretical redistribution and merging principles are discussed under Future Work in the General Conclusion.
 
 \subsection{Search Algorithm: \texttt{rechercher}}
-\begin{itemize}
-  \item \textbf{Purpose:} locate a key in the B-tree and return all associated records without modifying the tree.
-  \item \textbf{Inputs:} \code{cle: Any} (comparable search key, e.g., \code{2544}, \code{(1641705, '2024-2025')}, or \code{(1641705, '22400769')}).
-  \item \textbf{Returned value:} \code{list[Any]} containing all records stored under \code{cle}, or \code{None} if absent.
-  \item \textbf{Algorithm:} starting at \code{self.racine}, scan \code{page.cles} left to right to find the first index \code{i} where \code{cle <= page.cles[i]}. If \code{page.cles[i] == cle}, return \code{page.valeurs[i]}. Otherwise, return \code{None} on a leaf or descend into \code{page.enfants[i]} iteratively.
-\end{itemize}
+\code{rechercher(cle)} locates \code{cle} without modifying the tree, returning \code{list[Any]} (all associated box scores) or \code{None} if absent. Starting at \code{self.racine}, it scans \code{page.cles} iteratively to find the first \code{i} where \code{cle <= page.cles[i]}; it returns \code{page.valeurs[i]} on a match, \code{None} on a leaf miss, or descends to \code{page.enfants[i]}. Checking \code{i < len(page.cles)} guards rightmost descent (\code{enfants[-1]}). Complexity: at most $h = O(\log_{n+1} K)$ pages, $O(n \log_{n+1} K)$ CPU time, $O(1)$ auxiliary space. Figure~\ref{fig:recherche-o} traces \code{rechercher('O')}.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -28,17 +23,11 @@ def rechercher(self, cle: Any) -> list[Any] | None:
 \end{minipage}
 \end{center}
 
-\begin{itemize}
-  \item \textbf{Key instructions:} the iterative \code{while True} loop eliminates Python recursion-frame overhead and ensures $O(1)$ auxiliary memory. Checking \code{i < len(page.cles)} before indexing guards against \code{IndexError} when \code{cle} exceeds every key in the page (which routes to the rightmost child \code{page.enfants[len(page.cles)]}).
-  \item \textbf{Execution example:} on root \code{['G', 'M', 'U']} searching for \code{'O'}, the loop stops at \code{i = 2} (\code{'O' < 'U'}), descends into \code{enfants[2] = ['N', 'O', 'R', 'T']}, matches \code{'O'} at \code{i = 1}, and returns \code{page.valeurs[1]} (Figure~\ref{fig:recherche-o}).
-  \item \textbf{Edge cases:} empty tree (\code{page.cles == []}, \code{est_feuille == True}) immediately returns \code{None}; keys smaller than the global minimum follow \code{enfants[0]}; keys larger than the global maximum follow \code{enfants[-1]}.
-  \item \textbf{Complexity:} visits at most $h = O(\log_{n+1} K)$ pages, performing at most $2n$ comparisons per page: $O(n \log_{n+1} K)$ CPU time, $O(1)$ extra space.
-\end{itemize}
-
 \begin{center}
 \begin{minipage}{\linewidth}
   \centering
   \begin{tikzpicture}[
+    scale=0.90, transform shape,
     font=\sffamily\scriptsize,
     page/.style={rectangle, rounded corners=2pt, draw=idmcpetrol, fill=idmcbg, inner sep=4pt, font=\ttfamily\scriptsize},
     hit/.style={rectangle, rounded corners=2pt, draw=idmcaccent, fill=idmcaccentbg, line width=0.9pt, inner sep=4pt, font=\ttfamily\scriptsize\bfseries, text=idmcaccent},
@@ -65,17 +54,12 @@ def rechercher(self, cle: Any) -> list[Any] | None:
 \end{minipage}
 \end{center}
 
-\subsection{Insertion Entry Point: \texttt{inserer}}
-\begin{itemize}
-  \item \textbf{Purpose:} public insertion entry point that delegates descent to \code{_inserer_recursif} and handles root splitting whenever a promotion reaches the top of the tree.
-  \item \textbf{Inputs:} \code{cle: Any}, \code{enregistrement: Any = None}.
-  \item \textbf{Returned value:} \code{None} (mutates the B-tree in place).
-  \item \textbf{Algorithm:} call \code{_inserer_recursif(self.racine, cle, enregistrement)}. If it returns a 3-tuple \code{(cle_med, val_med, droite)}, allocate a new internal root holding \code{[cle_med]}, \code{[val_med]}, and two children \code{[self.racine, droite]}, then reassign \code{self.racine}.
-\end{itemize}
+\subsection{Insertion Entry Point (\texttt{inserer}) and Recursive Descent (\texttt{\_inserer\_recursif})}
+\code{inserer(cle, enregistrement)} delegates descent to \code{_inserer_recursif} and handles root splitting whenever a promotion tuple \code{(cle_med, val_med, droite)} reaches the top. Creating \code{nouvelle_racine = Page(est_feuille=False)} is the \textbf{only operation that increases tree height}, adding one level above both halves simultaneously so all leaf depths remain uniform. Inside \code{_inserer_recursif}, checking duplicate keys \textit{before} \code{est_feuille} appends records in $O(1)$ even on internal nodes without descending further; when a child splits, inserting \code{droite} at \code{i + 1} preserves \code{enfants[i] < cle_med < enfants[i+1]}. Complexity: $O(n \log_{n+1} K)$ CPU time and $O(\log_{n+1} K)$ stack depth.
 
 \begin{center}
 \begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Python,caption={Verbatim implementation of \texttt{inserer} in \texttt{btree.py}.}]
+\begin{lstlisting}[language=Python,caption={Verbatim implementation of \texttt{inserer} and \texttt{\_inserer\_recursif} in \texttt{btree.py}.}]
 def inserer(self, cle: Any, enregistrement: Any = None) -> None:
     promotion = self._inserer_recursif(self.racine, cle, enregistrement)
     if promotion is not None:
@@ -85,28 +69,7 @@ def inserer(self, cle: Any, enregistrement: Any = None) -> None:
         nouvelle_racine.valeurs = [val_med]
         nouvelle_racine.enfants = [self.racine, droite]
         self.racine = nouvelle_racine
-\end{lstlisting}
-\end{minipage}
-\end{center}
 
-\begin{itemize}
-  \item \textbf{Key instructions:} \code{nouvelle_racine = Page(est_feuille=False)} is the \textbf{only place in the entire codebase where tree height increases}. Adding one level above both halves simultaneously guarantees that every leaf's depth grows by $+1$, preserving uniform leaf depth.
-  \item \textbf{Execution example:} inserting a 5th distinct key \code{'R'} into a full root leaf \code{['B', 'G', 'M', 'U']} promotes \code{'M'}, producing root \code{['M']} with children \code{['B', 'G']} and \code{['R', 'U']}.
-  \item \textbf{Edge cases:} first insertion into an empty tree leaves \code{promotion = None} and \code{racine.est_feuille = True}; duplicate key insertion also returns \code{None}.
-  \item \textbf{Complexity:} $O(n \log_{n+1} K)$ CPU time and $O(\log_{n+1} K)$ recursion stack depth.
-\end{itemize}
-
-\subsection{Recursive Descent and Promotion: \texttt{\_inserer\_recursif}}
-\begin{itemize}
-  \item \textbf{Purpose:} insert \code{(cle, enregistrement)} inside the subtree rooted at \code{page}, append duplicates without structural change, absorb child promotions, and trigger \code{_diviser_page} on overflow.
-  \item \textbf{Inputs:} \code{page: Page}, \code{cle: Any}, \code{enregistrement: Any}.
-  \item \textbf{Returned value:} \code{None} if \code{page} remains within capacity ($\le 2n$ keys), or \code{(cle_med, val_med, droite)} if \code{page} overflowed and split.
-  \item \textbf{Algorithm:} scan \code{page.cles} to find position \code{i}. If \code{page.cles[i] == cle}, append \code{enregistrement} to \code{page.valeurs[i]} and return \code{None}. On a leaf, insert \code{cle} and \code{[enregistrement]} at \code{i}. On an internal node, recurse into \code{page.enfants[i]}; if a promotion returns, insert \code{cle_med}/\code{val_med} at \code{i} and \code{droite} at \code{i + 1}. Finally, if \code{len(page.cles) > self.max_cles}, return \code{self._diviser_page(page)}.
-\end{itemize}
-
-\begin{center}
-\begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Python,caption={Verbatim implementation of \texttt{\_inserer\_recursif} in \texttt{btree.py}.}]
 def _inserer_recursif(
     self, page: Page, cle: Any, enregistrement: Any
 ) -> tuple[Any, list[Any], Page] | None:
@@ -133,19 +96,8 @@ def _inserer_recursif(
 \end{minipage}
 \end{center}
 
-\begin{itemize}
-  \item \textbf{Key instructions:} inserting \code{droite} at \code{i + 1} (rather than \code{i}) is essential: \code{page.enfants[i]} remains the left half holding keys strictly smaller than \code{cle_med}, whereas \code{droite} holds keys strictly larger than \code{cle_med} and must sit immediately to its right. Checking duplicates \textit{before} checking \code{est_feuille} ensures duplicate keys residing in internal nodes are also caught immediately without descending further.
-  \item \textbf{Edge cases:} duplicate key located in an internal page or the root appends in $O(1)$ without reaching a leaf; cascading splits propagate cleanly up multiple internal levels.
-  \item \textbf{Complexity:} at most $h$ recursive calls, $O(n)$ list shifts per level $\Rightarrow O(n \log_{n+1} K)$ worst-case time.
-\end{itemize}
-
 \subsection{Overflow Splitting: \texttt{\_diviser\_page}}
-\begin{itemize}
-  \item \textbf{Purpose:} split an overflowing page (holding exactly $2n + 1$ keys) into two valid $n$-key pages and return the promoted median entry.
-  \item \textbf{Inputs:} \code{page: Page} with \code{len(page.cles) == 2 * self.ordre + 1}.
-  \item \textbf{Returned value:} \code{(cle_mediane, valeurs_mediane, droite)}.
-  \item \textbf{Algorithm:} extract the median at index \code{milieu = self.ordre}; allocate \code{droite} with the same \code{est_feuille} flag; assign \code{cles[milieu + 1:]} and \code{valeurs[milieu + 1:]} to \code{droite}; truncate \code{page} to \code{[:milieu]}; if \code{not page.est_feuille}, split the $2n + 2$ children into \code{[:milieu + 1]} (left) and \code{[milieu + 1:]} (right).
-\end{itemize}
+When a page reaches $2n + 1$ keys, \code{_diviser_page(page)} extracts the median at \code{milieu = self.ordre}, moves the upper $n$ entries (\code{[milieu+1:]}) to a new right sibling \code{droite}, truncates \code{page} to its lower $n$ entries (\code{[:milieu]}), and—on internal nodes—splits the $2n + 2$ children into $n + 1$ left (\code{[:milieu+1]}) and $n + 1$ right (\code{[milieu+1:]}) children, preserving $|\text{enfants}| = |\text{cles}| + 1$ in $O(n)$ time and space.
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -170,11 +122,6 @@ def _diviser_page(self, page: Page) -> tuple[Any, list[Any], Page]:
 \end{lstlisting}
 \end{minipage}
 \end{center}
-
-\begin{itemize}
-  \item \textbf{Leaf vs.\ internal vs.\ root splitting:} on a \textbf{leaf}, \code{page.enfants} is empty, so only \code{cles} and \code{valeurs} split into $n$ left entries and $n$ right entries while the median moves up (never staying in either leaf). On an \textbf{internal node}, $2n + 1$ keys imply $2n + 2$ children: slicing \code{enfants} at \code{milieu + 1} gives $n + 1$ children to \code{page} (\code{0..n}) and $n + 1$ children to \code{droite} (\code{n+1..2n+1}), preserving the invariant $|\text{enfants}| = |\text{cles}| + 1$. On a \textbf{root}, \code{_diviser_page} performs the exact same split, and \code{inserer} wraps the returned tuple into a new root.
-  \item \textbf{Complexity:} $O(n)$ time and $O(n)$ memory for slicing lists of size $2n + 1$.
-\end{itemize}
 
 \subsection{Step-by-Step Walkthrough: Sequential Insertions of \texttt{O}, \texttt{S}, and \texttt{W}}
 To verify every splitting path visually, Figure~\ref{fig:osw-walkthrough} traces four successive states of an order $n = 2$ B-tree starting from root \code{['G', 'M', 'U']}:
@@ -259,20 +206,20 @@ To verify every splitting path visually, Figure~\ref{fig:osw-walkthrough} traces
 \end{minipage}
 \end{center}
 
-\subsection{Observation and Audit Methods}
-
-\subsubsection*{Ordered In-Order Traversal: \texttt{parcours\_ordonne}}
+\subsection{Observation and Invariant Verification Methods}
+Four helper methods inspect tree structure in \code{btree.py}:
 \begin{itemize}
-  \item \textbf{Purpose:} return every \code{(cle, valeurs)} pair in strictly ascending key order.
-  \item \textbf{Inputs / Return:} no parameters; returns \code{list[tuple[Any, list[Any]]]}.
-  \item \textbf{Algorithm \& Complexity:} recursive depth-first in-order traversal alternating \code{enfants[i]} and \code{cles[i]}, followed by \code{enfants[-1]}. Runs in $O(K)$ time and $O(K + h)$ space. On an empty tree, returns \code{[]}.
+  \item \textbf{\code{parcours_ordonne()}} performs recursive in-order traversal alternating \code{enfants[i]} and \code{cles[i]}, returning all \code{(cle, valeurs)} pairs in strictly ascending order ($O(K)$ time, $O(K + h)$ space).
+  \item \textbf{\code{hauteur()}} follows \code{enfants[0]} iteratively from root to leaf, returning \code{0} on an empty tree or $h \in \{5, 6, 10\}$ on Strategies~A/B/C at $n = 2$ ($O(h)$ time, $O(1)$ space).
+  \item \textbf{\code{compter_pages()}} recursively counts allocated pages ($O(P)$: \code{366} / \code{1,044} / \code{64,828} on Strategies~A/B/C at $n = 2$); \textbf{\code{afficher()}} prints a level-order BFS representation (\code{Level d : [...] | [...]}).
+  \item \textbf{\code{verifier_proprietes()}} performs a single-pass recursive check ($O(K + P)$ time, $O(h)$ stack) of all five B-tree invariants by propagating inherited interval bounds \code{(borne_min, borne_max)} to every child and asserting uniform leaf depth (\code{len(profondeurs_feuilles) == 1}).
 \end{itemize}
+
 \begin{center}
 \begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Python,caption={Verbatim implementation of \texttt{parcours\_ordonne} in \texttt{btree.py}.}]
+\begin{lstlisting}[language=Python,caption={Verbatim implementation of \texttt{parcours\_ordonne}, \texttt{hauteur}, \texttt{compter\_pages}, and \texttt{afficher} in \texttt{btree.py}.}]
 def parcours_ordonne(self) -> list[tuple[Any, list[Any]]]:
     resultat: list[tuple[Any, list[Any]]] = []
-
     def _infixe(page: Page) -> None:
         if page.est_feuille:
             for i in range(len(page.cles)):
@@ -282,63 +229,30 @@ def parcours_ordonne(self) -> list[tuple[Any, list[Any]]]:
                 _infixe(page.enfants[i])
                 resultat.append((page.cles[i], page.valeurs[i]))
             _infixe(page.enfants[-1])
-
     _infixe(self.racine)
     return resultat
-\end{lstlisting}
-\end{minipage}
-\end{center}
 
-\subsubsection*{Height Measurement: \texttt{hauteur}}
-\begin{itemize}
-  \item \textbf{Purpose:} compute tree height $h$ (number of page levels from root to leaf).
-  \item \textbf{Inputs / Return:} no parameters; returns \code{int} (\code{0} if empty, \code{1} if non-empty leaf root, \code{5} for Strategy~A, \code{6} for Strategy~B, and \code{10} for Strategy~C on the full NBA dataset at $n = 2$).
-  \item \textbf{Algorithm, Edge Cases \& Complexity:} returns \code{0} when \code{len(self.racine.cles) == 0}; otherwise follows \code{page.enfants[0]} iteratively until \code{page.est_feuille} is \code{True}. Valid because all leaves share the exact same depth. Complexity: $O(h) = O(\log_{n+1} K)$ time, $O(1)$ space.
-\end{itemize}
-\begin{center}
-\begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Python,caption={Verbatim implementation of \texttt{hauteur}, \texttt{compter\_pages}, and \texttt{afficher} in \texttt{btree.py}.}]
 def hauteur(self) -> int:
-    if len(self.racine.cles) == 0:
-        return 0
-    h = 1
-    page = self.racine
+    if len(self.racine.cles) == 0: return 0
+    h, page = 1, self.racine
     while not page.est_feuille:
-        page = page.enfants[0]
-        h += 1
+        page = page.enfants[0]; h += 1
     return h
 
 def compter_pages(self) -> int:
     def _compter(page: Page) -> int:
-        return 1 + sum(_compter(enfant) for enfant in page.enfants)
+        return 1 + sum(_compter(e) for e in page.enfants)
     return _compter(self.racine)
 
 def afficher(self) -> str:
-    lignes: list[str] = []
-    niveau: list[Page] = [self.racine]
-    profondeur = 0
+    lignes, niveau, profondeur = [], [self.racine], 0
     while niveau:
-        contenu = " | ".join(str(p.cles) for p in niveau)
-        lignes.append(f"Level {profondeur} : {contenu}")
-        niveau = [enfant for p in niveau for enfant in p.enfants]
-        profondeur += 1
+        lignes.append(f"Level {profondeur} : " + " | ".join(str(p.cles) for p in niveau))
+        niveau = [e for p in niveau for e in p.enfants]; profondeur += 1
     return "\n".join(lignes)
 \end{lstlisting}
 \end{minipage}
 \end{center}
-
-\subsubsection*{Page Counter (\texttt{compter\_pages}) and Level-Order Display (\texttt{afficher})}
-\begin{itemize}
-  \item \textbf{\code{compter_pages()}:} recursively sums \code{1 + sum(_compter(e) for e in page.enfants)} across all allocated pages. Returns \code{1} on an empty tree (the initial root page), \code{9} on State~3 of the \code{O/S/W} trace, and \code{366} / \code{1,044} / \code{64,828} pages on Strategies~A / B / C at $n = 2$. Complexity: $O(P)$ where $P$ is the number of pages.
-  \item \textbf{\code{afficher()}:} performs a breadth-first traversal (BFS) collecting all pages at depth $d$ before advancing to depth $d + 1$, formatting each level as \code{Level d : [...] | [...]}. Complexity: $O(P)$ time and $O(P)$ space (intended for compact inspection trees rather than 64,828-page indexes).
-\end{itemize}
-
-\subsubsection*{Structural Invariant Auditor: \texttt{verifier\_proprietes}}
-\begin{itemize}
-  \item \textbf{Purpose:} perform a complete single-pass recursive audit of all five B-tree invariants plus internal list integrity, returning \code{(is_valid: bool, errors: list[str])}.
-  \item \textbf{Key instructions:} propagates tight inherited bounds \code{(borne_min, borne_max)} to every child \code{i}: the leftmost child inherits \code{(borne_min, page.cles[0])}, middle children inherit \code{(page.cles[i - 1], page.cles[i])}, and the rightmost child inherits \code{(page.cles[-1], borne_max)}. Records every leaf's depth in a set \code{profondeurs_feuilles} and asserts \code{len(profondeurs_feuilles) == 1}.
-  \item \textbf{Edge cases \& Complexity:} an empty tree passes with \code{(True, [])} because the root is exempt from the $\ge n$ minimum rule and records depth \code{{0}}. Complexity: $O(K + P)$ time, $O(h)$ recursion stack.
-\end{itemize}
 
 \begin{center}
 \begin{minipage}{\linewidth}
@@ -384,12 +298,7 @@ def verifier_proprietes(self) -> tuple[bool, list[str]]:
 \end{center}
 
 \subsection{NBA Multi-Strategy CSV Loader: \texttt{extract\_key} and \texttt{charger\_csv}}
-\begin{itemize}
-  \item \textbf{Purpose:} stream typed NBA box scores from UTF-8 \code{nba_player_box_scores_2020_2025.csv} and build a \code{BArbre} under Strategy~A (\code{player_id}), Strategy~B (\code{(player_id, season)}), or Strategy~C (\code{(player_id, game_id)}) while preserving the original \code{charger_csv} function name.
-  \item \textbf{Inputs:} \code{chemin} (default cleaned NBA CSV), \code{colonne_cle} (default \code{"player_id"}), \code{ordre} (default \code{2}), \code{limite} (optional row cap for scaling benchmarks), and \code{strategie} (\code{"A"}, \code{"B"}, or \code{"C"}).
-  \item \textbf{Returned value:} \code{(arbre, nb_lignes)} — the populated \code{BArbre} and exact count of inserted box scores.
-  \item \textbf{Key instructions \& Complexity:} \code{parse_nba_row()} converts string fields into typed Python \code{int}/\code{float} values once at ingestion so statistical aggregations never re-parse strings. Insertion complexity is $O(N \cdot n \log_{n+1} K)$ for $N$ rows and $K$ distinct keys.
-\end{itemize}
+In \code{Partie-1-B-Arbre/loader.py}, \code{charger_csv(chemin, colonne_cle, ordre, limite, strategie)} streams UTF-8 box scores from \code{nba_player_box_scores_2020_2025.csv}, parses numeric fields once via \code{parse_nba_row()}, derives Strategy~A (\code{player_id}), Strategy~B (\code{(player_id, season)}), or Strategy~C (\code{(player_id, game_id)}) keys via \code{extract_key()}, and inserts each record into \code{BArbre(ordre)} in $O(N \cdot n \log_{n+1} K)$ total time, returning \code{(arbre, nb_lignes)}.
 \begin{center}
 \begin{minipage}{\linewidth}
 \begin{lstlisting}[language=Python,caption={Verbatim implementation of \texttt{extract\_key} and \texttt{charger\_csv} in \texttt{Partie-1-B-Arbre/loader.py}.}]

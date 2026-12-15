@@ -9,19 +9,19 @@ Part~I is implemented in standard Python~3 (verified under Python~3.15.2) with z
 Partie-1-B-Arbre/
 |-- btree.py                  # Domain-agnostic B-tree engine (Page & BArbre, 9 methods)
 |-- loader.py                 # NBA CSV reader & Strategy A/B/C key extractor (charger_csv)
-|-- prepare_nba_data.py       # Reproducible Kaggle slice cleaner & SHA-256 dataset auditor
+|-- prepare_nba_data.py       # Reproducible Kaggle slice cleaner & SHA-256 dataset checker
 |-- nba_analytics.py          # Player career, season, comparison, & top-game aggregations
 |-- nba_explorer.py           # Interactive English 8-option terminal CLI (--demo supported)
-|-- demo.py                   # Reproducible defense demo (O/S/W trace + A/B/C NBA lookups)
+|-- demo.py                   # Command-line demo (O/S/W trace + A/B/C NBA lookups)
 |-- benchmark.py              # Scaling, order (n=2..32), A/B/C, & lookup-vs-agg benchmarks
-|-- plot_benchmarks.py        # Generates 4 vector TikZ/PDF charts from authentic results
+|-- plot_benchmarks.py        # Generates 4 vector PDF charts from benchmark logs
 |-- data/
 |   |-- nba_player_box_scores_2020_2025.csv  # 136,189 cleaned box scores (18.12 MiB, CC0)
 |   `-- README_DATA.md        # Source URL, version v571, license, cleaning rules, SHA-256
 |-- tests/
 |   |-- test_btree_etape1.py  # 6 core unit tests (empty tree, splits, O/S/W, NBA duplicates)
 |   `-- test_btree_complet.py # 4 integration tests (500 keys, invariant fault injection, A/B/C)
-`-- results_*.txt             # Archived authentic logs (dataset, analytics, demo, bench, tests)
+`-- results_*.txt             # Execution output logs (dataset, analytics, demo, bench, tests)
 \end{lstlisting}
 \end{minipage}
 \end{center}

@@ -101,14 +101,14 @@ Primary keys are underlined, foreign keys are prefixed with \texttt{\#}, and sec
   \item \textbf{CSE}(\underline{IdCSE}, CodeCSE, DateCreation, \#IdUniversite, \#NumSectionCNU) — \textit{absorbs \code{ReleveDe}, \code{CouvreDiscipline}; candidate keys: \code{CodeCSE}, \code{(IdUniversite, NumSectionCNU)}}
   \item \textbf{Mandat}(\underline{IdMandat}, DateDebutMandat, DateFinMandat, \#IdCSE) — \textit{absorbs \code{ADureeMandat}; candidate key: \code{(IdCSE, DateDebutMandat)}}
   \item \textbf{Siege}(\underline{\#IdMandat, \#IdPersonne}, StatutMembre, College, RoleBureau) — \textit{associative $n$:$m$ table}
-  \item \textbf{Supplee}(\underline{\#IdMandat, \#IdTitulaire}, \#IdSuppleant) — \textit{ternary associative table; candidate key: \code{(IdMandat, IdSuppleant)}; composite FKs to \code{Siege}}
+  \item \textbf{Supplee}(\underline{\#IdMandat, \#IdTitulaire}, \#IdSuppleant) — \textit{ternary associative table; 2nd candidate key (\code{IdMandat}, \code{IdSuppleant}); composite FKs to \code{Siege}}
   \item \textbf{Poste}(\underline{IdPoste}, ReferencePoste, TypePoste, AnneeRecrutement, ProfilPoste, \#IdMandat) — \textit{absorbs \code{ConcerneMandat}; candidate key: \code{ReferencePoste}}
   \item \textbf{Candidature}(\underline{IdCandidature}, DateDepot, AdmisAudition, ResultatAudition, RangClassement, DecisionCandidat, \#IdPersonne, \#IdPoste) — \textit{absorbs \code{Depose}, \code{PostuleSur}; candidate key: \code{(IdPersonne, IdPoste)}}
   \item \textbf{Reunion}(\underline{IdReunion}, TypeReunion, DateReunion, AnneeSession, Lieu, \#IdMandat) — \textit{absorbs \code{OrganiseReunion}}
   \item \textbf{TraitePoste}(\underline{\#IdReunion, \#IdPoste}) — \textit{all-key associative $n$:$m$ table}
   \item \textbf{ParticipeReunion}(\underline{\#IdReunion, \#IdPersonne}, EstPresent, QualiteAudition) — \textit{associative $n$:$m$ table}
   \item \textbf{Rapport}(\underline{IdRapport}, DateRedaction, Conclusion, EstAvisNegatif, Commentaire, \#IdCandidature, \#IdRapporteur, \#IdPresentateur) — \textit{absorbs \code{Evalue}, \code{RedigePar}, \code{PresentePar}; candidate key: \code{(IdCandidature, IdRapporteur)}}
-  \item \textbf{TourVote}(\underline{IdTourVote}, RangVise, NumeroTour, \#IdPoste, \#IdReunion) — \textit{absorbs \code{PorteSurPoste}, \code{SeDerouleLorsDe}; candidate key: \code{(IdPoste, RangVise, NumeroTour)}}
+  \item \textbf{TourVote}(\underline{IdTourVote}, RangVise, NumeroTour, \#IdPoste, \#IdReunion) — \textit{absorbs \code{PorteSurPoste} and \code{SeDerouleLorsDe}; 2nd key \code{(IdPoste, RangVise, NumeroTour)}}
   \item \textbf{ObtientVoix}(\underline{\#IdTourVote, \#IdCandidature}, NbVoix) — \textit{associative $n$:$m$ table}
 \end{enumerate}
 \end{small}
